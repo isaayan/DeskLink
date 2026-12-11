@@ -14,7 +14,7 @@ OUT = ROOT / "_site"
 PHONE = OUT / "demo" / "phone"
 
 PAGE_CHANGES = (
-    ("<head>", '<head>\n  <script src="../phone.js"></script>'),
+    ("<head>", '<head>\n  <meta name="robots" content="noindex">\n  <script src="../phone.js"></script>'),
     ('  <link rel="manifest" href="manifest.json" />\n', ""),
     ("""href="assets/styles.css" onerror="this.href='styles.css'\"""", 'href="styles.css"'),
 )
