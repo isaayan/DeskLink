@@ -2,7 +2,7 @@
 
 # Kod imzalama politikası
 
-DeskLink'in Windows indirmeleri henüz imzalı değil. [SignPath Foundation](https://signpath.org/) açık kaynak programına başvurduk. Başvuru onaylanınca bu sayfada şu yazacak:
+DeskLink'in Windows indirmeleri henüz imzalı değil. [SignPath Foundation](https://signpath.org/) açık kaynak programına başvurmayı planlıyoruz. Başvuru onaylanırsa bu sayfada şu yazacak:
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 

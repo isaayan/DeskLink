@@ -50,6 +50,7 @@
     <section class="demo" id="demo" aria-label="Try it right here">
       <div class="wrap stage">
         <div>
+          <p class="demo-tag"><span class="pill"><span class="dot" aria-hidden="true"></span>Live demo</span><span class="tag-note">A pretend computer and phone, running in this page. Nothing to install.</span></p>
           <p id="hint" role="status">Try it now. The phone controls the computer.</p>
           <div class="tries" role="group" aria-label="Things to try">
             <button type="button" data-try="slides" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#4b53e0"/><path d="M17 17h30a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4ZM32 42v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Change the slide</button>
@@ -57,9 +58,9 @@
             <button type="button" data-try="notes" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8a317"/><path d="M15 21h34M15 33h34M15 45h21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Type a note</button>
             <button type="button" data-try="music" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f9d8f"/><path d="M25 45V17l20-3v27M25 45a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM45 41a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Play music</button>
           </div>
-          <div class="monitor"><canvas id="pc" width="1280" height="720" role="img" aria-label="A demo computer. It shows what you do on the demo phone."></canvas></div>
+          <div class="monitor"><span class="corner">Demo computer</span><canvas id="pc" width="1280" height="720" role="img" aria-label="A demo computer. It shows what you do on the demo phone."></canvas></div>
         </div>
-        <div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div>
+        <div class="phone-wrap"><span class="corner">Demo phone</span><div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div></div>
       </div>
     </section>
   </div>

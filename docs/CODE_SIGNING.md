@@ -2,7 +2,7 @@
 
 # Code signing policy
 
-DeskLink's Windows downloads are not signed yet. We have applied to the [SignPath Foundation](https://signpath.org/) open source program. When the application is approved, this page will say:
+DeskLink's Windows downloads are not signed yet. We plan to apply to the [SignPath Foundation](https://signpath.org/) open source program. If it is approved, this page will say:
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
