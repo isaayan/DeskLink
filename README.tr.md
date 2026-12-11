@@ -1,28 +1,26 @@
-# DeskLink
-
-<p align="center">
-  <a href="https://isaayan.github.io/DeskLink/tr/"><img src="website/images/banner.png" alt="DeskLink" width="100%"></a>
-</p>
+<h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
 <p align="center"><b>Bilgisayarını kendi Wi-Fi ağın üzerinden telefonundan gör ve kontrol et.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, bulut yok, süre sınırı yok.</p>
 
+<p align="center"><a href="README.md">English</a> &nbsp;|&nbsp; <b>Türkçe</b></p>
+
 <p align="center">
-  <a href="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml"><img src="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-4B53E0" alt="Windows, macOS, Linux">
-  <img src="https://img.shields.io/badge/Android%20%7C%20iPhone-4B53E0" alt="Android, iPhone">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-62D5D0" alt="MIT"></a>
+  <a href="https://isaayan.github.io/DeskLink/tr/"><img src="website/images/button-demo-tr.png" height="52" alt="Canlı demoyu dene"></a>
+  &nbsp;
+  <a href="https://github.com/isaayan/DeskLink/releases/latest"><img src="website/images/button-download-tr.png" height="52" alt="İndir"></a>
 </p>
 
-<p align="center"><a href="README.md">English</a> · <b>Türkçe</b><br><a href="https://isaayan.github.io/DeskLink/tr/">Web sitesi</a> · <a href="https://github.com/isaayan/DeskLink/releases">İndir</a> · <a href="#hızlı-başlangıç">Hızlı başlangıç</a> · <a href="CONTRIBUTING.md">Katkıda bulun</a></p>
+<p align="center">
+  <a href="https://isaayan.github.io/DeskLink/tr/"><img src="website/images/demo-tr.gif" width="100%" alt="Animasyon: Telefonda dokunmak, çizmek ve yazmak yandaki bilgisayarı kontrol ediyor. Canlı demo sitesini açar."></a>
+</p>
 
-<table>
-  <tr>
-    <td width="33%"><img src="website/images/remote-tr.png" alt="Kontrol"></td>
-    <td width="33%"><img src="website/images/present-tr.png" alt="Sunum"></td>
-    <td width="33%"><img src="website/images/settings-tr.png" alt="Ayarlar"></td>
-  </tr>
-  <tr align="center"><td>Kontrol</td><td>Sunum</td><td>Ayarlar</td></tr>
-</table>
+<p align="center">İndirmen gerekmez. <a href="https://isaayan.github.io/DeskLink/tr/"><b>Canlı demoyu aç</b></a> ve örnek bir bilgisayarı tarayıcından kontrol et.</p>
+
+<p align="center">
+  <a href="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml"><img src="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/isaayan/DeskLink/releases/latest"><img src="https://img.shields.io/github/v/release/isaayan/DeskLink?color=4B53E0" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B53E0" alt="MIT"></a>
+</p>
 
 ## Özellikler
 
@@ -37,6 +35,15 @@
 | **Pil ve Wi-Fi tasarrufu** | Değişmeyen ekran yeniden gönderilmez. |
 | **Üç dil** | Türkçe, İngilizce ve Almanca; açık veya koyu görünüm. |
 
+<table>
+  <tr>
+    <td width="33%"><img src="website/images/remote-tr.png" alt="Kontrol"></td>
+    <td width="33%"><img src="website/images/present-tr.png" alt="Sunum"></td>
+    <td width="33%"><img src="website/images/settings-tr.png" alt="Ayarlar"></td>
+  </tr>
+  <tr align="center"><td>Kontrol</td><td>Sunum</td><td>Ayarlar</td></tr>
+</table>
+
 ## Desteklenen platformlar
 
 | Cihaz | Destek |
@@ -49,7 +56,7 @@
 
 ## Hızlı başlangıç
 
-1. DeskLink'i [Releases](https://github.com/isaayan/DeskLink/releases) sayfasından indir veya [kaynaktan çalıştır](#kaynaktan-çalıştırma).
+1. DeskLink'i [Releases](https://github.com/isaayan/DeskLink/releases/latest) sayfasından indir veya [kaynaktan çalıştır](#kaynaktan-çalıştırma).
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
 3. Aynı Wi-Fi ağındayken QR kodu telefonunla okut.
 

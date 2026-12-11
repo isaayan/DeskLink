@@ -1,28 +1,26 @@
-# DeskLink
-
-<p align="center">
-  <a href="https://isaayan.github.io/DeskLink/"><img src="website/images/banner.png" alt="DeskLink" width="100%"></a>
-</p>
+<h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
 <p align="center"><b>See and control your computer from your phone, over your own Wi-Fi.</b><br>Free and open source. No account, no cloud, no time limit.</p>
 
+<p align="center"><b>English</b> &nbsp;|&nbsp; <a href="README.tr.md">Türkçe</a></p>
+
 <p align="center">
-  <a href="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml"><img src="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/Windows%20%7C%20macOS%20%7C%20Linux-4B53E0" alt="Windows, macOS, Linux">
-  <img src="https://img.shields.io/badge/Android%20%7C%20iPhone-4B53E0" alt="Android, iPhone">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-62D5D0" alt="MIT"></a>
+  <a href="https://isaayan.github.io/DeskLink/"><img src="website/images/button-demo-en.png" height="52" alt="Try the live demo"></a>
+  &nbsp;
+  <a href="https://github.com/isaayan/DeskLink/releases/latest"><img src="website/images/button-download-en.png" height="52" alt="Download"></a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README.tr.md">Türkçe</a><br><a href="https://isaayan.github.io/DeskLink/">Website</a> · <a href="https://github.com/isaayan/DeskLink/releases">Download</a> · <a href="#quick-start">Quick start</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
+<p align="center">
+  <a href="https://isaayan.github.io/DeskLink/"><img src="website/images/demo-en.gif" width="100%" alt="Animation: tapping, drawing and typing on a phone controls the computer next to it. Opens the live demo website."></a>
+</p>
 
-<table>
-  <tr>
-    <td width="33%"><img src="website/images/remote-en.png" alt="Control"></td>
-    <td width="33%"><img src="website/images/present-en.png" alt="Present"></td>
-    <td width="33%"><img src="website/images/settings-en.png" alt="Settings"></td>
-  </tr>
-  <tr align="center"><td>Control</td><td>Present</td><td>Settings</td></tr>
-</table>
+<p align="center">No download needed. <a href="https://isaayan.github.io/DeskLink/"><b>Open the live demo</b></a> and control a pretend computer from your browser.</p>
+
+<p align="center">
+  <a href="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml"><img src="https://github.com/isaayan/DeskLink/actions/workflows/desktop-ci.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="https://github.com/isaayan/DeskLink/releases/latest"><img src="https://img.shields.io/github/v/release/isaayan/DeskLink?color=4B53E0" alt="Release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4B53E0" alt="MIT"></a>
+</p>
 
 ## Features
 
@@ -37,6 +35,15 @@
 | **Saves battery and Wi-Fi** | Unchanged screens are not sent again. |
 | **Three languages** | English, Turkish and German, in light or dark. |
 
+<table>
+  <tr>
+    <td width="33%"><img src="website/images/remote-en.png" alt="Control"></td>
+    <td width="33%"><img src="website/images/present-en.png" alt="Present"></td>
+    <td width="33%"><img src="website/images/settings-en.png" alt="Settings"></td>
+  </tr>
+  <tr align="center"><td>Control</td><td>Present</td><td>Settings</td></tr>
+</table>
+
 ## Supported platforms
 
 | Device | Support |
@@ -49,7 +56,7 @@
 
 ## Quick start
 
-1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases), or [run it from source](#run-from-source).
+1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases/latest), or [run it from source](#run-from-source).
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
 3. Scan the QR code with your phone, on the same Wi-Fi.
 

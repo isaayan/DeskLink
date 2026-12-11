@@ -130,10 +130,10 @@
     : "md";
   let activePreset = readStorage("desklink_preset", "balanced");
   const savedLanguage = readStorage("desklink_language", "");
-  const browserLanguage = (navigator.language || "tr").slice(0, 2).toLowerCase();
+  const browserLanguage = (navigator.language || "en").slice(0, 2).toLowerCase();
   let currentLanguage = ["tr", "en", "de"].includes(savedLanguage)
     ? savedLanguage
-    : (["tr", "en", "de"].includes(browserLanguage) ? browserLanguage : "tr");
+    : (["tr", "en", "de"].includes(browserLanguage) ? browserLanguage : "en");
 
   const translations = {
     tr: {
@@ -1634,7 +1634,7 @@
   }
 
   // ===== Boot / Init Preferences / Auto-Fill / QR Auto-Connect =====
-  applyLanguage(["tr", "en", "de"].includes(currentLanguage) ? currentLanguage : "tr");
+  applyLanguage(["tr", "en", "de"].includes(currentLanguage) ? currentLanguage : "en");
   applyTheme(currentTheme);
   applyDockState(dockOpen, false);
   applyCursorPreferences();
