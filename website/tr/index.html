@@ -3,18 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DeskLink uzaktan masaüstü</title>
+  <title>DeskLink: bilgisayarını telefondan kontrol et, ücretsiz uzaktan masaüstü</title>
   <meta name="description" content="Ücretsiz ve açık kaynaklı uzaktan masaüstü. Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Tarayıcında hemen dene.">
-  <meta property="og:title" content="DeskLink uzaktan masaüstü">
+  <meta name="theme-color" content="#7fe0d2">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DeskLink">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="DeskLink: bilgisayarını telefondan kontrol et, ücretsiz uzaktan masaüstü">
   <meta property="og:description" content="Ücretsiz ve açık kaynaklı uzaktan masaüstü. Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Tarayıcında hemen dene.">
   <meta property="og:url" content="https://isaayan.github.io/DeskLink/tr/">
   <meta property="og:image" content="https://isaayan.github.io/DeskLink/images/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DeskLink">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="DeskLink: bilgisayarını telefondan kontrol et, ücretsiz uzaktan masaüstü">
+  <meta name="twitter:description" content="Ücretsiz ve açık kaynaklı uzaktan masaüstü. Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Tarayıcında hemen dene.">
+  <meta name="twitter:image" content="https://isaayan.github.io/DeskLink/images/social.png">
   <link rel="canonical" href="https://isaayan.github.io/DeskLink/tr/">
   <link rel="alternate" hreflang="en" href="https://isaayan.github.io/DeskLink/">
   <link rel="alternate" hreflang="tr" href="https://isaayan.github.io/DeskLink/tr/">
   <link rel="alternate" hreflang="x-default" href="https://isaayan.github.io/DeskLink/">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="icon" href="../icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DeskLink","url":"https://isaayan.github.io/DeskLink/tr/","description":"Ücretsiz ve açık kaynaklı uzaktan masaüstü. Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Tarayıcında hemen dene.","inLanguage":"tr","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android","downloadUrl":"https://github.com/isaayan/DeskLink/releases/latest","image":"https://isaayan.github.io/DeskLink/images/social.png","screenshot":"https://isaayan.github.io/DeskLink/images/remote-tr.png","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"isaayan","url":"https://github.com/isaayan"},"sameAs":["https://github.com/isaayan/DeskLink"]}</script>
   <link rel="preload" href="../fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -50,6 +64,7 @@
     <section class="demo" id="demo" aria-label="Hemen burada dene">
       <div class="wrap stage">
         <div>
+          <p class="demo-tag"><span class="pill"><span class="dot" aria-hidden="true"></span>Canlı demo</span><span class="tag-note">Bu sayfada çalışan örnek bir bilgisayar ve telefon. Kurulum gerekmez.</span></p>
           <p id="hint" role="status">Hemen dene. Telefon bilgisayarı kontrol ediyor.</p>
           <div class="tries" role="group" aria-label="Deneyebileceklerin">
             <button type="button" data-try="slides" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#4b53e0"/><path d="M17 17h30a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4ZM32 42v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Slaydı değiştir</button>
@@ -57,9 +72,9 @@
             <button type="button" data-try="notes" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8a317"/><path d="M15 21h34M15 33h34M15 45h21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Not yaz</button>
             <button type="button" data-try="music" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f9d8f"/><path d="M25 45V17l20-3v27M25 45a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM45 41a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Müzik çal</button>
           </div>
-          <div class="monitor"><canvas id="pc" width="1280" height="720" role="img" aria-label="Örnek bilgisayar. Örnek telefonda yaptıklarını gösterir."></canvas></div>
+          <div class="monitor"><span class="corner">Örnek bilgisayar</span><canvas id="pc" width="1280" height="720" role="img" aria-label="Örnek bilgisayar. Örnek telefonda yaptıklarını gösterir."></canvas></div>
         </div>
-        <div class="demo-phone"><iframe src="../demo/phone/?lang=tr" title="DeskLink çalışan örnek telefon"></iframe></div>
+        <div class="phone-wrap"><span class="corner">Örnek telefon</span><div class="demo-phone"><iframe src="../demo/phone/?lang=tr" title="DeskLink çalışan örnek telefon"></iframe></div></div>
       </div>
     </section>
   </div>
@@ -146,7 +161,7 @@
               <tr><td>iPhone ve iPad</td><td>Tarayıcı</td></tr>
             </tbody>
           </table>
-          <p class="lead">Dosyalar henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir.</p>
+          <p class="lead">Dosyalar henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir. <a href="https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.tr.md">Kod imzalama politikamızı</a> oku.</p>
           <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">DeskLink’i indir</a>
         </div>
         <div>

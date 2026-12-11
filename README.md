@@ -60,6 +60,8 @@
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
 3. Scan the QR code with your phone, on the same Wi-Fi.
 
+Downloads are not signed yet, so Windows and macOS may warn you on first launch. Read our [code signing policy](docs/CODE_SIGNING.md), which also covers privacy and how to uninstall.
+
 > [!IMPORTANT]
 > The connection is not encrypted. Use DeskLink only on Wi-Fi you trust, and never expose port `8765` to the internet.
 
