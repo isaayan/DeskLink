@@ -60,6 +60,8 @@
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
 3. Aynı Wi-Fi ağındayken QR kodu telefonunla okut.
 
+İndirmeler henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir. Gizliliği ve kaldırmayı da anlatan [kod imzalama politikamızı](docs/CODE_SIGNING.tr.md) oku.
+
 > [!IMPORTANT]
 > Bağlantı şifreli değildir. DeskLink'i yalnızca güvendiğin Wi-Fi ağında kullan ve `8765` portunu internete açma.
 
