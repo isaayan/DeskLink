@@ -154,6 +154,14 @@ Güvenlik açığını [özel olarak bildir](SECURITY.md).
 
 Hata bildirimi, fikir ve pull request'ler memnuniyetle karşılanır. [CONTRIBUTING.md](CONTRIBUTING.md) ile başla.
 
+## Destek ol
+
+DeskLink ücretsiz ve öyle kalacak. İşine yaradıysa bana bir kahve ısmarlayabilir veya GitHub'da sponsor olabilirsin. Destekler kod imzalama sertifikalarına ve yeni özelliklere daha çok zaman ayırmaya gider.
+
+<a href="https://buymeacoffee.com/isaayan"><img src="website/images/button-coffee-tr.png" height="48" alt="Bir kahve ısmarla"></a>
+&nbsp;
+<a href="https://github.com/sponsors/isaayan"><img src="website/images/button-sponsor-tr.png" height="48" alt="GitHub'da sponsor ol"></a>
+
 ## Lisans
 
 [MIT](LICENSE)

@@ -115,6 +115,14 @@ Maintainers: see [publishing a release](docs/RELEASING.md).
 
 Bug reports, ideas and pull requests are welcome, in English or Turkish. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](SECURITY.md).
 
+## Support
+
+DeskLink is free and stays free. If it helps you, you can buy me a coffee or sponsor me on GitHub. It pays for code-signing certificates and more time for new features.
+
+<a href="https://buymeacoffee.com/isaayan"><img src="website/images/button-coffee-en.png" height="48" alt="Buy me a coffee"></a>
+&nbsp;
+<a href="https://github.com/sponsors/isaayan"><img src="website/images/button-sponsor-en.png" height="48" alt="Sponsor on GitHub"></a>
+
 ## License
 
 [MIT](LICENSE)
