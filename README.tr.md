@@ -154,6 +154,10 @@ Güvenlik açığını [özel olarak bildir](SECURITY.md).
 
 Hata bildirimi, fikir ve pull request'ler memnuniyetle karşılanır. [CONTRIBUTING.md](CONTRIBUTING.md) ile başla.
 
+## Destek ol
+
+DeskLink ücretsiz ve öyle kalacak. İşine yaradıysa bana [bir kahve ısmarlayabilirsin](https://buymeacoffee.com/isaayan). Destekler kod imzalama sertifikalarına ve yeni özelliklere daha çok zaman ayırmaya gider.
+
 ## Lisans
 
 [MIT](LICENSE)

@@ -145,3 +145,8 @@ th { font-weight: 650; }
   .demo-phone iframe { width: 111.2%; height: 649px; transform: scale(.9); border-radius: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .look { animation: none; } }
+.end .support { margin-top: 64px; padding-top: 40px; border-top: 1px solid #ffffff2e; max-width: 640px; }
+.end .support h3 { font-family: "Gabarito", "Segoe UI", sans-serif; font-size: 28px; font-weight: 750; margin: 0; }
+.end .support p { margin: 10px 0 24px; }
+.end .btn.coffee { background: var(--sun); color: var(--navy); }
+.end .btn.coffee:hover { background: #fff; }
