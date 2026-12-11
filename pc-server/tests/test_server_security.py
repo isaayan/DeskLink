@@ -162,6 +162,10 @@ class EndpointTests(unittest.TestCase):
         ]
         self.assertEqual(codes, [401, 401, 401, 429])
 
+    def test_phones_check_for_a_newer_design(self):
+        for path in ("/", "/assets/styles.css", "/assets/app.js"):
+            self.assertEqual(self.client.get(path).headers.get("cache-control"), "no-cache")
+
     def test_no_cross_origin_read_access(self):
         response = self.client.get("/api/info", headers={"origin": "https://evil.example"})
         self.assertNotIn("access-control-allow-origin", response.headers)

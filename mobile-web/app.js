@@ -587,6 +587,7 @@
     }
     updatePinVisibility();
     updateQuickToolsButton();
+    labelMonitors();
     if (connectThemeLabel) {
       connectThemeLabel.textContent = currentTheme === "dark" ? t.toggleThemeToLight : t.toggleThemeToDark;
     }
@@ -1045,8 +1046,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "seg-btn" + (m.index === activeIdx ? " active" : "");
-      const t = translations[currentLanguage];
-      btn.textContent = m.index === 0 ? t.allDisplays : `${t.display} ${m.index}`;
+      btn.dataset.monitor = m.index;
       btn.addEventListener("click", () => {
         sendCmd({ type: "config", monitor: m.index });
         if (m.width && m.height) {
@@ -1057,6 +1057,15 @@
         btn.classList.add("active");
       });
       monitorButtons.appendChild(btn);
+    });
+    labelMonitors();
+  }
+
+  function labelMonitors() {
+    const t = translations[currentLanguage];
+    monitorButtons.querySelectorAll(".seg-btn").forEach((btn) => {
+      const index = Number(btn.dataset.monitor);
+      btn.textContent = index === 0 ? t.allDisplays : `${t.display} ${index}`;
     });
   }
 

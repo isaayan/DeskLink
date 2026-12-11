@@ -764,11 +764,20 @@ async def _run_session(ws: WebSocket, session: ClientSession) -> None:
 
 # Serve mobile-web UI so phone browser or PWA can also connect directly
 if MOBILE_WEB_DIR.exists():
-    app.mount("/assets", StaticFiles(directory=str(MOBILE_WEB_DIR)), name="assets")
+    # Phones must ask for a newer design after DeskLink is updated.
+    NO_CACHE = {"Cache-Control": "no-cache"}
+
+    class FreshStaticFiles(StaticFiles):
+        def file_response(self, *args, **kwargs):
+            response = super().file_response(*args, **kwargs)
+            response.headers.update(NO_CACHE)
+            return response
+
+    app.mount("/assets", FreshStaticFiles(directory=str(MOBILE_WEB_DIR)), name="assets")
 
     @app.get("/")
     async def serve_index():
-        return FileResponse(str(MOBILE_WEB_DIR / "index.html"))
+        return FileResponse(str(MOBILE_WEB_DIR / "index.html"), headers=NO_CACHE)
 
     @app.get("/manifest.json")
     async def serve_manifest():

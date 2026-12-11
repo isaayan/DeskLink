@@ -724,6 +724,10 @@ input:focus-visible {
   overflow-x: auto;
   scrollbar-width: none;
   touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  padding-right: 28px;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); /* more keys this way */
 }
 
 .keyboard-drawer .dock-row::-webkit-scrollbar {
@@ -731,6 +735,7 @@ input:focus-visible {
 }
 
 .keyboard-drawer .chip-btn {
+  flex: 0 0 auto; /* scroll sideways instead of squeezing the labels */
   min-height: 38px;
   padding: 7px 11px;
   flex-direction: row;
@@ -751,7 +756,7 @@ input:focus-visible {
   border: 1px solid var(--border-subtle);
   background: var(--bg-input);
   color: var(--text-primary);
-  font-size: 14.5px;
+  font-size: 16px; /* smaller text makes iPhones zoom the page on focus */
   outline: none;
   user-select: text;
   -webkit-user-select: text;
@@ -1250,7 +1255,7 @@ input:focus-visible {
 
   .kb-input-row input {
     padding: 7px 10px;
-    font-size: 13.5px;
+    font-size: 16px;
   }
 
   /* Settings becomes a right-side drawer in landscape */
