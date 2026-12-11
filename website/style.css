@@ -166,3 +166,4 @@ th { font-weight: 650; }
 .give-menu .gh { background: var(--navy); color: #fff; }
 @media (max-width: 760px) { .give { display: none; } }
 @media (prefers-reduced-motion: reduce) { .give-menu, .give-btn .heart { transition: none; } }
+.end .btn .bi { margin-right: 10px; flex: none; }
