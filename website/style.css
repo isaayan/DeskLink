@@ -31,19 +31,23 @@ p { margin: 0; max-width: 62ch; }
 .wrap { max-width: 1240px; margin: 0 auto; }
 .lead { margin-top: 18px; color: var(--mute); }
 
-/* Header */
+/* Opening: the headline and the live demo share one scene */
+.opening { position: relative; overflow: hidden; isolation: isolate; background: var(--sea); color: var(--navy); }
+.opening::before { content: ""; position: absolute; z-index: -1; width: 118vw; aspect-ratio: 1; left: 34vw; top: 210px; border-radius: 50%; background: #a3ede7; }
 .top { padding: 0 max(4vw, 18px); }
 nav { display: flex; align-items: center; gap: 2px 28px; padding: 18px 0; }
 nav a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: inherit; text-decoration: none; font-weight: 550; }
 nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 nav .logo { font: 700 24px "Gabarito", sans-serif; margin-right: auto; }
-.lang { display: inline-flex; background: var(--soft); border-radius: 22px; padding: 3px; }
+.lang { display: inline-flex; background: #ffffff80; border-radius: 22px; padding: 3px; }
 .lang a { padding: 0 14px; min-height: 38px; border-radius: 19px; }
-.lang [aria-current] { background: var(--ink); color: var(--bg); }
+.lang [aria-current] { background: var(--navy); color: #fff; }
 
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 40px; align-items: center; padding: clamp(18px, 2.6vw, 36px) 0 clamp(32px, 3.6vw, 48px); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 40px; align-items: center; padding: clamp(20px, 2.6vw, 36px) 0 clamp(20px, 2.4vw, 34px); }
 h1 { grid-column: 1 / -1; font-size: clamp(44px, 6.3vw, 86px); line-height: 1; font-weight: 800; letter-spacing: -.025em; }
-.hero p { max-width: 50ch; font-size: clamp(18px, 1.5vw, 20px); color: var(--mute); }
+.hero p { max-width: 50ch; font-size: clamp(18px, 1.5vw, 20px); }
+.hero .btn.line { box-shadow: inset 0 0 0 2px var(--navy); }
+.hero .btn.line:hover { background: #ffffff66; }
 .actions { display: flex; flex-wrap: wrap; gap: 14px; }
 .btn { display: inline-flex; align-items: center; min-height: 56px; padding: 0 30px; border-radius: 28px; font-weight: 650; text-decoration: none; background: var(--indigo); color: #fff; }
 .btn:hover { background: #363dbb; }
@@ -51,7 +55,7 @@ h1 { grid-column: 1 / -1; font-size: clamp(44px, 6.3vw, 86px); line-height: 1; f
 .btn.line:hover { box-shadow: inset 0 0 0 2px currentColor; }
 
 /* Live demo */
-.demo { background: var(--sea); color: var(--navy); padding: clamp(30px, 3.2vw, 46px) max(4vw, 18px) clamp(56px, 6vw, 88px); }
+.demo { padding: 0 max(4vw, 18px) clamp(56px, 6vw, 88px); }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 24px clamp(32px, 4.4vw, 64px); align-items: end; }
 #hint { font-weight: 650; font-size: 20px; min-height: 1.6em; }
 .tries { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 22px; }
@@ -127,6 +131,7 @@ th { font-weight: 650; }
 }
 @media (max-width: 640px) {
   nav .page { display: none; }
+  .opening::before { width: 190vw; left: 10vw; top: 500px; }
   .steps, .list { grid-template-columns: minmax(0, 1fr); }
   #hint { min-height: 3.1em; font-size: 18px; }
   .stage { gap: 18px; }
