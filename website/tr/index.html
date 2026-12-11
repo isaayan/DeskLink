@@ -15,7 +15,7 @@
   <link rel="alternate" hreflang="tr" href="https://isaayan.github.io/DeskLink/tr/">
   <link rel="alternate" hreflang="x-default" href="https://isaayan.github.io/DeskLink/">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
-  <link rel="preload" href="../fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -29,29 +29,33 @@
         <span class="lang"><a href="../" lang="en" hreflang="en">English</a><a href="./" lang="tr" aria-current="true">Türkçe</a></span>
       </nav>
       <div class="hero">
-        <div class="hero-text">
-          <h1><span class="wide">Bilgisayarın</span> <span class="slim">cebinde</span></h1>
-          <div class="pitch">
-            <p>Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Ücretsiz, hesap gerekmez.</p>
-            <div class="actions">
-              <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">DeskLink’i indir</a>
-              <a class="btn line source" href="https://github.com/isaayan/DeskLink">Kaynak kodu gör</a>
-            </div>
-          </div>
-          <p id="hint" role="status">Hemen dene: Bu telefon bu bilgisayarı kontrol ediyor.</p>
-          <div class="tries" role="group" aria-label="Deneyebileceklerin">
-            <button type="button" data-try="slides" aria-pressed="false">Slaydı değiştir</button>
-            <button type="button" data-try="paint" aria-pressed="false">Resim çiz</button>
-            <button type="button" data-try="notes" aria-pressed="false">Not yaz</button>
-          </div>
-          <div class="monitor" id="demo"><canvas id="pc" width="1280" height="720" role="img" aria-label="Örnek bilgisayar. Örnek telefonda yaptıklarını gösterir."></canvas></div>
+        <h1>Bilgisayarın <br>cebinde</h1>
+        <p>Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Ücretsiz, hesap gerekmez.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">DeskLink’i indir</a>
+          <a class="btn line" href="#demo">Demoyu dene</a>
         </div>
-        <div class="demo-phone"><iframe src="../demo/phone/?lang=tr" title="DeskLink çalışan örnek telefon"></iframe></div>
       </div>
     </div>
   </header>
 
   <main>
+    <section class="band demo" id="demo">
+      <div class="wrap">
+        <h2>Hemen burada dene</h2>
+        <p id="hint" role="status">Aşağıdaki telefon bilgisayarı kontrol ediyor. Birini seçip dene.</p>
+        <div class="tries" role="group" aria-label="Deneyebileceklerin">
+            <button type="button" data-try="slides" aria-pressed="false">Slaydı değiştir</button>
+            <button type="button" data-try="paint" aria-pressed="false">Resim çiz</button>
+            <button type="button" data-try="notes" aria-pressed="false">Not yaz</button>
+        </div>
+        <div class="stage">
+          <div class="monitor"><canvas id="pc" width="1280" height="720" role="img" aria-label="Örnek bilgisayar. Örnek telefonda yaptıklarını gösterir."></canvas></div>
+          <div class="demo-phone"><iframe src="../demo/phone/?lang=tr" title="DeskLink çalışan örnek telefon"></iframe></div>
+        </div>
+      </div>
+    </section>
+
     <section class="band" id="how">
       <div class="wrap">
         <h2>Üç adımda bağlan</h2>

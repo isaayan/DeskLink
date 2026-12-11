@@ -15,7 +15,7 @@
   <link rel="alternate" hreflang="tr" href="https://isaayan.github.io/DeskLink/tr/">
   <link rel="alternate" hreflang="x-default" href="https://isaayan.github.io/DeskLink/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,29 +29,33 @@
         <span class="lang"><a href="./" lang="en" aria-current="true">English</a><a href="tr/" lang="tr" hreflang="tr">Türkçe</a></span>
       </nav>
       <div class="hero">
-        <div class="hero-text">
-          <h1><span class="wide">Your computer,</span> <span class="slim">in your pocket</span></h1>
-          <div class="pitch">
-            <p>Control your Windows, macOS or Linux computer from your phone, over your own Wi-Fi. Free, with no account.</p>
-            <div class="actions">
-              <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">Download DeskLink</a>
-              <a class="btn line source" href="https://github.com/isaayan/DeskLink">View source code</a>
-            </div>
-          </div>
-          <p id="hint" role="status">Try it now: this phone controls this computer.</p>
-          <div class="tries" role="group" aria-label="Things to try">
-            <button type="button" data-try="slides" aria-pressed="false">Change the slide</button>
-            <button type="button" data-try="paint" aria-pressed="false">Draw a picture</button>
-            <button type="button" data-try="notes" aria-pressed="false">Type a note</button>
-          </div>
-          <div class="monitor" id="demo"><canvas id="pc" width="1280" height="720" role="img" aria-label="A demo computer. It shows what you do on the demo phone."></canvas></div>
+        <h1>Your computer, <br>in your pocket</h1>
+        <p>Control your Windows, macOS or Linux computer from your phone, over your own Wi-Fi. Free, with no account.</p>
+        <div class="actions">
+          <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">Download DeskLink</a>
+          <a class="btn line" href="#demo">Try the demo</a>
         </div>
-        <div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div>
       </div>
     </div>
   </header>
 
   <main>
+    <section class="band demo" id="demo">
+      <div class="wrap">
+        <h2>Try it right here</h2>
+        <p id="hint" role="status">The phone below controls the computer. Pick something to try.</p>
+        <div class="tries" role="group" aria-label="Things to try">
+            <button type="button" data-try="slides" aria-pressed="false">Change the slide</button>
+            <button type="button" data-try="paint" aria-pressed="false">Draw a picture</button>
+            <button type="button" data-try="notes" aria-pressed="false">Type a note</button>
+        </div>
+        <div class="stage">
+          <div class="monitor"><canvas id="pc" width="1280" height="720" role="img" aria-label="A demo computer. It shows what you do on the demo phone."></canvas></div>
+          <div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div>
+        </div>
+      </div>
+    </section>
+
     <section class="band" id="how">
       <div class="wrap">
         <h2>Connected in three steps</h2>
