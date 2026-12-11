@@ -50,3 +50,6 @@ android-app/android/.idea/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Generated website
+_site/

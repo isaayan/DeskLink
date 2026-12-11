@@ -4,41 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DeskLink remote desktop</title>
-  <meta name="description" content="Free, open-source remote desktop. Control your Windows, macOS or Linux computer from your phone over your own Wi-Fi.">
+  <meta name="description" content="Free, open-source remote desktop. Control your Windows, macOS or Linux computer from your phone over your own Wi-Fi. Try it in your browser.">
   <meta property="og:title" content="DeskLink remote desktop">
-  <meta property="og:description" content="Free, open-source remote desktop. Control your Windows, macOS or Linux computer from your phone over your own Wi-Fi.">
-  <meta property="og:image" content="https://isaayan.github.io/DeskLink/images/banner.png">
+  <meta property="og:description" content="Free, open-source remote desktop. Control your Windows, macOS or Linux computer from your phone over your own Wi-Fi. Try it in your browser.">
+  <meta property="og:url" content="https://isaayan.github.io/DeskLink/">
+  <meta property="og:image" content="https://isaayan.github.io/DeskLink/images/social.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://isaayan.github.io/DeskLink/">
+  <link rel="alternate" hreflang="en" href="https://isaayan.github.io/DeskLink/">
   <link rel="alternate" hreflang="tr" href="https://isaayan.github.io/DeskLink/tr/">
+  <link rel="alternate" hreflang="x-default" href="https://isaayan.github.io/DeskLink/">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/anybody-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="brand">
-    <nav>
-      <a href="./"><img src="icon.svg" width="36" height="36" alt="">DeskLink</a>
-      <div>
-        <a href="#how">How it works</a>
-        <a href="#features">Features</a>
-        <a href="#platforms">Platforms</a>
-        <a href="https://github.com/isaayan/DeskLink">GitHub</a>
-        <a href="tr/" lang="tr" hreflang="tr">Türkçe</a>
-      </div>
-    </nav>
-    <div class="hero">
-      <div class="wrap">
-        <div>
-          <h1>Your computer, in your pocket</h1>
-          <p>See and control your computer from your phone, over your own Wi-Fi. Free and open source, with no account and no time limit.</p>
-          <div class="actions">
-            <a class="btn" href="https://github.com/isaayan/DeskLink/releases">Download</a>
-            <a class="btn line" href="https://github.com/isaayan/DeskLink">View source code</a>
+  <header class="top">
+    <div class="wrap">
+      <nav>
+        <a class="logo" href="./"><img src="icon.svg" width="36" height="36" alt="">DeskLink</a>
+        <a class="page" href="#features">Features</a>
+        <a class="page" href="#download">Download</a>
+        <a class="page" href="https://github.com/isaayan/DeskLink">GitHub</a>
+        <span class="lang"><a href="./" lang="en" aria-current="true">English</a><a href="tr/" lang="tr" hreflang="tr">Türkçe</a></span>
+      </nav>
+      <div class="hero">
+        <div class="hero-text">
+          <h1><span class="wide">Your computer,</span> <span class="slim">in your pocket</span></h1>
+          <div class="pitch">
+            <p>Control your Windows, macOS or Linux computer from your phone, over your own Wi-Fi. Free, with no account.</p>
+            <div class="actions">
+              <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">Download DeskLink</a>
+              <a class="btn line source" href="https://github.com/isaayan/DeskLink">View source code</a>
+            </div>
           </div>
-          <small>Windows, macOS and Linux. Use it from Android or any phone browser, iPhone included.</small>
+          <p id="hint" role="status">Try it now: this phone controls this computer.</p>
+          <div class="tries" role="group" aria-label="Things to try">
+            <button type="button" data-try="slides" aria-pressed="false">Change the slide</button>
+            <button type="button" data-try="paint" aria-pressed="false">Draw a picture</button>
+            <button type="button" data-try="notes" aria-pressed="false">Type a note</button>
+          </div>
+          <div class="monitor" id="demo"><canvas id="pc" width="1280" height="720" role="img" aria-label="A demo computer. It shows what you do on the demo phone."></canvas></div>
         </div>
-        <div class="scene">
-          <div class="screen"><img src="images/desktop.jpg" width="1600" height="900" alt="A computer screen showing a presentation"></div>
-          <div class="phone"><img src="images/remote-en.png" width="780" height="1560" alt="DeskLink on a phone, showing the computer screen and controls"></div>
-        </div>
+        <div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div>
       </div>
     </div>
   </header>
@@ -49,36 +57,38 @@
         <h2>Connected in three steps</h2>
         <ol class="steps">
           <li><h3>Open DeskLink</h3><p>Start it on your computer. A QR code and a PIN appear.</p></li>
-          <li><h3>Scan the QR code</h3><p>Use your phone camera, on the same Wi-Fi. Your browser opens; there is nothing to install.</p></li>
+          <li><h3>Scan the QR code</h3><p>Use your phone camera, on the same Wi-Fi. DeskLink opens in your browser, with nothing to install.</p></li>
           <li><h3>Take control</h3><p>Tap, drag, scroll and type. Your screen is live on your phone.</p></li>
         </ol>
       </div>
     </section>
 
-    <section class="band soft" id="features">
-      <div class="wrap split">
-        <div>
-          <h2>Made for the couch, the desk and the meeting room</h2>
-          <div class="list">
-            <div><h3>Touch or touchpad</h3><p>Tap directly on the screen, or use your phone as a laptop touchpad. Pinch to zoom up to five times.</p></div>
-            <div><h3>Presentation remote</h3><p>Large next and previous buttons, a timer, and a black screen when you want attention.</p></div>
-            <div><h3>Shared clipboard</h3><p>Move a link, code or note between your phone and computer.</p></div>
-            <div><h3>Keyboard, shortcuts and media</h3><p>Type, switch tabs and windows, and control volume and playback.</p></div>
-          </div>
+    <section class="band present">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Present from anywhere in the room</h2>
+          <p>Large next and previous buttons, a timer, and a black screen for when you want everyone’s attention.</p>
         </div>
-        <div class="pair">
-          <div class="phone"><img src="images/present-en.png" width="780" height="1560" loading="lazy" alt="The presentation remote"></div>
-          <div class="phone"><img src="images/settings-en.png" width="780" height="1560" loading="lazy" alt="The settings screen"></div>
+        <div class="shot"><img src="images/present-en.png" width="780" height="1560" loading="lazy" alt="The presentation remote on a phone"></div>
+      </div>
+    </section>
+
+    <section class="band" id="features">
+      <div class="wrap">
+        <h2>Everything within thumb’s reach</h2>
+        <div class="list">
+          <div><h3>Touch or touchpad</h3><p>Tap directly on the screen, or use your phone as a laptop touchpad. Pinch to zoom up to five times.</p></div>
+          <div><h3>Keyboard and shortcuts</h3><p>Type, undo, switch tabs and move between windows.</p></div>
+          <div><h3>Shared clipboard</h3><p>Move a link, code or note between your phone and computer.</p></div>
+          <div><h3>Music and films</h3><p>Play, pause, skip and change the volume from the couch.</p></div>
+          <div><h3>Several displays</h3><p>Switch between the screens connected to your computer.</p></div>
+          <div><h3>Three languages</h3><p>English, Turkish and German, in light or dark.</p></div>
         </div>
       </div>
     </section>
 
-    <section class="band" id="platforms">
+    <section class="band soft" id="download">
       <div class="wrap split">
-        <div>
-          <h2>Your screen stays on your network</h2>
-          <p class="lead">Your screen goes straight from your computer to your phone. A PIN protects access, wrong guesses lock the device out, and you can switch to view-only or disconnect every phone in one click. The connection is not encrypted, so use DeskLink only on Wi-Fi you trust.</p>
-        </div>
         <div>
           <h2>Where it runs</h2>
           <table>
@@ -91,28 +101,29 @@
               <tr><td>iPhone and iPad</td><td>Browser</td></tr>
             </tbody>
           </table>
+          <p class="lead">Windows and macOS may show a warning on first launch, because the downloads are not signed yet.</p>
+          <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">Download DeskLink</a>
+        </div>
+        <div>
+          <h2>Your screen stays on your network</h2>
+          <p class="lead">The picture goes straight from your computer to your phone. A PIN protects access, and wrong guesses lock the device out. You can switch to view-only or disconnect every phone in one click.</p>
+          <p class="note">The connection is not encrypted. Use DeskLink only on Wi-Fi you trust.</p>
         </div>
       </div>
     </section>
 
-    <section class="band deep">
+    <section class="band end">
       <div class="wrap">
         <h2>Built in the open</h2>
-        <p>DeskLink is MIT licensed. Report a bug, suggest an idea, or send a pull request. Contributions in English and Turkish are welcome.</p>
+        <p>DeskLink is MIT licensed. Report a bug, suggest an idea or send a pull request, in English or Turkish.</p>
         <div class="actions">
           <a class="btn" href="https://github.com/isaayan/DeskLink/blob/main/CONTRIBUTING.md">How to contribute</a>
           <a class="btn line" href="https://github.com/isaayan/DeskLink/issues/new/choose">Report a problem</a>
         </div>
+        <footer class="foot"><span>DeskLink</span><a href="https://github.com/isaayan/DeskLink/blob/main/LICENSE">MIT License</a><a href="https://github.com/isaayan/DeskLink">GitHub</a></footer>
       </div>
     </section>
   </main>
-
-  <footer>
-    <div class="wrap">
-      <span>DeskLink</span>
-      <a href="https://github.com/isaayan/DeskLink/blob/main/LICENSE">MIT License</a>
-      <a href="https://github.com/isaayan/DeskLink">GitHub</a>
-    </div>
-  </footer>
+  <script src="demo/pc.js"></script>
 </body>
 </html>
