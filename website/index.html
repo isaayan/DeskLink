@@ -29,30 +29,30 @@
         <span class="lang"><a href="./" lang="en" aria-current="true">English</a><a href="tr/" lang="tr" hreflang="tr">Türkçe</a></span>
       </nav>
       <div class="hero">
-        <h1>Your computer, <br>in your pocket</h1>
+        <h1>Your computer, in your pocket</h1>
         <p>Control your Windows, macOS or Linux computer from your phone, over your own Wi-Fi. Free, with no account.</p>
         <div class="actions">
           <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">Download DeskLink</a>
-          <a class="btn line" href="#demo">Try the demo</a>
+          <a class="btn line" href="#features">See what it can do</a>
         </div>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="band demo" id="demo">
-      <div class="wrap">
-        <h2>Try it right here</h2>
-        <p id="hint" role="status">The phone below controls the computer. Pick something to try.</p>
-        <div class="tries" role="group" aria-label="Things to try">
-            <button type="button" data-try="slides" aria-pressed="false">Change the slide</button>
-            <button type="button" data-try="paint" aria-pressed="false">Draw a picture</button>
-            <button type="button" data-try="notes" aria-pressed="false">Type a note</button>
-        </div>
-        <div class="stage">
+    <section class="demo" id="demo" aria-label="Try it right here">
+      <div class="wrap stage">
+        <div>
+          <p id="hint" role="status">Try it now. The phone controls the computer.</p>
+          <div class="tries" role="group" aria-label="Things to try">
+            <button type="button" data-try="slides" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#4b53e0"/><path d="M17 17h30a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4ZM32 42v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Change the slide</button>
+            <button type="button" data-try="paint" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e2557b"/><path d="M15 44C20 4 34 64 49 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Draw a picture</button>
+            <button type="button" data-try="notes" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8a317"/><path d="M15 21h34M15 33h34M15 45h21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Type a note</button>
+            <button type="button" data-try="music" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f9d8f"/><path d="M25 45V17l20-3v27M25 45a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM45 41a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Play music</button>
+          </div>
           <div class="monitor"><canvas id="pc" width="1280" height="720" role="img" aria-label="A demo computer. It shows what you do on the demo phone."></canvas></div>
-          <div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div>
         </div>
+        <div class="demo-phone"><iframe src="demo/phone/?lang=en" title="Demo phone running DeskLink"></iframe></div>
       </div>
     </section>
 
@@ -67,24 +67,56 @@
       </div>
     </section>
 
-    <section class="band present">
+    <section class="band banner peach hang" id="features">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Turn your phone into a touchpad</h2>
+          <p>Slide one finger to move the pointer and tap to click. Or touch the picture of your screen directly, and pinch to zoom up to five times.</p>
+          <a href="#demo" data-try="pad">Try it in the demo</a>
+        </div>
+        <div class="shot"><img src="images/pad-en.webp" width="780" height="975" loading="lazy" alt="Touchpad controls on a phone"></div>
+      </div>
+    </section>
+
+    <section class="band banner indigo rise">
       <div class="wrap">
         <div class="copy">
           <h2>Present from anywhere in the room</h2>
           <p>Large next and previous buttons, a timer, and a black screen for when you want everyone’s attention.</p>
+          <a href="#demo" data-try="slides">Try it in the demo</a>
         </div>
         <div class="shot"><img src="images/present-en.png" width="780" height="1560" loading="lazy" alt="The presentation remote on a phone"></div>
       </div>
     </section>
 
-    <section class="band" id="features">
+    <section class="band banner sun hang">
       <div class="wrap">
-        <h2>Everything within thumb’s reach</h2>
+        <div class="copy">
+          <h2>Pause the film without getting up</h2>
+          <p>Play, pause, skip and change the volume from the couch. Open a website on the big screen with one tap.</p>
+          <a href="#demo" data-try="music">Try it in the demo</a>
+        </div>
+        <div class="shot"><img src="images/media-en.webp" width="780" height="975" loading="lazy" alt="Volume and media buttons on a phone"></div>
+      </div>
+    </section>
+
+    <section class="band banner navy rise">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Copy on one, paste on the other</h2>
+          <p>Send a link, a code or an address from your phone to your computer, or bring one back.</p>
+          <a href="#demo" data-try="clip">Try it in the demo</a>
+        </div>
+        <div class="shot"><img src="images/clip-en.webp" width="780" height="975" loading="lazy" alt="The shared clipboard on a phone"></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>And the rest</h2>
         <div class="list">
-          <div><h3>Touch or touchpad</h3><p>Tap directly on the screen, or use your phone as a laptop touchpad. Pinch to zoom up to five times.</p></div>
           <div><h3>Keyboard and shortcuts</h3><p>Type, undo, switch tabs and move between windows.</p></div>
-          <div><h3>Shared clipboard</h3><p>Move a link, code or note between your phone and computer.</p></div>
-          <div><h3>Music and films</h3><p>Play, pause, skip and change the volume from the couch.</p></div>
+          <div><h3>You stay in charge</h3><p>Switch to view-only or disconnect every phone from the computer.</p></div>
           <div><h3>Several displays</h3><p>Switch between the screens connected to your computer.</p></div>
           <div><h3>Three languages</h3><p>English, Turkish and German, in light or dark.</p></div>
         </div>

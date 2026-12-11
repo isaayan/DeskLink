@@ -29,30 +29,30 @@
         <span class="lang"><a href="../" lang="en" hreflang="en">English</a><a href="./" lang="tr" aria-current="true">Türkçe</a></span>
       </nav>
       <div class="hero">
-        <h1>Bilgisayarın <br>cebinde</h1>
+        <h1>Bilgisayarın cebinde</h1>
         <p>Windows, macOS veya Linux bilgisayarını kendi Wi-Fi ağından, telefonunla kontrol et. Ücretsiz, hesap gerekmez.</p>
         <div class="actions">
           <a class="btn" href="https://github.com/isaayan/DeskLink/releases/latest">DeskLink’i indir</a>
-          <a class="btn line" href="#demo">Demoyu dene</a>
+          <a class="btn line" href="#features">Neler yapabildiğini gör</a>
         </div>
       </div>
     </div>
   </header>
 
   <main>
-    <section class="band demo" id="demo">
-      <div class="wrap">
-        <h2>Hemen burada dene</h2>
-        <p id="hint" role="status">Aşağıdaki telefon bilgisayarı kontrol ediyor. Birini seçip dene.</p>
-        <div class="tries" role="group" aria-label="Deneyebileceklerin">
-            <button type="button" data-try="slides" aria-pressed="false">Slaydı değiştir</button>
-            <button type="button" data-try="paint" aria-pressed="false">Resim çiz</button>
-            <button type="button" data-try="notes" aria-pressed="false">Not yaz</button>
-        </div>
-        <div class="stage">
+    <section class="demo" id="demo" aria-label="Hemen burada dene">
+      <div class="wrap stage">
+        <div>
+          <p id="hint" role="status">Hemen dene. Telefon bilgisayarı kontrol ediyor.</p>
+          <div class="tries" role="group" aria-label="Deneyebileceklerin">
+            <button type="button" data-try="slides" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#4b53e0"/><path d="M17 17h30a4 4 0 0 1 4 4v17a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4ZM32 42v9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Slaydı değiştir</button>
+            <button type="button" data-try="paint" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e2557b"/><path d="M15 44C20 4 34 64 49 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Resim çiz</button>
+            <button type="button" data-try="notes" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8a317"/><path d="M15 21h34M15 33h34M15 45h21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Not yaz</button>
+            <button type="button" data-try="music" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f9d8f"/><path d="M25 45V17l20-3v27M25 45a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM45 41a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Müzik çal</button>
+          </div>
           <div class="monitor"><canvas id="pc" width="1280" height="720" role="img" aria-label="Örnek bilgisayar. Örnek telefonda yaptıklarını gösterir."></canvas></div>
-          <div class="demo-phone"><iframe src="../demo/phone/?lang=tr" title="DeskLink çalışan örnek telefon"></iframe></div>
         </div>
+        <div class="demo-phone"><iframe src="../demo/phone/?lang=tr" title="DeskLink çalışan örnek telefon"></iframe></div>
       </div>
     </section>
 
@@ -67,24 +67,56 @@
       </div>
     </section>
 
-    <section class="band present">
+    <section class="band banner peach hang" id="features">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Telefonun touchpad’e dönüşsün</h2>
+          <p>İmleci parmağını kaydırarak oynat, dokunarak tıkla. İstersen doğrudan ekran görüntüsüne dokun ve 5 kata kadar yakınlaştır.</p>
+          <a href="#demo" data-try="pad">Demoda dene</a>
+        </div>
+        <div class="shot"><img src="../images/pad-tr.webp" width="780" height="975" loading="lazy" alt="Telefonda touchpad kontrolleri"></div>
+      </div>
+    </section>
+
+    <section class="band banner indigo rise">
       <div class="wrap">
         <div class="copy">
           <h2>Odanın her yerinden sunum yap</h2>
           <p>Büyük ileri ve geri düğmeleri, süre sayacı ve dikkati sana çekmek için ekran karartma.</p>
+          <a href="#demo" data-try="slides">Demoda dene</a>
         </div>
         <div class="shot"><img src="../images/present-tr.png" width="780" height="1560" loading="lazy" alt="Telefonda sunum kumandası"></div>
       </div>
     </section>
 
-    <section class="band" id="features">
+    <section class="band banner sun hang">
       <div class="wrap">
-        <h2>Her şey parmağının ucunda</h2>
+        <div class="copy">
+          <h2>Kalkmadan filmi durdur</h2>
+          <p>Koltuktan oynat, durdur, atla ve sesi ayarla. Büyük ekranda tek dokunuşla bir site aç.</p>
+          <a href="#demo" data-try="music">Demoda dene</a>
+        </div>
+        <div class="shot"><img src="../images/media-tr.webp" width="780" height="975" loading="lazy" alt="Telefonda ses ve medya düğmeleri"></div>
+      </div>
+    </section>
+
+    <section class="band banner navy rise">
+      <div class="wrap">
+        <div class="copy">
+          <h2>Birinde kopyala, diğerinde yapıştır</h2>
+          <p>Bir bağlantıyı, kodu veya adresi telefonundan bilgisayarına gönder ya da bilgisayarından al.</p>
+          <a href="#demo" data-try="clip">Demoda dene</a>
+        </div>
+        <div class="shot"><img src="../images/clip-tr.webp" width="780" height="975" loading="lazy" alt="Telefonda ortak pano"></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="wrap">
+        <h2>Dahası da var</h2>
         <div class="list">
-          <div><h3>Dokunmatik veya touchpad</h3><p>Doğrudan ekrana dokun ya da telefonunu dizüstü touchpad’i gibi kullan. İki parmakla 5 kata kadar yakınlaştır.</p></div>
           <div><h3>Klavye ve kısayollar</h3><p>Yaz, geri al, sekmeler ve pencereler arasında geç.</p></div>
-          <div><h3>Ortak pano</h3><p>Bir bağlantıyı, kodu veya notu telefonla bilgisayar arasında taşı.</p></div>
-          <div><h3>Müzik ve film</h3><p>Koltuktan oynat, durdur, atla ve sesi ayarla.</p></div>
+          <div><h3>Kontrol sende</h3><p>Bilgisayardan yalnızca izlemeye geç veya bütün telefonları çıkar.</p></div>
           <div><h3>Birden fazla ekran</h3><p>Bilgisayarına bağlı ekranlar arasında geçiş yap.</p></div>
           <div><h3>Üç dil</h3><p>Türkçe, İngilizce ve Almanca; açık veya koyu görünüm.</p></div>
         </div>

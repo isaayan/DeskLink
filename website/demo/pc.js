@@ -25,11 +25,15 @@
           slides: "Telefonda slayda dokun. Sunum düğmesini de deneyebilirsin.",
           paint: "Telefondaki ekranın üstünde sürükleyerek çiz.",
           notes: "Telefonda Klavye’ye dokun, yaz ve Gönder’e bas.",
+          music: "Telefondaki ekranda oynat düğmesine dokun.",
+          pad: "Telefonun üstündeki el simgesine dokun, sonra parmağını kaydır.",
+          clip: "Telefonda Diğer’e, sonra Pano’ya dokun.",
         },
         done: {
           slides: "Slayt değişti. Odanın öbür ucundan da çalışır.",
           paint: "Güzel çizim. Dokunuşların fare gibi çalıştı.",
           notes: "Yazdığın bilgisayara ulaştı.",
+          music: "Çalıyor. Ses de telefondan ayarlanır.",
         },
       }
     : {
@@ -50,11 +54,15 @@
           slides: "Tap the slide on the phone, or try its Present button.",
           paint: "Drag across the screen on the phone to draw.",
           notes: "Tap Keyboard on the phone, type, then press Send.",
+          music: "Tap the play button on the phone’s screen.",
+          pad: "Tap the hand at the top of the phone, then slide your finger.",
+          clip: "Tap More on the phone, then Clipboard.",
         },
         done: {
           slides: "The slide changed. It works from across the room too.",
           paint: "Nice drawing. Your finger worked like a mouse.",
           notes: "Your words reached the computer.",
+          music: "Playing. You can change the volume from the phone too.",
         },
       };
 
@@ -528,7 +536,7 @@
     } else if (win.id === "notes") {
       pc.selected = false;
     } else if (win.id === "music" && inside(p, musicButton())) {
-      pc.playing = !pc.playing;
+      togglePlay();
     } else if (win.id === "paint") {
       const pen = PENS.findIndex((_, i) => inside(p, { x: 10 + i * 62, y: 6, w: 60, h: 60 }));
       if (pen >= 0) {
@@ -553,6 +561,11 @@
     }
   }
 
+  function togglePlay() {
+    pc.playing = !pc.playing;
+    if (pc.playing) finish("music");
+  }
+
   function setVolume(change) {
     pc.muted = change === 0 ? !pc.muted : false;
     pc.volume = clamp(pc.volume + change, 0, 100);
@@ -570,7 +583,7 @@
     else if (name === "volume_mute") setVolume(0);
     else if (name.startsWith("media_")) {
       open("music");
-      if (name === "media_play_pause") pc.playing = !pc.playing;
+      if (name === "media_play_pause") togglePlay();
       else pc.played = 0;
     } else if (name === "f5") {
       open("slides");
@@ -687,10 +700,10 @@
   tries.forEach((button) => {
     button.addEventListener("click", () => {
       current = button.dataset.try;
-      tries.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      document.querySelectorAll(".tries button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.try === current)));
       pc.show = pc.start = false;
       pc.menu = null;
-      open(current);
+      if (ICONS.includes(current)) open(current);
       hint.textContent = T.start[current];
       dirty = true;
     });
