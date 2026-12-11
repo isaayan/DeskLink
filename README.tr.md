@@ -156,7 +156,7 @@ Hata bildirimi, fikir ve pull request'ler memnuniyetle karşılanır. [CONTRIBUT
 
 ## Destek ol
 
-DeskLink ücretsiz ve öyle kalacak. İşine yaradıysa bana [bir kahve ısmarlayabilirsin](https://buymeacoffee.com/isaayan). Destekler kod imzalama sertifikalarına ve yeni özelliklere daha çok zaman ayırmaya gider.
+DeskLink ücretsiz ve öyle kalacak. İşine yaradıysa bana [bir kahve ısmarlayabilir](https://buymeacoffee.com/isaayan) veya [GitHub'da sponsor olabilirsin](https://github.com/sponsors/isaayan). Destekler kod imzalama sertifikalarına ve yeni özelliklere daha çok zaman ayırmaya gider.
 
 ## Lisans
 

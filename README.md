@@ -117,7 +117,7 @@ Bug reports, ideas and pull requests are welcome, in English or Turkish. Start w
 
 ## Support
 
-DeskLink is free and stays free. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/isaayan). It pays for code-signing certificates and more time for new features.
+DeskLink is free and stays free. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/isaayan) or [sponsor me on GitHub](https://github.com/sponsors/isaayan). It pays for code-signing certificates and more time for new features.
 
 ## License
 
