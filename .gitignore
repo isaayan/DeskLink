@@ -1,0 +1,52 @@
+# Python virtual environment & caches
+pc-server/.venv/
+pc-server/build/
+pc-server/dist/
+pc-server/build-macos/
+pc-server/dist-macos/
+pc-server/build-linux/
+pc-server/dist-linux/
+pc-server/build-windows-onefile/
+pc-server/dist-windows-onefile/
+pc-server/release-assets/
+pc-server/*.spec.bak
+pc-server/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Personal runtime config (contains local PIN)
+pc-server/config.json
+
+# Local credentials, signing keys, and environment secrets
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.pem
+*.key
+*.p8
+*.jks
+*.keystore
+*.mobileprovision
+**/secrets/
+**/credentials.json
+
+# Node & Android build artifacts
+android-app/node_modules/
+# Copied from mobile-web by "npm run cap:sync"
+android-app/www/
+android-app/android/.gradle/
+android-app/android/build/
+android-app/android/app/build/
+android-app/android/local.properties
+android-app/android/.idea/
+*.iml
+*.apk
+*.aab
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/

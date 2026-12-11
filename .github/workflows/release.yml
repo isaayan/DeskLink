@@ -1,0 +1,256 @@
+name: Build and publish DeskLink release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+# Signed packages are the default. A repository owner can set the Actions variable
+# ALLOW_UNSIGNED_RELEASE to "true" to publish clearly named unsigned packages instead.
+
+jobs:
+  windows:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            architecture: x64
+          - runner: windows-11-arm
+            architecture: arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.architecture }}
+      - name: Install dependencies and run tests
+        working-directory: pc-server
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r build-requirements.txt -r test-requirements.txt
+          python -m unittest discover -s tests -v
+      - name: Build Windows ${{ matrix.architecture }} executable
+        run: |
+          python -m PyInstaller --noconfirm --clean --distpath pc-server\dist-windows-onefile --workpath pc-server\build-windows-onefile pc-server\DeskLink-OneFile.spec
+          Copy-Item pc-server\dist-windows-onefile\DeskLink.exe (Join-Path $env:RUNNER_TEMP 'DeskLink-Windows-unsigned.exe')
+
+      - name: Require signing or an explicit unsigned release
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID == '' && vars.ALLOW_UNSIGNED_RELEASE != 'true' }}
+        run: throw 'SignPath is not configured. Configure it, or set the ALLOW_UNSIGNED_RELEASE variable to true.'
+
+      - name: Stage unsigned executable
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID == '' }}
+        run: Copy-Item (Join-Path $env:RUNNER_TEMP 'DeskLink-Windows-unsigned.exe') (Join-Path $env:RUNNER_TEMP 'DeskLink-Windows-${{ matrix.architecture }}-unsigned.exe')
+
+      - name: Upload unsigned executable for signing
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        id: upload-unsigned-windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-input-windows-${{ matrix.architecture }} # must not match the "DeskLink-*" release pattern
+          path: ${{ runner.temp }}/DeskLink-Windows-unsigned.exe
+
+      - name: Sign Windows executable with SignPath
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG }}
+          github-artifact-id: ${{ steps.upload-unsigned-windows.outputs.artifact-id }}
+          github-token: ${{ github.token }}
+          output-artifact-directory: ${{ runner.temp }}/signed-windows
+          wait-for-completion: true
+
+      - name: Verify and stage signed Windows executable
+        if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        shell: pwsh
+        run: |
+          $signedFiles = @(Get-ChildItem -LiteralPath (Join-Path $env:RUNNER_TEMP 'signed-windows') -Filter 'DeskLink-Windows-unsigned.exe' -File -Recurse)
+          if ($signedFiles.Count -ne 1) {
+            throw "Expected one signed DeskLink executable, found $($signedFiles.Count)."
+          }
+
+          $signtoolPath = (Get-Command signtool.exe -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+          if (-not $signtoolPath) {
+            $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+            $signtoolPath = Get-ChildItem -LiteralPath $sdkRoot -Filter signtool.exe -File -Recurse -ErrorAction Stop |
+              Where-Object { $_.Directory.Name -eq 'x64' } |
+              Sort-Object { [version]$_.Directory.Parent.Name } -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $signtoolPath) {
+            throw 'Windows SDK SignTool was not found.'
+          }
+
+          & $signtoolPath verify /pa /v $signedFiles[0].FullName
+          if ($LASTEXITCODE -ne 0) {
+            throw 'Authenticode signature verification failed.'
+          }
+          Copy-Item -LiteralPath $signedFiles[0].FullName -Destination (Join-Path $env:RUNNER_TEMP 'DeskLink-Windows-${{ matrix.architecture }}.exe')
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskLink-Windows-${{ matrix.architecture }}
+          path: |
+            ${{ runner.temp }}/DeskLink-Windows-${{ matrix.architecture }}.exe
+            ${{ runner.temp }}/DeskLink-Windows-${{ matrix.architecture }}-unsigned.exe
+          if-no-files-found: error
+
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            architecture: arm64
+          - runner: macos-15-intel
+            architecture: x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies and run tests
+        working-directory: pc-server
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r build-requirements.txt -r test-requirements.txt
+          python -m unittest discover -s tests -v
+
+      - name: Sign, notarize, and archive macOS app
+        env:
+          APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ALLOW_UNSIGNED_RELEASE: ${{ vars.ALLOW_UNSIGNED_RELEASE }}
+        run: |
+          name="DeskLink-macOS-${{ matrix.architecture }}"
+          if [[ -z "$APPLE_DEVELOPER_ID_P12_BASE64" && "$ALLOW_UNSIGNED_RELEASE" == "true" ]]; then
+            bash pc-server/Build-DeskLink-Mac.sh
+            ditto -c -k --sequesterRsrc --keepParent pc-server/dist-macos/DeskLink.app "$RUNNER_TEMP/$name-unsigned.zip"
+          else
+            bash pc-server/Sign-DeskLink-Mac.sh "$RUNNER_TEMP/$name.zip"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskLink-macOS-${{ matrix.architecture }}
+          path: ${{ runner.temp }}/DeskLink-macOS-${{ matrix.architecture }}*.zip
+          if-no-files-found: error
+
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            architecture: x64
+          - runner: ubuntu-22.04-arm
+            architecture: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install X11 test display and libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libx11-6 libxtst6
+      - name: Install dependencies and run tests
+        working-directory: pc-server
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -r build-requirements.txt -r test-requirements.txt
+          xvfb-run -a python -m unittest discover -s tests -v
+      - name: Build Linux archive
+        run: |
+          bash pc-server/Build-DeskLink-Linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskLink-Linux-${{ matrix.architecture }}
+          path: pc-server/dist-linux/DeskLink-Linux-${{ matrix.architecture }}.tar.gz
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Sync web client and build APK
+        working-directory: android-app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          DESKLINK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          DESKLINK_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          DESKLINK_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ALLOW_UNSIGNED_RELEASE: ${{ vars.ALLOW_UNSIGNED_RELEASE }}
+        run: |
+          export DESKLINK_VERSION_NAME="${GITHUB_REF_NAME#v}"
+          export DESKLINK_VERSION_CODE="$((GITHUB_RUN_NUMBER + 100))"
+          npm ci
+          npm run cap:sync
+          cd android
+          chmod +x gradlew
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" ]]; then
+            export DESKLINK_KEYSTORE_FILE="$RUNNER_TEMP/desklink-release.jks"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$DESKLINK_KEYSTORE_FILE"
+            ./gradlew assembleRelease
+            rm -f "$DESKLINK_KEYSTORE_FILE"
+            cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/DeskLink-Android.apk"
+          else
+            if [[ "$ALLOW_UNSIGNED_RELEASE" != "true" ]]; then
+              echo "::error::Configure the Android release key, or set ALLOW_UNSIGNED_RELEASE to true."
+              exit 1
+            fi
+            echo "::warning::No Android release key is configured; building a debug-signed APK."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/DeskLink-Android-debug.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DeskLink-Android
+          path: ${{ runner.temp }}/DeskLink-Android*.apk
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, macos, linux, android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          pattern: DeskLink-*
+          merge-multiple: true
+      - name: Generate SHA-256 checksums
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cd ..
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "DeskLink $GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber

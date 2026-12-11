@@ -1,0 +1,788 @@
+"""
+DeskLink - Local Wi-Fi Remote Desktop Server
+Unlimited, zero-timeout, ultra-low-latency screen streaming & input server
+for Android app and mobile web clients over local Wi-Fi.
+"""
+
+import asyncio
+import io
+import json
+import logging
+import math
+import os
+import socket
+import sys
+import threading
+import time
+from urllib.parse import urlparse
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Awaitable, Callable, Dict, Optional, Set, Tuple
+
+# Import input_controller before mss so the Windows backend can initialize DPI
+# awareness before mss queries monitor geometry.
+import clipboard
+import input_controller as ic
+import mss
+import security
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Query
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from PIL import Image, ImageDraw, ImageGrab
+
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+MOBILE_WEB_DIR = (
+    BASE_DIR / "mobile-web"
+    if getattr(sys, "frozen", False)
+    else BASE_DIR.parent / "mobile-web"
+)
+
+
+VERSION = "2.1.0"
+logger = logging.getLogger("desklink")
+
+# mss 11 removes the lowercase alias; older versions only have that one.
+_new_screen_capture = getattr(mss, "MSS", None) or mss.mss
+
+# WebSocket close codes understood by the phone client
+CLOSE_BAD_PIN = 4001
+CLOSE_KICKED = 4002
+CLOSE_LOCKED = 4029
+
+
+def get_local_ip() -> str:
+    """Detect the machine's primary local Wi-Fi/LAN IPv4 address."""
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.5)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except Exception:
+            return "127.0.0.1"
+
+
+# One thread, so commands from several phones cannot interleave.
+_input_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="desklink-input")
+
+
+class ClientSession:
+    """One connected phone."""
+
+    def __init__(self, loop: asyncio.AbstractEventLoop):
+        self.loop = loop
+        self.closed = asyncio.Event()
+        self.close_code: Optional[int] = None
+        self.held_buttons: Set[str] = set()
+        self.send_text: Optional[Callable[[str], Awaitable[None]]] = None
+
+    def track_button(self, msg: Dict[str, Any]) -> None:
+        if msg.get("type") == "mouse_down":
+            self.held_buttons.add(_message_button(msg))
+        elif msg.get("type") == "mouse_up":
+            self.held_buttons.discard(_message_button(msg))
+
+    def release_buttons(self) -> None:
+        """A phone that vanishes mid-drag must not leave a button pressed."""
+        while self.held_buttons:
+            try:
+                ic.mouse_button(self.held_buttons.pop(), "up")
+            except Exception:
+                logger.exception("Could not release mouse button")
+
+    def kick(self, code: int) -> None:
+        """Disconnect this phone. Safe to call from any thread."""
+
+        def close() -> None:
+            self.close_code = code
+            self.closed.set()
+
+        self._on_loop(close)
+
+    def post(self, message: Dict[str, Any]) -> None:
+        """Send a message to this phone. Safe to call from any thread."""
+
+        async def send() -> None:
+            try:
+                if self.send_text:
+                    await self.send_text(json.dumps(message))
+            except (WebSocketDisconnect, RuntimeError):
+                pass
+
+        self._on_loop(lambda: self.loop.create_task(send()))
+
+    def _on_loop(self, callback: Callable[[], Any]) -> None:
+        try:
+            self.loop.call_soon_threadsafe(callback)
+        except RuntimeError:
+            pass  # The server loop has already stopped.
+
+
+class ServerState:
+    def __init__(self, pin: str, port: int = 8765):
+        self.pin: str = pin
+        self.port: int = port
+        self.active_monitor: int = 1  # 1 = primary monitor in mss
+        self.quality: int = 55        # JPEG quality 25..95
+        self.fps: int = 30            # Target FPS 5..45
+        self.max_width: int = 1024    # Max frame width for ultra-low-latency Wi-Fi streaming
+        self.draw_server_cursor: bool = True  # Draw cursor directly into JPEG frames
+        self.clients: Set[ClientSession] = set()
+        self.view_only: bool = False  # Phones can watch but not control
+        self.on_status_change: Optional[Callable[[], None]] = None
+        self._monitors_cache = self._read_monitors()
+
+    def _read_monitors(self):
+        with _new_screen_capture() as sct:
+            return [dict(m) for m in sct.monitors]
+
+    def get_monitors(self):
+        try:
+            self._monitors_cache = self._read_monitors()
+        except Exception:
+            pass
+        return self._monitors_cache
+
+    def current_monitor_rect(self) -> dict:
+        mons = self._monitors_cache
+        idx = self.active_monitor
+        if 0 <= idx < len(mons):
+            return mons[idx]
+        return mons[1] if len(mons) > 1 else mons[0]
+
+    def disconnect_all(self, code: int = CLOSE_KICKED) -> None:
+        for session in list(self.clients):
+            session.kick(code)
+
+    def set_view_only(self, enabled: bool) -> None:
+        self.view_only = enabled
+        for session in list(self.clients):
+            if enabled:
+                _input_executor.submit(session.release_buttons)
+            session.post({"type": "meta", "view_only": enabled})
+
+    def notify(self):
+        if self.on_status_change:
+            try:
+                self.on_status_change()
+            except Exception:
+                pass
+
+
+state = ServerState(
+    pin=os.environ.get("DESKLINK_PIN") or security.generate_pin(),
+    port=int(os.environ.get("DESKLINK_PORT", "8765")),
+)
+
+app = FastAPI(title="DeskLink Server", version=VERSION)
+
+pin_guard = security.PinGuard()
+
+
+_capture_tls = threading.local()
+# Grabbing and encoding run on separate threads so that they can overlap.
+_grab_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="desklink-grab")
+_encode_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="desklink-encode")
+
+
+@dataclass(frozen=True)
+class Grab:
+    """Raw screen pixels plus everything that affects the encoded picture."""
+
+    size: Tuple[int, int]
+    mode: str  # Pillow raw mode of the pixels
+    pixels: bytes
+    monitor: Tuple[int, int, int, int]  # left, top, width, height
+    cursor: Optional[Tuple[int, int]]
+    quality: int
+    max_width: int
+
+
+_MONITOR_CHECK_SECONDS = 3.0
+
+
+def _get_sct():
+    """Reuse one capture handle, replacing it when the display layout changes."""
+    sct = getattr(_capture_tls, "sct", None)
+    now = time.monotonic()
+    if sct is not None and now - _capture_tls.checked_at >= _MONITOR_CHECK_SECONDS:
+        _capture_tls.checked_at = now
+        if state.get_monitors() != [dict(m) for m in sct.monitors]:
+            sct.close()
+            sct = None
+    if sct is None:
+        sct = _new_screen_capture()
+        _capture_tls.sct = sct
+        _capture_tls.checked_at = now
+    return sct
+
+
+def get_normalized_cursor(
+    mon: Optional[dict] = None,
+    pos: Optional[Tuple[int, int]] = None,
+) -> Optional[Tuple[float, float]]:
+    """Return normalized (nx, ny) in [0..1, 0..1] for the active monitor."""
+    target_mon = mon if mon is not None else state.current_monitor_rect()
+    return ic.get_normalized_cursor(target_mon, pos=pos)
+
+
+def _make_cursor_msg(
+    mon: Optional[dict] = None,
+    pos: Optional[Tuple[int, int]] = None,
+) -> Optional[Dict[str, Any]]:
+    norm = get_normalized_cursor(mon, pos=pos)
+    if norm is None:
+        return None
+    nx, ny = norm
+    return {
+        "type": "cursor",
+        "x": round(nx, 4),
+        "y": round(ny, 4),
+    }
+
+
+def _draw_cursor(img: Image.Image, grab: Grab) -> None:
+    """Draw a crisp, high-contrast pointer at the real cursor position."""
+    if grab.cursor is None:
+        return
+    cx, cy = grab.cursor
+    left, top, width, height = grab.monitor
+    if not (left <= cx < left + width and top <= cy < top + height):
+        return
+
+    scale_x = img.width / float(width)
+    scale_y = img.height / float(height)
+    x = int(round((cx - left) * scale_x))
+    y = int(round((cy - top) * scale_y))
+
+    # Scale arrow size gently so it stays crisp and easy to spot on phone screens
+    s = max(1.0, img.width / 1024.0)
+    base_arrow = [
+        (0, 0),
+        (0, 26),
+        (6, 20),
+        (11, 30),
+        (15, 28),
+        (10, 18),
+        (19, 18),
+    ]
+    arrow = [(x + int(round(px * s)), y + int(round(py * s))) for px, py in base_arrow]
+    closed = arrow + [arrow[0]]
+
+    draw = ImageDraw.Draw(img)
+    # 1. Subtle cyan outer highlight so cursor pops on both dark and light backgrounds
+    draw.line(closed, fill=(34, 211, 238), width=max(5, int(round(6 * s))), joint="curve")
+    # 2. Thick high-contrast black outline
+    draw.line(closed, fill=(15, 23, 42), width=max(3, int(round(4 * s))), joint="curve")
+    # 3. Crisp bright white inner arrow fill (leaving black + cyan borders intact outside)
+    draw.polygon(arrow, fill=(255, 255, 255))
+
+
+def grab_screen() -> Optional[Grab]:
+    """Capture the active monitor with the persistent handle."""
+    mon = state.current_monitor_rect()
+    try:
+        sct = _get_sct()
+        monitors = sct.monitors
+        state._monitors_cache = [dict(m) for m in monitors]
+        idx = state.active_monitor
+        if idx < 0 or idx >= len(monitors):
+            idx = 1 if len(monitors) > 1 else 0
+            state.active_monitor = idx
+        mon = monitors[idx]
+        raw = sct.grab(mon)
+        size, mode, pixels = tuple(raw.size), "BGRX", raw.bgra
+    except Exception:
+        # Reset persistent handle in case display mode changed
+        try:
+            old = getattr(_capture_tls, "sct", None)
+            if old:
+                old.close()
+        except Exception:
+            pass
+        _capture_tls.sct = None
+        try:
+            img = ImageGrab.grab(all_screens=(state.active_monitor == 0)).convert("RGB")
+        except Exception:
+            return None
+        size, mode, pixels = img.size, "RGB", img.tobytes()
+
+    return Grab(
+        size=size,
+        mode=mode,
+        pixels=pixels,
+        monitor=(mon["left"], mon["top"], max(mon["width"], 1), max(mon["height"], 1)),
+        cursor=ic.get_cursor_pos_opt() if state.draw_server_cursor else None,
+        quality=state.quality,
+        max_width=state.max_width,
+    )
+
+
+_last_encoded: Optional[Tuple[Grab, bytes]] = None
+
+
+def encode_jpeg(grab: Grab) -> bytes:
+    """Resize, draw the cursor, and encode a fast 4:2:0 JPEG.
+
+    Returns the same object while nothing changed, so callers can skip sending.
+    """
+    global _last_encoded
+    if _last_encoded and _last_encoded[0] == grab:
+        return _last_encoded[1]
+
+    img = Image.frombytes("RGB", grab.size, grab.pixels, "raw", grab.mode)
+    if img.width > grab.max_width:
+        new_height = max(1, int(img.height * grab.max_width / img.width))
+        img = img.resize((grab.max_width, new_height), Image.Resampling.BILINEAR)
+    _draw_cursor(img, grab)
+
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=grab.quality, subsampling=2, optimize=False)
+    _last_encoded = (grab, buf.getvalue())
+    return _last_encoded[1]
+
+
+def _input_error(exc: Exception) -> Dict[str, Any]:
+    denied = isinstance(exc, PermissionError)
+    return {
+        "type": "error",
+        "code": "input_permission_required" if denied else "input_unavailable",
+    }
+
+
+@app.get("/api/info")
+async def api_info():
+    mons = state.get_monitors()
+    # mss monitors[0] is "all monitors combined", 1..N are individual displays
+    display_list = [
+        {
+            "index": i,
+            "label": "Tüm Ekranlar" if i == 0 else f"Ekran {i}",
+            "width": m["width"],
+            "height": m["height"],
+        }
+        for i, m in enumerate(mons)
+    ]
+    return {
+        "name": socket.gethostname(),
+        "version": VERSION,
+        "requires_pin": bool(state.pin),
+        "monitors": display_list,
+        "active_monitor": state.active_monitor,
+        "quality": state.quality,
+        "fps": state.fps,
+        "max_width": state.max_width,
+        "draw_server_cursor": state.draw_server_cursor,
+        "clients": len(state.clients),
+    }
+
+
+@app.post("/api/auth")
+async def api_auth(payload: Dict[str, Any], request: Request):
+    device = request.client.host if request.client else "unknown"
+    wait_seconds = pin_guard.retry_after(device)
+    if wait_seconds:
+        return JSONResponse(
+            status_code=429,
+            content={"ok": False, "error": "Çok fazla deneme", "retry_after": wait_seconds},
+            headers={"Retry-After": str(wait_seconds)},
+        )
+    if security.pin_matches(str(payload.get("pin", "")).strip(), state.pin):
+        pin_guard.record_success(device)
+        return {"ok": True}
+    pin_guard.record_failure(device)
+    return JSONResponse(status_code=401, content={"ok": False, "error": "Yanlış PIN"})
+
+
+@app.get("/api/health")
+async def api_health():
+    return {"ok": True, "name": socket.gethostname(), "clients": len(state.clients)}
+
+
+def _numbers(msg: Dict[str, Any], *fields: Tuple[str, float]) -> Optional[Tuple[float, ...]]:
+    """Read finite numbers from a client message, or None if any is invalid."""
+    values = []
+    for name, default in fields:
+        try:
+            value = float(msg.get(name, default))
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(value):
+            return None
+        values.append(value)
+    return tuple(values)
+
+
+def _clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def _move_to_message_point(msg: Dict[str, Any], mon: dict) -> bool:
+    """Move to the message's x/y. False means the coordinates were invalid."""
+    point = _numbers(msg, ("x", 0.5), ("y", 0.5))
+    if point is None:
+        return False
+    ic.move_abs(_clamp(point[0], 0.0, 1.0), _clamp(point[1], 0.0, 1.0), mon)
+    return True
+
+
+def _message_button(msg: Dict[str, Any]) -> str:
+    button = str(msg.get("button", "left")).lower()
+    return button if button in {"left", "right", "middle"} else "left"
+
+
+def _handle_mouse_button(
+    cmd: str, msg: Dict[str, Any], mon: dict
+) -> Optional[Dict[str, Any]]:
+    if "x" in msg and "y" in msg:
+        if not _move_to_message_point(msg, mon):
+            return None
+        if cmd == "click":
+            time.sleep(0.01)
+    if cmd == "click":
+        count = _numbers(msg, ("count", 1))
+        action = "dblclick" if count is not None and count[0] >= 2 else "click"
+    else:
+        action = "down" if cmd == "mouse_down" else "up"
+    ic.mouse_button(_message_button(msg), action)
+    return _make_cursor_msg(mon)
+
+
+def _handle_clipboard(msg: Dict[str, Any]) -> Dict[str, Any]:
+    try:
+        if msg["type"] == "clipboard_get":
+            return {"type": "clipboard", "text": clipboard.get_text()}
+        clipboard.set_text(str(msg.get("text", "")))
+        return {"type": "clipboard_saved", "ok": True}
+    except clipboard.ClipboardError:
+        return {"type": "error", "code": "clipboard_unavailable"}
+
+
+def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Execute a client input command synchronously in a worker thread."""
+    cmd = msg.get("type", "")
+    if state.view_only and cmd != "config":
+        return None
+    mon = state.current_monitor_rect()
+
+    if cmd == "move_abs":
+        return _make_cursor_msg(mon) if _move_to_message_point(msg, mon) else None
+    elif cmd == "move_rel":
+        delta = _numbers(msg, ("dx", 0), ("dy", 0))
+        if delta is None:
+            return None
+        ic.move_rel(_clamp(delta[0], -500.0, 500.0), _clamp(delta[1], -500.0, 500.0))
+        return _make_cursor_msg(mon)
+    elif cmd in {"click", "mouse_down", "mouse_up"}:
+        return _handle_mouse_button(cmd, msg, mon)
+    elif cmd == "scroll":
+        delta = _numbers(msg, ("dx", 0), ("dy", 0))
+        if delta is None:
+            return None
+        ic.scroll(
+            dx=int(_clamp(delta[0], -1200, 1200)), dy=int(_clamp(delta[1], -1200, 1200))
+        )
+    elif cmd in {"clipboard_get", "clipboard_set"}:
+        return _handle_clipboard(msg)
+    elif cmd == "type":
+        text = str(msg.get("text", ""))[:4096]
+        ic.type_text(text)
+    elif cmd == "key":
+        ic.press_key(str(msg.get("key", "")))
+    elif cmd == "hotkey":
+        keys = msg.get("keys", [])
+        if isinstance(keys, list):
+            allowed_keys = {
+                "ctrl", "control", "alt", "shift", "win", "meta",
+                "tab", "enter", "return", "escape", "esc", "backspace",
+                "delete", "home", "end", "pageup", "pagedown",
+                "left", "right", "up", "down", "f1", "f2", "f3",
+                "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
+            } | set("abcdefghijklmnopqrstuvwxyz0123456789")
+            safe_keys = [str(k).lower() for k in keys[:8] if str(k).lower() in allowed_keys]
+            if safe_keys:
+                ic.hotkey(safe_keys)
+    elif cmd == "open_url":
+        url = str(msg.get("url", "")).strip()[:2048]
+        try:
+            parsed = urlparse(url if "://" in url else "https://" + url)
+            parsed.port
+        except ValueError:
+            return None
+        if (
+            parsed.scheme.lower() in {"http", "https"}
+            and parsed.hostname
+            and not parsed.username
+            and not parsed.password
+        ):
+            ic.open_url(parsed.geturl())
+    elif cmd == "config":
+        for key, low, high, attribute in (
+            ("quality", 20, 95, "quality"),
+            ("fps", 5, 45, "fps"),
+            ("max_width", 480, 1920, "max_width"),
+        ):
+            if key in msg:
+                try:
+                    value = int(float(msg[key]))
+                    setattr(state, attribute, max(low, min(high, value)))
+                except (TypeError, ValueError, OverflowError):
+                    pass
+        if isinstance(msg.get("draw_server_cursor"), bool):
+            state.draw_server_cursor = bool(msg["draw_server_cursor"])
+        if "monitor" in msg:
+            try:
+                mons = state.get_monitors()
+                m_idx = int(msg["monitor"])
+                if 0 <= m_idx < len(mons):
+                    state.active_monitor = m_idx
+            except (TypeError, ValueError, OverflowError):
+                pass
+        state.notify()
+        return {
+            "type": "meta",
+            "active_monitor": state.active_monitor,
+            "quality": state.quality,
+            "fps": state.fps,
+            "max_width": state.max_width,
+            "draw_server_cursor": state.draw_server_cursor,
+        }
+    return None
+
+
+async def _accept_if_authorized(ws: WebSocket, supplied_pin: str) -> bool:
+    if not security.origin_allowed(ws.headers.get("origin"), ws.headers.get("host")):
+        await ws.close(code=1008)
+        return False
+    await ws.accept()
+    device = ws.client.host if ws.client else "unknown"
+    wait_seconds = pin_guard.retry_after(device)
+    if wait_seconds:
+        await ws.close(code=CLOSE_LOCKED, reason=str(wait_seconds))
+        return False
+    if security.pin_matches(supplied_pin, state.pin):
+        pin_guard.record_success(device)
+        return True
+    if supplied_pin:
+        pin_guard.record_failure(device)
+    await ws.close(code=CLOSE_BAD_PIN, reason="Invalid PIN")
+    return False
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket, pin: str = Query(default="")):
+    if not await _accept_if_authorized(ws, pin.strip()):
+        return
+    session = ClientSession(asyncio.get_running_loop())
+    state.clients.add(session)
+    state.notify()
+    try:
+        await _run_session(ws, session)
+    except (WebSocketDisconnect, RuntimeError):
+        pass  # The phone left, or the socket closed while we were sending.
+    finally:
+        state.clients.discard(session)
+        # Queued behind any command still running, so "up" always comes last.
+        _input_executor.submit(session.release_buttons)
+        state.notify()
+        if session.close_code is not None:
+            try:
+                await ws.close(code=session.close_code)
+            except RuntimeError:
+                pass
+
+
+async def _run_session(ws: WebSocket, session: ClientSession) -> None:
+    # Send initial metadata
+    mons = state.get_monitors()
+    send_lock = asyncio.Lock()
+
+    async def safe_send_text(payload: str) -> None:
+        async with send_lock:
+            await ws.send_text(payload)
+
+    async def safe_send_bytes(data: bytes) -> None:
+        async with send_lock:
+            await ws.send_bytes(data)
+
+    session.send_text = safe_send_text
+
+    await safe_send_text(
+        json.dumps(
+            {
+                "type": "meta",
+                "view_only": state.view_only,
+                "hostname": socket.gethostname(),
+                "monitors": [
+                    {
+                        "index": i,
+                        "label": "Tüm Ekranlar" if i == 0 else f"Ekran {i}",
+                        "width": m["width"],
+                        "height": m["height"],
+                    }
+                    for i, m in enumerate(mons)
+                ],
+                "active_monitor": state.active_monitor,
+                "quality": state.quality,
+                "fps": state.fps,
+                "max_width": state.max_width,
+                "draw_server_cursor": state.draw_server_cursor,
+            }
+        )
+    )
+
+    last_sent_cursor: Optional[Tuple[int, int]] = None
+    try:
+        init_pos = ic.get_cursor_pos_opt()
+    except (PermissionError, RuntimeError) as exc:
+        await safe_send_text(json.dumps(_input_error(exc)))
+        return
+    init_cursor_msg = _make_cursor_msg(state.current_monitor_rect(), pos=init_pos)
+    if init_cursor_msg is not None:
+        last_sent_cursor = init_pos
+        await safe_send_text(json.dumps(init_cursor_msg))
+
+    stop_event = asyncio.Event()
+    ack_event = asyncio.Event()
+    ack_event.set()  # Allow first frame immediately
+
+    async def stream_frames():
+        nonlocal last_sent_cursor
+        loop = asyncio.get_running_loop()
+        last_frame: Optional[bytes] = None
+        next_grab: Optional[asyncio.Future] = None
+        behind = False
+        while not stop_event.is_set():
+            # Wait for client to finish rendering previous frame (prevents bufferbloat/lag!)
+            try:
+                await asyncio.wait_for(ack_event.wait(), timeout=1.0)
+            except asyncio.TimeoutError:
+                pass
+            if stop_event.is_set():
+                break
+            ack_event.clear()
+
+            t0 = time.perf_counter()
+            grab = await (next_grab or loop.run_in_executor(_grab_executor, grab_screen))
+            next_grab = None
+            if grab is None:
+                ack_event.set()
+                await asyncio.sleep(0.2)
+                continue
+            if behind:
+                # Too slow for the target rate: grab the next frame while encoding.
+                next_grab = loop.run_in_executor(_grab_executor, grab_screen)
+            try:
+                frame_bytes = await loop.run_in_executor(
+                    _encode_executor, encode_jpeg, grab
+                )
+                # The capture returns the same object while the screen is unchanged.
+                if frame_bytes is last_frame:
+                    ack_event.set()
+                else:
+                    last_frame = frame_bytes
+                    await safe_send_bytes(frame_bytes)
+                # Stream cursor position whenever it changes (including physical mouse moves)
+                cur_pos = ic.get_cursor_pos_opt()
+                if cur_pos is not None and cur_pos != last_sent_cursor:
+                    cursor_msg = _make_cursor_msg(state.current_monitor_rect(), pos=cur_pos)
+                    if cursor_msg is not None:
+                        last_sent_cursor = cur_pos
+                        await safe_send_text(json.dumps(cursor_msg))
+            except Exception:
+                stop_event.set()
+                break
+            target_interval = 1.0 / max(1, state.fps)
+            elapsed = time.perf_counter() - t0
+            sleep_time = target_interval - elapsed
+            behind = sleep_time <= 0.002
+            if not behind:
+                await asyncio.sleep(sleep_time)
+
+    async def receive_commands():
+        nonlocal last_sent_cursor
+        loop = asyncio.get_running_loop()
+        try:
+            while not stop_event.is_set():
+                raw_text = await ws.receive_text()
+                try:
+                    msg = json.loads(raw_text)
+                except (ValueError, RecursionError):
+                    continue
+                if not isinstance(msg, dict):
+                    continue
+
+                mtype = msg.get("type")
+                if mtype == "ack":
+                    ack_event.set()
+                    continue
+
+                if mtype == "ping":
+                    await safe_send_text(json.dumps({"type": "pong", "t": msg.get("t")}))
+                    continue
+
+                try:
+                    session.track_button(msg)
+                    reply = await loop.run_in_executor(
+                        _input_executor, handle_input_command, msg
+                    )
+                except (PermissionError, RuntimeError):
+                    raise
+                except Exception:
+                    # One bad command must not drop the whole connection.
+                    logger.exception("Input command failed")
+                    continue
+                if reply:
+                    if reply.get("type") == "cursor":
+                        last_sent_cursor = ic.get_cursor_pos_opt()
+                    await safe_send_text(json.dumps(reply))
+        except WebSocketDisconnect:
+            stop_event.set()
+        except (PermissionError, RuntimeError) as exc:
+            await safe_send_text(json.dumps(_input_error(exc)))
+        finally:
+            stop_event.set()
+
+    tasks = [
+        asyncio.create_task(stream_frames()),
+        asyncio.create_task(receive_commands()),
+        asyncio.create_task(session.closed.wait()),
+    ]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        stop_event.set()
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
+# Serve mobile-web UI so phone browser or PWA can also connect directly
+if MOBILE_WEB_DIR.exists():
+    app.mount("/assets", StaticFiles(directory=str(MOBILE_WEB_DIR)), name="assets")
+
+    @app.get("/")
+    async def serve_index():
+        return FileResponse(str(MOBILE_WEB_DIR / "index.html"))
+
+    @app.get("/manifest.json")
+    async def serve_manifest():
+        return FileResponse(str(MOBILE_WEB_DIR / "manifest.json"))
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    ip = get_local_ip()
+    print(f"========================================")
+    print(f"  DeskLink Sunucusu Baslatildi!")
+    print(f"  Adres : http://{ip}:{state.port}")
+    print(f"  PIN   : {state.pin}")
+    print(f"  Limit : SINIRSIZ (Zaman asimi yok)")
+    print(f"========================================")
+    uvicorn.run(app, host="0.0.0.0", port=state.port, log_level="warning")

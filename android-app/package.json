@@ -1,0 +1,19 @@
+{
+  "name": "desklink-android",
+  "version": "2.1.0",
+  "description": "DeskLink Android Uzaktan Bilgisayar Kontrol Uygulaması",
+  "scripts": {
+    "sync-web": "node sync-web.js",
+    "cap:sync": "npm run sync-web && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11"
+  },
+  "overrides": {
+    "tar": "^8.1.7"
+  }
+}

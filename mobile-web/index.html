@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090B" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DeskLink — Uzaktan Kontrol</title>
+  <link rel="manifest" href="manifest.json" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("desklink_theme");
+        if (t === "light" || t === "dark") {
+          document.documentElement.setAttribute("data-theme", t);
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", t === "light" ? "#F3F6FB" : "#080B14");
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="assets/styles.css" onerror="this.href='styles.css'" />
+</head>
+<body>
+
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></symbol>
+    <symbol id="icon-linked-screens" viewBox="0 0 24 24"><rect x="2.5" y="4" width="14" height="11" rx="2"/><path d="M7 19h5m-2.5-4v4"/><rect x="15.5" y="10" width="6" height="10" rx="1.5"/><path d="M17.5 17.5h2"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/></symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1 0 2-.2 2.8-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-touch" viewBox="0 0 24 24"><path d="M8 12V6a2 2 0 0 1 4 0v5-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v5c0 4-2.5 7-6.5 7h-1c-2.2 0-3.7-.8-5.1-2.4L4 16.8a2 2 0 0 1 3-2.6L8 15"/></symbol>
+    <symbol id="icon-trackpad" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15h18M12 15v5"/></symbol>
+    <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.9Z" transform="translate(-1 -1) scale(1.08)"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="m18 6-12 12M6 6l12 12"/></symbol>
+    <symbol id="icon-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M6 9h.01M9 9h.01M12 9h.01M15 9h.01M18 9h.01M6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01M8 15h8"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-tab-close" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-7 4 4 4m0-4-4 4"/></symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"/></symbol>
+    <symbol id="icon-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-9 0v11"/></symbol>
+    <symbol id="icon-address" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6.5L20 12M4 12l2 5.5A7 7 0 0 0 18.4 15"/></symbol>
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icon-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="icon-volume-down" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6"/></symbol>
+    <symbol id="icon-volume-mute" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></symbol>
+    <symbol id="icon-volume-up" viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M17 9a5 5 0 0 1 0 6m2.5-9a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="icon-skip-back" viewBox="0 0 24 24"><path d="M5 5v14m14-1-10-6 10-6v12Z"/></symbol>
+    <symbol id="icon-play-pause" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Zm-4 1v12"/></symbol>
+    <symbol id="icon-skip-forward" viewBox="0 0 24 24"><path d="M19 5v14M5 6l10 6-10 6V6Z"/></symbol>
+    <symbol id="icon-enter" viewBox="0 0 24 24"><path d="M4 12h12m-5-5 5 5-5 5m5-12h4v12h-4"/></symbol>
+    <symbol id="icon-backspace" viewBox="0 0 24 24"><path d="M9 5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7 7-7Z"/><path d="m12 9 6 6m0-6-6 6"/></symbol>
+    <symbol id="icon-windows" viewBox="0 0 24 24"><path d="m3 5 8-1v7H3V5Zm10-1 8-1v8h-8V4ZM3 13h8v7l-8-1v-6Zm10 0h8v8l-8-1v-7Z"/></symbol>
+    <symbol id="icon-clipboard" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5a3 3 0 0 1 6 0M9 12h6m-6 4h4"/></symbol>
+    <symbol id="icon-presentation" viewBox="0 0 24 24"><path d="M3 4h18M5 4v11h14V4M12 15v3m-4 3 4-3 4 3"/></symbol>
+  </svg>
+
+  <!-- CONNECT SCREEN -->
+  <div id="connectScreen" class="connect-screen">
+    <div class="connect-quick-actions">
+      <select id="languageSelect" class="language-select" aria-label="Language" data-i18n-aria-label="language">
+        <option value="tr">TR</option>
+        <option value="en">EN</option>
+        <option value="de">DE</option>
+      </select>
+      <button id="connectThemeBtn" class="theme-quick-pill" type="button" title="Tema Değiştir" aria-label="Tema Değiştir" data-i18n-title="toggleTheme" data-i18n-aria-label="toggleTheme">
+        <span id="connectThemeIcon" aria-hidden="true"><svg id="connectThemeSun" class="ui-icon"><use href="#icon-sun"/></svg><svg id="connectThemeMoon" class="ui-icon hidden"><use href="#icon-moon"/></svg></span>
+        <span id="connectThemeLabel">Açık Mod</span>
+      </button>
+    </div>
+
+    <div class="connect-card">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg class="brand-mark"><use href="#icon-linked-screens"/></svg>
+          </div>
+          <div>
+            <h1>DeskLink</h1>
+            <span class="brand-badge" data-i18n="brandBadge">Yerel Wi-Fi • Düşük Gecikme</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="subtitle" data-i18n="subtitle">
+        Bilgisayarını telefonundan sınırsız ve akıcı kontrol et. Zaman aşımı yok, tamamen yerel ağ üzerinden çalışır.
+      </p>
+
+      <div class="field">
+        <label for="hostInput" data-i18n="hostLabel">Bilgisayar Adresi (IP:Port)</label>
+        <input id="hostInput" type="text" placeholder="Örn: 192.168.1.35:8765" data-i18n-placeholder="hostPlaceholder" autocomplete="off" spellcheck="false" />
+      </div>
+
+      <div class="field">
+        <label for="pinInput" data-i18n="pinLabel">Güvenlik PIN'i</label>
+        <div class="input-with-action">
+          <input id="pinInput" class="with-action" type="password" inputmode="numeric" placeholder="Bilgisayarda görünen PIN" data-i18n-placeholder="pinPlaceholder" />
+          <button id="pinToggleBtn" class="input-action" type="button" title="PIN'i göster" aria-label="PIN'i göster" data-i18n-title="showPin" data-i18n-aria-label="showPin">
+            <svg id="pinRevealIcon" class="ui-icon"><use href="#icon-eye"/></svg>
+            <svg id="pinHideIcon" class="ui-icon hidden"><use href="#icon-eye-off"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button id="connectBtn" class="btn-primary" type="button"><span data-i18n="connect">Bilgisayara Bağlan</span><svg class="ui-icon"><use href="#icon-arrow-right"/></svg></button>
+      <div id="connectError" class="connect-error hidden" role="alert"></div>
+
+      <div class="tip-box">
+        <strong data-i18n="tip">İpucu:</strong> <span data-i18n="tipText">Bilgisayarda DeskLink penceresini açtıktan sonra IP ve PIN'i gir — otomatik kaydedilir.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- REMOTE VIEWER SCREEN -->
+  <div id="remoteScreen" class="remote-screen hidden">
+    <!-- Compact Glass Top Pill Bar -->
+    <header class="top-bar">
+      <div class="status-pill">
+        <span id="statusDot" class="dot"></span>
+        <span id="statusText" class="status-text" data-i18n="connected">Bağlı</span>
+      </div>
+      <div class="top-actions">
+        <button id="modeBtn" class="icon-btn mode-pill" type="button" title="Dokunmatik / Touchpad" data-i18n-title="touch"><svg class="ui-icon"><use href="#icon-touch"/></svg><span class="mode-label" data-i18n="touch">Dokunmatik</span></button>
+        <button id="zoomBtn" class="icon-btn mono-btn" type="button" title="Yakınlaştır" data-i18n-title="zoom">1x</button>
+        <button id="fullscreenBtn" class="icon-btn square-btn" type="button" title="Tam Ekran" aria-label="Tam Ekran" data-i18n-title="fullscreen" data-i18n-aria-label="fullscreen"><svg class="ui-icon"><use href="#icon-expand"/></svg></button>
+        <button id="hudHideBtn" class="icon-btn square-btn" type="button" title="HUD Gizle" aria-label="HUD Gizle" data-i18n-title="hideHud" data-i18n-aria-label="hideHud"><svg class="ui-icon"><use href="#icon-menu"/></svg></button>
+        <button id="settingsBtn" class="icon-btn square-btn" type="button" title="Ayarlar" aria-label="Ayarlar" data-i18n-title="settingsTitle" data-i18n-aria-label="settingsTitle"><svg class="ui-icon"><use href="#icon-settings"/></svg></button>
+        <button id="disconnectBtn" class="icon-btn square-btn danger" type="button" title="Bağlantıyı Kes" aria-label="Bağlantıyı Kes" data-i18n-title="disconnect" data-i18n-aria-label="disconnect"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+    </header>
+
+    <!-- AnyDesk-style Translucent Restore Pill when full HUD is hidden -->
+    <button id="hudShowBtn" class="floating-hud-btn hidden" type="button" title="Menüyü Göster" data-i18n-title="showHud"><svg class="ui-icon"><use href="#icon-menu"/></svg><span data-i18n="showHud">Menüyü Göster</span></button>
+
+    <!-- PC Screen Viewport + Crisp SVG Cursor Overlay -->
+    <div id="viewport" class="viewport">
+      <canvas id="screenCanvas"></canvas>
+      <span id="viewOnlyBadge" class="view-only-badge hidden" data-i18n="viewOnly">Yalnızca izleme</span>
+      <div id="cursorOverlay" class="cursor-overlay hidden" aria-hidden="true">
+        <svg class="cursor-svg" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M2.2 2.2L2.2 19.6L6.9 15.2L10.3 22.1L13.1 20.7L9.7 13.9L16.2 13.9L2.2 2.2Z"
+            fill="#FFFFFF"
+            stroke="#09090B"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Touchpad Buttons Strip (visible only in touchpad mode) -->
+    <div id="touchpadStrip" class="touchpad-strip hidden">
+      <button id="tpLeftBtn" class="tp-btn" type="button" data-i18n="leftClick">Sol Tık</button>
+      <button id="tpDblBtn" class="tp-btn" type="button" data-i18n="doubleClick">Çift Tık</button>
+      <button id="tpRightBtn" class="tp-btn" type="button" data-i18n="rightClick">Sağ Tık</button>
+    </div>
+
+    <!-- Keyboard Drawer -->
+    <div id="keyboardDrawer" class="keyboard-drawer hidden">
+      <div class="kb-input-row">
+        <input id="kbInput" type="text" placeholder="Yazı yaz (Türkçe karakter destekli)..." data-i18n-placeholder="typeText" autocomplete="off" autocorrect="off" />
+        <button id="kbSendBtn" class="kb-send-btn" type="button" data-i18n="send">Gönder</button>
+        <button id="kbEnterBtn" class="kb-send-btn kb-enter" type="button" title="Enter" aria-label="Enter" data-i18n-title="enter" data-i18n-aria-label="enter"><svg class="ui-icon"><use href="#icon-enter"/></svg></button>
+      </div>
+      <div class="dock-row">
+        <button class="chip-btn" type="button" data-key="backspace"><svg class="ui-icon"><use href="#icon-backspace"/></svg><span data-i18n="delete">Sil</span></button>
+        <button class="chip-btn" type="button" data-key="escape">Esc</button>
+        <button class="chip-btn" type="button" data-key="tab">Tab</button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,a" data-i18n="selectAll">Tümünü Seç</button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,c" data-i18n="copy">Kopyala</button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,v" data-i18n="paste">Yapıştır</button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,z" data-i18n="undo">Geri Al</button>
+        <button class="chip-btn" type="button" data-key="up">↑</button>
+        <button class="chip-btn" type="button" data-key="down">↓</button>
+        <button class="chip-btn" type="button" data-key="left">←</button>
+        <button class="chip-btn" type="button" data-key="right">→</button>
+        <button class="chip-btn" type="button" data-key="win"><svg class="ui-icon"><use href="#icon-windows"/></svg><span data-i18n="windowsKey">Windows</span></button>
+      </div>
+    </div>
+
+    <!-- Independently Toggleable Bottom Dock -->
+    <div id="bottomDock" class="bottom-dock">
+      <div class="dock-heading">
+        <span data-i18n="quickControls">Hızlı kontroller</span>
+        <button id="dockCloseBtn" class="dock-collapse-btn" type="button" title="Alt çubuğu kapat" aria-label="Alt çubuğu kapat" data-i18n-title="closeDock" data-i18n-aria-label="closeDock"><svg class="ui-icon"><use href="#icon-chevron-down"/></svg></button>
+      </div>
+      <div class="dock-primary">
+        <button id="kbToggleBtn" class="chip-btn primary-tool accent" type="button"><svg class="ui-icon"><use href="#icon-keyboard"/></svg><span data-i18n="keyboard">Klavye</span></button>
+        <button id="urlModalBtn" class="chip-btn primary-tool accent" type="button"><svg class="ui-icon"><use href="#icon-globe"/></svg><span data-i18n="openSite">Site Aç</span></button>
+        <button class="chip-btn primary-tool" type="button" data-hotkey="ctrl,t"><svg class="ui-icon"><use href="#icon-plus"/></svg><span data-i18n="newTab">Yeni Sekme</span></button>
+        <button id="dockMoreBtn" class="chip-btn primary-tool" type="button" aria-expanded="false" aria-controls="dockMoreTools"><svg class="ui-icon"><use href="#icon-menu"/></svg><span id="dockMoreLabel">Diğer</span></button>
+      </div>
+      <div id="dockMoreTools" class="dock-more hidden">
+        <button id="clipboardBtn" class="chip-btn" type="button"><svg class="ui-icon"><use href="#icon-clipboard"/></svg><span data-i18n="clipboard">Pano</span></button>
+        <button id="presenterBtn" class="chip-btn" type="button"><svg class="ui-icon"><use href="#icon-presentation"/></svg><span data-i18n="presenter">Sunum</span></button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,w"><svg class="ui-icon"><use href="#icon-tab-close"/></svg><span data-i18n="closeTab">Sekme Kapat</span></button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,shift,tab"><svg class="ui-icon"><use href="#icon-arrow-left"/></svg><span data-i18n="previousTab">Önceki Sekme</span></button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,tab"><svg class="ui-icon"><use href="#icon-arrow-right"/></svg><span data-i18n="nextTab">Sonraki Sekme</span></button>
+        <button class="chip-btn" type="button" data-hotkey="alt,tab"><svg class="ui-icon"><use href="#icon-window"/></svg><span data-i18n="switchWindow">Pencere Değiştir</span></button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,l"><svg class="ui-icon"><use href="#icon-address"/></svg><span data-i18n="addressBar">Adres Çubuğu</span></button>
+        <button class="chip-btn" type="button" data-hotkey="alt,left"><svg class="ui-icon"><use href="#icon-arrow-left"/></svg><span data-i18n="back">Geri</span></button>
+        <button class="chip-btn" type="button" data-key="f5"><svg class="ui-icon"><use href="#icon-refresh"/></svg><span data-i18n="refresh">Yenile</span></button>
+      </div>
+    </div>
+
+    <!-- Floating Reopen Pill when Bottom Dock is Collapsed -->
+    <button id="dockOpenBtn" class="floating-dock-btn hidden" type="button" title="Araç çubuğunu aç" data-i18n-title="tools"><svg class="ui-icon"><use href="#icon-chevron-up"/></svg><span data-i18n="tools">Araçlar</span></button>
+  </div>
+
+  <!-- OPEN URL MODAL -->
+  <div id="urlModal" class="modal-backdrop hidden">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 data-i18n="openUrlTitle">Yeni Sekmede Site Aç</h3>
+        <button id="closeUrlModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="quick-sites">
+        <button class="chip-btn" type="button" data-url="https://www.youtube.com">YouTube</button>
+        <button class="chip-btn" type="button" data-url="https://www.google.com">Google</button>
+        <button class="chip-btn" type="button" data-url="https://www.netflix.com">Netflix</button>
+        <button class="chip-btn" type="button" data-url="https://www.twitch.tv">Twitch</button>
+        <button class="chip-btn" type="button" data-url="https://open.spotify.com">Spotify</button>
+      </div>
+      <div class="field">
+        <input id="urlInput" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="Adres veya arama..." data-i18n-placeholder="urlPlaceholder" />
+      </div>
+      <button id="openUrlSubmit" class="btn-primary" type="button" data-i18n="openOnComputer">Bilgisayarda Aç</button>
+    </div>
+  </div>
+
+  <!-- SHARED CLIPBOARD MODAL -->
+  <div id="clipboardModal" class="modal-backdrop hidden">
+    <div class="modal-card sheet-card">
+      <div class="modal-header">
+        <h3 data-i18n="clipboard">Pano</h3>
+        <button id="closeClipboardModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <p class="modal-help" data-i18n="clipboardHelp">Telefon ile bilgisayar arasında metin taşı.</p>
+      <textarea id="clipboardText" class="clipboard-text" rows="5" aria-label="Pano" data-i18n-aria-label="clipboard" data-i18n-placeholder="clipboardPlaceholder"></textarea>
+      <div class="seg-row">
+        <button id="clipboardGetBtn" class="seg-btn" type="button" data-i18n="getFromPc">Bilgisayardan al</button>
+        <button id="clipboardCopyBtn" class="seg-btn" type="button" data-i18n="copyOnPhone">Telefona kopyala</button>
+      </div>
+      <button id="clipboardSendBtn" class="btn-primary" type="button" data-i18n="sendToPc">Bilgisayara gönder</button>
+      <div id="clipboardStatus" class="modal-status" role="status"></div>
+    </div>
+  </div>
+
+  <!-- PRESENTATION REMOTE -->
+  <div id="presenterScreen" class="presenter-screen hidden">
+    <div class="presenter-top">
+      <span id="presenterTimer" class="presenter-timer">00:00</span>
+      <button id="closePresenter" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+    </div>
+    <button class="presenter-next" type="button" data-key="pagedown"><svg class="ui-icon"><use href="#icon-arrow-right"/></svg><span data-i18n="slideNext">Sonraki</span></button>
+    <button class="presenter-prev" type="button" data-key="pageup"><svg class="ui-icon"><use href="#icon-arrow-left"/></svg><span data-i18n="slidePrevious">Önceki</span></button>
+    <div class="seg-row">
+      <button class="seg-btn" type="button" data-key="f5" data-i18n="presenterStart">Başlat</button>
+      <button class="seg-btn" type="button" data-key="b" data-i18n="presenterBlank">Ekranı karart</button>
+      <button class="seg-btn" type="button" data-key="escape" data-i18n="presenterEnd">Bitir</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS & MEDIA SHEET / DRAWER -->
+  <div id="settingsModal" class="modal-backdrop sheet-backdrop hidden">
+    <div class="modal-card sheet-card settings-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 data-i18n="settings">Ayarlar & Medya</h3>
+        <button id="closeSettingsModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+
+      <div class="settings-scroll">
+        <div class="setting-card">
+          <div class="setting-label-row">
+            <label for="settingsLanguageSelect" data-i18n="language">Dil</label>
+          </div>
+          <select id="settingsLanguageSelect" class="language-select" aria-label="Dil" data-i18n-aria-label="language">
+            <option value="tr">TR</option>
+            <option value="en">EN</option>
+            <option value="de">DE</option>
+          </select>
+        </div>
+
+        <!-- Theme Switcher -->
+        <div class="setting-card">
+          <div class="setting-label-row">
+            <label data-i18n="appearance">Görünüm</label>
+          </div>
+          <div class="seg-row" id="themeSegmented">
+            <button class="seg-btn" type="button" data-theme-choice="dark"><svg class="ui-icon"><use href="#icon-moon"/></svg><span data-i18n="dark">Koyu Mod</span></button>
+            <button class="seg-btn" type="button" data-theme-choice="light"><svg class="ui-icon"><use href="#icon-sun"/></svg><span data-i18n="light">Açık Mod</span></button>
+          </div>
+        </div>
+
+        <!-- Touchpad & Cursor -->
+        <div class="setting-card">
+          <div class="setting-label-row">
+            <label for="tpSensSlider" data-i18n="touchCursor">Dokunmatik & İmleç</label>
+            <span id="tpSensValue" class="mono-badge">1.9x</span>
+          </div>
+          <div class="slider-row">
+            <span class="slider-hint" data-i18n="slow">Yavaş</span>
+            <input id="tpSensSlider" class="range-slider" type="range" min="0.8" max="3.5" step="0.1" value="1.9" />
+            <span class="slider-hint" data-i18n="fast">Hızlı</span>
+          </div>
+
+          <div class="setting-divider"></div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title" data-i18n="cursorOverlay">Touchpad İmleç Katmanı</span>
+              <span class="toggle-sub" data-i18n="cursorOverlayHelp">Touchpad modunda keskin SVG imleç göster</span>
+            </div>
+            <button id="cursorToggleBtn" class="switch-btn active" type="button" role="switch" aria-checked="true" aria-label="İmleç Katmanı" data-i18n-aria-label="cursorLayer">
+              <span class="switch-knob"></span>
+            </button>
+          </div>
+
+          <div class="setting-sublabel" data-i18n="cursorSize">İmleç Boyutu</div>
+          <div class="seg-row" id="cursorSizeRow">
+            <button class="seg-btn" type="button" data-cursor-size="sm" data-i18n="small">Küçük</button>
+            <button class="seg-btn active" type="button" data-cursor-size="md" data-i18n="medium">Orta</button>
+            <button class="seg-btn" type="button" data-cursor-size="lg" data-i18n="large">Büyük</button>
+          </div>
+        </div>
+
+        <!-- Image Quality / Latency -->
+        <div class="setting-card">
+          <div class="setting-label-row">
+            <label data-i18n="imageQuality">Görüntü Kalitesi / Gecikme</label>
+          </div>
+          <div class="seg-grid-2">
+            <button class="seg-btn" type="button" data-preset="ultra" data-i18n="ultraFast">Ultra Hızlı</button>
+            <button class="seg-btn" type="button" data-preset="fast" data-i18n="fast">Hızlı</button>
+            <button class="seg-btn active" type="button" data-preset="balanced" data-i18n="balanced">Dengeli</button>
+            <button class="seg-btn" type="button" data-preset="sharp" data-i18n="sharp">Net</button>
+          </div>
+        </div>
+
+        <!-- Monitor Selection -->
+        <div class="setting-card hidden" id="monitorGroup">
+          <div class="setting-label-row">
+            <label data-i18n="displaySelect">Ekran Seçimi</label>
+          </div>
+          <div class="seg-row" id="monitorButtons"></div>
+        </div>
+
+        <!-- Volume & Media -->
+        <div class="setting-card">
+          <div class="setting-label-row">
+            <label data-i18n="mediaControls">Ses & Medya Kontrolü</label>
+          </div>
+          <div class="seg-row">
+            <button class="seg-btn" type="button" data-key="volume_down"><svg class="ui-icon"><use href="#icon-volume-down"/></svg><span data-i18n="volumeDown">Ses -</span></button>
+            <button class="seg-btn" type="button" data-key="volume_mute"><svg class="ui-icon"><use href="#icon-volume-mute"/></svg><span data-i18n="mute">Sessiz</span></button>
+            <button class="seg-btn" type="button" data-key="volume_up"><svg class="ui-icon"><use href="#icon-volume-up"/></svg><span data-i18n="volumeUp">Ses +</span></button>
+          </div>
+          <div class="seg-row" style="margin-top: 8px;">
+            <button class="seg-btn" type="button" data-key="media_prev"><svg class="ui-icon"><use href="#icon-skip-back"/></svg><span data-i18n="previous">Önceki</span></button>
+            <button class="seg-btn" type="button" data-key="media_play_pause"><svg class="ui-icon"><use href="#icon-play-pause"/></svg><span data-i18n="playPause">Oynat / Duraklat</span></button>
+            <button class="seg-btn" type="button" data-key="media_next"><svg class="ui-icon"><use href="#icon-skip-forward"/></svg><span data-i18n="next">Sonraki</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/app.js" onerror="var s=document.createElement('script');s.src='app.js';document.body.appendChild(s);"></script>
+</body>
+</html>

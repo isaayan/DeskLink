@@ -1,0 +1,96 @@
+name: DeskLink desktop tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            os: windows
+            architecture: x64
+          - runner: windows-11-arm
+            os: windows
+            architecture: arm64
+          - runner: macos-15
+            os: macos
+            architecture: arm64
+          - runner: macos-15-intel
+            os: macos
+            architecture: x64
+          - runner: ubuntu-22.04
+            os: linux
+            architecture: x64
+          - runner: ubuntu-22.04-arm
+            os: linux
+            architecture: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: ${{ matrix.architecture }}
+
+      - name: Install Linux test display
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r pc-server/requirements.txt -r pc-server/build-requirements.txt -r pc-server/test-requirements.txt
+
+      - name: Run Python tests
+        working-directory: pc-server
+        shell: bash
+        run: |
+          if [ "${{ matrix.os }}" = "linux" ]; then
+            xvfb-run -a python -m unittest discover -s tests -v
+          else
+            python -m unittest discover -s tests -v
+          fi
+
+      - name: Build the Windows app and check that it starts
+        if: matrix.os == 'windows' && matrix.architecture == 'x64'
+        working-directory: pc-server
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --distpath dist-windows-onefile --workpath build-windows-onefile DeskLink-OneFile.spec
+          $app = Start-Process dist-windows-onefile\DeskLink.exe -PassThru
+          $info = $null
+          foreach ($attempt in 1..45) {
+            Start-Sleep -Seconds 1
+            try { $info = Invoke-RestMethod http://127.0.0.1:8765/api/info -TimeoutSec 2; break } catch { }
+          }
+          taskkill /PID $app.Id /T /F | Out-Null
+          if (-not $info) { throw 'DeskLink.exe did not start its server.' }
+          Write-Host "DeskLink $($info.version) started."
+          exit 0
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check the phone client
+        run: |
+          node --check mobile-web/app.js
+          node android-app/sync-web.js
+          node --check android-app/www/app.js

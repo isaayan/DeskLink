@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">DeskLink</string>
+    <string name="title_activity_main">DeskLink</string>
+    <string name="package_name">com.desklink.remote</string>
+    <string name="custom_url_scheme">com.desklink.remote</string>
+</resources>
