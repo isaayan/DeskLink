@@ -1,0 +1,9 @@
+# Publishing a release
+
+**English** | [Türkçe](RELEASING.tr.md)
+
+Pushing a version tag such as `v2.1.0` starts the GitHub Actions release workflow. Windows and macOS release signing requires the repository's SignPath and Apple Developer credentials to be configured first. By default the workflow does not publish unsigned Windows/macOS desktop packages. To publish before signing is available, set the repository Actions variable `ALLOW_UNSIGNED_RELEASE` to `true`; those files end in `-unsigned`, and Windows SmartScreen or macOS Gatekeeper will warn about them.
+
+Android updates only install over the previous version when both are signed with the same key. Add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` as Actions secrets before the first public release; without them the release stops, unless `ALLOW_UNSIGNED_RELEASE` is `true`, which publishes `DeskLink-Android-debug.apk`.
+
+The Turkish guide lists every signing secret and how to create it.
