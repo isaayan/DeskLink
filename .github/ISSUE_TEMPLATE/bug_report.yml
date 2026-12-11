@@ -26,4 +26,4 @@ body:
     id: version
     attributes:
       label: DeskLink sürümü / DeskLink version
-      placeholder: 2.1.0
+      placeholder: 2.1.1
