@@ -49,8 +49,14 @@ A few networks block direct links. Cloudflare Realtime TURN can forward the encr
    npx wrangler secret put TURN_KEY_ID
    npx wrangler secret put TURN_KEY_API_TOKEN
    ```
+3. So TURN can never cost money, the relay stops handing it out once this month's TURN traffic reaches 900 GB (Cloudflare includes 1,000 GB). It reads the usage with a token that can only read analytics. Under **My Profile → API Tokens → Create Token → Custom token**, give it the single permission **Account → Account Analytics → Read** for your account, then store it and your account id (the 32 characters after `dash.cloudflare.com/`):
 
-`GET /ice` then returns short-lived TURN credentials as well as STUN. TURN traffic can cost money beyond Cloudflare's free allowance, so check the current Realtime pricing before turning it on.
+   ```bash
+   npx wrangler secret put TURN_USAGE_TOKEN
+   npx wrangler secret put TURN_ACCOUNT_ID
+   ```
+
+`GET /ice` then returns short-lived TURN credentials as well as STUN. Without the usage token, or when the usage cannot be read, no TURN is handed out at all. Logins already handed out expire within an hour. Cloudflare has no spending cap of its own, so also add a usage notification under **Notifications**.
 
 ### Try it locally
 
@@ -88,6 +94,6 @@ Environment variables:
 
 After that the relay forwards JSON messages. A phone may only send an `offer`; other message types and extra fields are dropped, and the offer reaches the computer with `from` added. The computer's messages go to the phone named in `to`. The relay tells the computer `peer_left` when a phone goes.
 
-Limits: 64 KB per message, 16 phones per computer and 4 from one IP address, 120 messages a minute per socket. On Cloudflare, `/ice` and `/ip` also allow 30 requests a minute per IP address, and one TURN login is shared for an hour and expires after four.
+Limits: 64 KB per message, 16 phones per computer and 4 from one IP address, 120 messages a minute per socket. On Cloudflare, `/ice` and `/ip` also allow 30 requests a minute per IP address, and one TURN login is shared for 15 minutes and expires after an hour.
 
 The first computer to register an id owns it. The relay stores only a SHA-256 hash of the computer's claim secret.
