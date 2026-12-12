@@ -719,19 +719,50 @@
     zoomBtn.textContent = `${Number(zoomLevel.toFixed(2))}x`;
     zoomBtn.classList.toggle("active", zoomLevel > 1);
     updateCursorPosition();
+    scheduleDetail();
   }
 
-  // Zoom while keeping the point under the fingers in place
-  function zoomAt(newZoom, clientX, clientY) {
-    const rect = screenCanvas.getBoundingClientRect();
-    const focusX = clientX - (rect.left + rect.width / 2 - panX);
-    const focusY = clientY - (rect.top + rect.height / 2 - panY);
+  // Zoom around where the pinch began, and move the picture with the fingers
+  function pinchTo(newZoom, midX, midY) {
     const next = Math.max(1, Math.min(MAX_ZOOM, newZoom));
-    const ratio = next / zoomLevel;
-    panX = focusX - (focusX - panX) * ratio;
-    panY = focusY - (focusY - panY) * ratio;
+    const ratio = next / pinchStartZoom;
+    const focusX = pinchMidX - pinchBaseX;
+    const focusY = pinchMidY - pinchBaseY;
+    panX = focusX - (focusX - pinchStartPanX) * ratio + (midX - pinchMidX);
+    panY = focusY - (focusY - pinchStartPanY) * ratio + (midY - pinchMidY);
     zoomLevel = next;
     updateTransform();
+  }
+
+  // Touchpad mode: when zoomed in, the picture follows the pointer near the edges
+  function keepCursorInView() {
+    if (zoomLevel <= 1) return;
+    const pt = getCursorViewportPoint();
+    if (!pt) return;
+    const margin = Math.min(48, viewport.clientWidth / 6);
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    const shiftX = pt.x < margin ? margin - pt.x : pt.x > w - margin ? w - margin - pt.x : 0;
+    const shiftY = pt.y < margin ? margin - pt.y : pt.y > h - margin ? h - margin - pt.y : 0;
+    if (!shiftX && !shiftY) return;
+    panX += shiftX;
+    panY += shiftY;
+    updateTransform();
+  }
+
+  // Tell the computer how many pixels the phone can show, so a still screen is sent sharp
+  let lastDetail = 0;
+  let detailTimer = null;
+  function scheduleDetail() {
+    clearTimeout(detailTimer);
+    detailTimer = setTimeout(() => {
+      const width = screenCanvas.clientWidth;
+      if (!width) return;
+      const detail = Math.round(width * (window.devicePixelRatio || 1) * zoomLevel);
+      if (Math.abs(detail - lastDetail) < 64) return;
+      lastDetail = detail;
+      sendCmd({ type: "config", detail });
+    }, 250);
   }
 
   function fitCanvasToViewport() {
@@ -1000,6 +1031,10 @@
           if (features() && msg.type !== "meta" && features().onMessage(msg)) return;
           if (msg.type === "meta") {
             if (features()) features().onMessage(msg);
+            if (Array.isArray(msg.monitors)) {
+              lastDetail = 0; // A new session: say again how sharp the picture can be.
+              scheduleDetail();
+            }
             if (waitedForApproval && Array.isArray(msg.monitors)) {
               // Settings sent while the computer was still asking were not read.
               waitedForApproval = false;
@@ -1174,6 +1209,13 @@
   let twoFingerStartTime = 0;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+  // Where the pinch began, so the picture follows the fingers while zooming
+  let pinchStartPanX = 0;
+  let pinchStartPanY = 0;
+  let pinchMidX = 0;
+  let pinchMidY = 0;
+  let pinchBaseX = 0;
+  let pinchBaseY = 0;
   let lastTapPoint = null;
 
   viewport.addEventListener("touchstart", (e) => {
@@ -1220,6 +1262,13 @@
       twoFingerStartTime = Date.now();
       pinchStartDist = Math.hypot(pts[0].clientX - pts[1].clientX, pts[0].clientY - pts[1].clientY);
       pinchStartZoom = zoomLevel;
+      pinchStartPanX = panX;
+      pinchStartPanY = panY;
+      pinchMidX = twoFingerStartX;
+      pinchMidY = twoFingerStartY;
+      const rect = screenCanvas.getBoundingClientRect();
+      pinchBaseX = rect.left + rect.width / 2 - panX;
+      pinchBaseY = rect.top + rect.height / 2 - panY;
     }
   }, { passive: false });
 
@@ -1253,6 +1302,7 @@
           cursorNormX = clamp01(cursorNormX + relDx / refW);
           cursorNormY = clamp01(cursorNormY + relDy / refH);
           updateCursorPosition();
+          keepCursorInView();
         }
       } else {
         // Direct touch mode
@@ -1302,7 +1352,7 @@
       }
 
       if (twoFingerKind === "pinch") {
-        zoomAt(pinchStartZoom * (dist / Math.max(1, pinchStartDist)), midX, midY);
+        pinchTo(pinchStartZoom * (dist / Math.max(1, pinchStartDist)), midX, midY);
       } else if (twoFingerKind === "scroll" && (Math.abs(dy) > 6 || Math.abs(dx) > 6)) {
         // Content follows the fingers, so horizontal scrolling is inverted
         sendCmd({ type: "scroll", dy: Math.round(dy * 2.4), dx: Math.round(-dx * 1.8) });

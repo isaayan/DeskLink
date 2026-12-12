@@ -33,7 +33,7 @@ import security
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageDraw, ImageGrab
+from PIL import Image, ImageChops, ImageDraw, ImageGrab
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 MOBILE_WEB_DIR = (
@@ -138,6 +138,7 @@ class ServerState:
         self.quality: int = 55        # JPEG quality 25..95
         self.fps: int = 30            # Target FPS 5..45
         self.max_width: int = 1024    # Max frame width for ultra-low-latency Wi-Fi streaming
+        self.detail: int = 0          # Pixels the phone can show across; a still screen is sent this sharp
         self.draw_server_cursor: bool = True  # Draw cursor directly into JPEG frames
         self.clients: Set[ClientSession] = set()
         self.view_only: bool = False  # Phones can watch but not control
@@ -431,6 +432,97 @@ def encode_jpeg(grab: Grab) -> bytes:
     return _last_encoded[1]
 
 
+SHARP_MAX_WIDTH = 3840
+SHARP_QUALITY = 85
+SHARP_AFTER = 0.3    # Seconds of calm before the sharp picture
+SHARP_REFRESH = 3.0  # While only small things move (a clock, a spinner), refresh this often
+SMALL_CHANGE = 0.004  # Share of the screen that may change and still count as calm
+
+
+def sharp_width(grab: Grab, detail: int) -> int:
+    """How wide the sharp picture is: what the phone can show, never more than the screen."""
+    return max(grab.max_width, min(grab.size[0], detail, SHARP_MAX_WIDTH))
+
+
+def changed_little(old: Grab, new: Grab) -> bool:
+    """Did only a small part of the screen change, like a clock or a spinner?"""
+    if old.size != new.size or old.mode != new.mode:
+        return False
+    step = len(old.mode) * 31  # Every 31st pixel, green channel
+    a, b = old.pixels[1::step], new.pixels[1::step]
+    count = min(len(a), len(b))
+    if not count:
+        return False
+    diff = ImageChops.difference(
+        Image.frombytes("L", (count, 1), a[:count]), Image.frombytes("L", (count, 1), b[:count])
+    )
+    changed = diff.point(lambda v: 255 if v > 16 else 0).histogram()[255]
+    return changed / count <= SMALL_CHANGE
+
+
+class FramePlan:
+    """Choose, frame by frame, between a fast picture, a sharp one, or nothing.
+
+    While things move, fast pictures keep it smooth. Once the screen is calm, one sharp
+    picture follows. Small changes then refresh it now and then instead of blurring it.
+    """
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.clock = clock
+        self.shown: Optional[Grab] = None
+        self.changed_at = clock()
+        self.input_at = float("-inf")
+        self.sharp_sent = True
+        self.sharp_at = float("-inf")
+
+    def touched(self) -> None:
+        """The phone sent input: keep it smooth for a moment."""
+        self.input_at = self.clock()
+
+    def redo_sharp(self) -> None:
+        self.sharp_sent = False
+
+    def decide(self, grab: Grab, small: Callable[[Grab, Grab], bool] = changed_little) -> str:
+        now = self.clock()
+        calm = now - self.changed_at >= SHARP_AFTER
+        if self.shown is not None and grab == self.shown:
+            return self._sharp(now) if calm and not self.sharp_sent else "skip"
+        little = (
+            self.shown is not None
+            and now - self.input_at >= SHARP_AFTER
+            and (grab.cursor, grab.quality, grab.max_width)
+            == (self.shown.cursor, self.shown.quality, self.shown.max_width)
+            and small(self.shown, grab)
+        )
+        if little and calm:
+            if self.sharp_sent and now - self.sharp_at < SHARP_REFRESH:
+                return "skip"
+            self.shown = grab
+            return self._sharp(now)
+        self.shown = grab
+        self.sharp_sent = False
+        if not little:
+            self.changed_at = now
+        return "fast"
+
+    def _sharp(self, now: float) -> str:
+        self.sharp_sent = True
+        self.sharp_at = now
+        return "sharp"
+
+
+def encode_sharp(grab: Grab, width: int) -> bytes:
+    """A high-quality picture with full colour detail, for a screen that holds still."""
+    img = Image.frombytes("RGB", grab.size, grab.pixels, "raw", grab.mode)
+    if img.width > width:
+        new_height = max(1, int(img.height * width / img.width))
+        img = img.resize((width, new_height), Image.Resampling.LANCZOS)
+    _draw_cursor(img, grab)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=SHARP_QUALITY, subsampling=0, optimize=False)
+    return buf.getvalue()
+
+
 def _input_error(exc: Exception) -> Dict[str, Any]:
     denied = isinstance(exc, PermissionError)
     return {
@@ -617,6 +709,11 @@ def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     setattr(state, attribute, max(low, min(high, value)))
                 except (TypeError, ValueError, OverflowError):
                     pass
+        if "detail" in msg:
+            try:
+                state.detail = max(0, min(SHARP_MAX_WIDTH, int(float(msg["detail"]))))
+            except (TypeError, ValueError, OverflowError):
+                pass
         if isinstance(msg.get("draw_server_cursor"), bool):
             state.draw_server_cursor = bool(msg["draw_server_cursor"])
         if "monitor" in msg:
@@ -896,10 +993,11 @@ async def _run_session(transport, session: ClientSession) -> None:
     ack_event = asyncio.Event()
     ack_event.set()  # Allow first frame immediately
 
+    plan = FramePlan()
+
     async def stream_frames():
         nonlocal last_sent_cursor
         loop = asyncio.get_running_loop()
-        last_frame: Optional[bytes] = None
         next_grab: Optional[asyncio.Future] = None
         behind = False
         while not stop_event.is_set():
@@ -923,15 +1021,18 @@ async def _run_session(transport, session: ClientSession) -> None:
                 # Too slow for the target rate: grab the next frame while encoding.
                 next_grab = loop.run_in_executor(_grab_executor, grab_screen)
             try:
-                frame_bytes = await loop.run_in_executor(
-                    _encode_executor, encode_jpeg, grab
-                )
-                # The capture returns the same object while the screen is unchanged.
-                if frame_bytes is last_frame:
-                    ack_event.set()
+                action = await loop.run_in_executor(_encode_executor, plan.decide, grab)
+                if action == "fast":
+                    await safe_send_bytes(
+                        await loop.run_in_executor(_encode_executor, encode_jpeg, grab)
+                    )
+                elif action == "sharp":
+                    width = sharp_width(grab, state.detail)
+                    await safe_send_bytes(
+                        await loop.run_in_executor(_encode_executor, encode_sharp, grab, width)
+                    )
                 else:
-                    last_frame = frame_bytes
-                    await safe_send_bytes(frame_bytes)
+                    ack_event.set()
                 # Stream cursor position whenever it changes (including physical mouse moves)
                 cur_pos = ic.get_cursor_pos_opt()
                 if cur_pos is not None and cur_pos != last_sent_cursor:
@@ -995,6 +1096,11 @@ async def _run_session(transport, session: ClientSession) -> None:
                         continue  # Watching: no mouse, keys or clipboard.
                     if not state.view_only:
                         msg.pop("monitor", None)  # The screen shown here is not its to pick.
+                if mtype == "config":
+                    if "detail" in msg:
+                        plan.redo_sharp()  # The phone zoomed: send the sharp picture again.
+                else:
+                    plan.touched()
                 try:
                     session.track_button(msg)
                     reply = await loop.run_in_executor(

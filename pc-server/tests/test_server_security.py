@@ -34,6 +34,74 @@ class EncodeTests(unittest.TestCase):
         data = server.encode_jpeg(replace(make_grab(), max_width=4))
         self.assertEqual(server.Image.open(server.io.BytesIO(data)).size, (4, 2))
 
+    def test_sharp_picture_matches_what_the_phone_can_show(self):
+        grab = replace(make_grab(), max_width=2)
+        self.assertEqual(server.sharp_width(grab, 6), 6)
+        self.assertEqual(server.sharp_width(grab, 100), 8)  # Never wider than the screen
+        self.assertEqual(server.sharp_width(grab, 0), 2)  # Old phones: the normal width
+        data = server.encode_sharp(grab, 4)
+        self.assertEqual(server.Image.open(server.io.BytesIO(data)).size, (4, 2))
+
+    def test_detail_from_the_phone_is_bounded(self):
+        with patch.object(server.state, "detail", 0), patch.object(server.state, "notify"):
+            for sent, kept in ((2000, 2000), (99999, server.SHARP_MAX_WIDTH), (-5, 0), ("x", 0)):
+                server.state.detail = 0
+                server.handle_input_command({"type": "config", "detail": sent})
+                self.assertEqual(server.state.detail, kept)
+
+
+def screen(changed_pixels=0, width=100, height=100):
+    pixels = bytearray(width * height * 4)
+    for i in range(changed_pixels):
+        pixels[i * 4 * 31 + 1] = 200  # Pixels the sampler looks at
+    return server.Grab((width, height), "BGRX", bytes(pixels), (0, 0, width, height), None, 55, 1024)
+
+
+class FramePlanTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 100.0
+        self.plan = server.FramePlan(clock=lambda: self.now)
+
+    def wait(self, seconds):
+        self.now += seconds
+
+    def test_calm_screen_gets_one_sharp_picture(self):
+        self.assertEqual(self.plan.decide(screen()), "fast")
+        self.assertEqual(self.plan.decide(screen()), "skip")
+        self.wait(0.4)
+        self.assertEqual(self.plan.decide(screen()), "sharp")
+        self.assertEqual(self.plan.decide(screen()), "skip")
+
+    def test_small_changes_keep_the_sharp_picture(self):
+        self.plan.decide(screen())
+        self.wait(0.4)
+        self.assertEqual(self.plan.decide(screen()), "sharp")
+        self.assertEqual(self.plan.decide(screen(changed_pixels=1)), "skip")
+        self.wait(3.1)
+        self.assertEqual(self.plan.decide(screen(changed_pixels=1)), "sharp")
+
+    def test_big_changes_and_input_are_smooth(self):
+        self.plan.decide(screen())
+        self.wait(0.4)
+        self.plan.decide(screen())
+        self.assertEqual(self.plan.decide(screen(changed_pixels=200)), "fast")
+        self.wait(0.4)
+        self.assertEqual(self.plan.decide(screen(changed_pixels=200)), "sharp")
+        self.plan.touched()
+        self.assertEqual(self.plan.decide(screen(changed_pixels=201)), "fast")
+
+    def test_zooming_asks_for_the_sharp_picture_again(self):
+        self.plan.decide(screen())
+        self.wait(0.4)
+        self.plan.decide(screen())
+        self.plan.redo_sharp()
+        self.assertEqual(self.plan.decide(screen()), "sharp")
+
+    def test_small_change_detection(self):
+        self.assertTrue(server.changed_little(screen(), screen(changed_pixels=1)))
+        self.assertFalse(server.changed_little(screen(), screen(changed_pixels=50)))
+        self.assertFalse(server.changed_little(screen(), screen(width=50)))
+
 
 class PinGuardTests(unittest.TestCase):
     def setUp(self):
@@ -225,20 +293,24 @@ class EndpointTests(unittest.TestCase):
                     break
         self.assertEqual(message["code"], 4002)
 
-    def test_unchanged_screen_is_sent_only_once(self):
+    def test_unchanged_screen_is_sent_once_then_once_sharp(self):
         with self.connect("/ws?pin=4321") as ws:
-            frames = 0
+            frames = []
             for _ in range(5):
                 ws.send_json({"type": "ack"})
             server.time.sleep(0.4)
+            for _ in range(5):
+                ws.send_json({"type": "ack"})
+            server.time.sleep(0.6)
             ws.send_json({"type": "ping", "t": 1})
             while True:
                 message = ws.receive()
                 if message.get("bytes"):
-                    frames += 1
+                    frames.append(message["bytes"])
                 elif message.get("text") and "pong" in message["text"]:
                     break
-        self.assertEqual(frames, 1)
+        self.assertEqual(len(frames), 2)
+        self.assertNotEqual(frames[0], frames[1])  # The second one is the sharp picture
 
     def test_clipboard_round_trip(self):
         with patch.object(server.clipboard, "get_text", return_value="merhaba"), patch.object(
