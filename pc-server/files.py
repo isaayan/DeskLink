@@ -18,6 +18,19 @@ from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
 
 MAX_FILE_BYTES = 4 * 1024**3
+# Size limits a user can pick for one file, in bytes. The last is the most DeskLink allows.
+SIZE_LIMITS = (100 * 1024**2, 1024**3, MAX_FILE_BYTES)
+# Programs and scripts. Refused from the phone when the user asks for it, since a file
+# that runs when opened is the usual way to plant something on a computer.
+RISKY_EXTENSIONS = {
+    ".exe", ".msi", ".msix", ".bat", ".cmd", ".com", ".scr", ".pif", ".cpl", ".ps1", ".psm1",
+    ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta", ".lnk", ".url", ".reg", ".jar",
+    ".dll", ".sys", ".app", ".command", ".sh", ".appimage", ".deb", ".rpm",
+    ".py", ".pyw", ".pl", ".rb", ".ps2", ".msc", ".msp", ".mst", ".scf", ".chm", ".inf", ".vb",
+    ".wsc", ".application", ".appref-ms", ".gadget", ".jnlp", ".theme", ".library-ms",
+    ".search-ms", ".settingcontent-ms", ".xll", ".iso", ".img", ".vhd", ".vhdx", ".apk",
+    ".dmg", ".pkg", ".docm", ".xlsm", ".pptm", ".dotm", ".xltm",
+}
 CHUNK_BYTES = 60 * 1024
 MAX_LIST = 2000
 MAX_RESULTS = 200
@@ -120,7 +133,7 @@ def clean_roots(raw: object) -> List[Dict[str, str]]:
         if not Path(path).is_absolute():
             continue
         name = str(item.get("name") or Path(path).name or path)[:60]
-        roots.append({"id": root_id, "name": name, "path": path})
+        roots.append({"id": root_id, "name": name, "path": path, "write": item.get("write") is True})
         seen.add(root_id)
     return roots
 
@@ -219,10 +232,56 @@ class FileService:
     outbox: Dict[str, Tuple[Path, float]] = field(default_factory=dict)
     _lock: threading.Lock = field(default_factory=threading.Lock)
     _reserved: int = 0  # Bytes promised to uploads still running
+    allow_browse: bool = True   # The phone may look through shared folders and take files
+    allow_upload: bool = True   # The phone may send files to this computer
+    max_bytes: int = MAX_FILE_BYTES
+    block_risky: bool = False   # Refuse programs and scripts from the phone
+
+    # ----- Settings -----
+    def apply_config(self, raw: object) -> None:
+        """Read the "files" section of the settings file; bad values keep the defaults."""
+        raw = raw if isinstance(raw, dict) else {}
+        self.roots = clean_roots(raw.get("roots")) if "roots" in raw else default_roots()
+        self.enabled = raw.get("enabled") is not False
+        self.allow_browse = raw.get("browse") is not False
+        self.allow_upload = raw.get("upload") is not False
+        self.block_risky = raw.get("block_risky") is True
+        limit = raw.get("max_bytes")
+        self.max_bytes = limit if type(limit) is int and limit in SIZE_LIMITS else MAX_FILE_BYTES
+        inbox = str(raw.get("inbox") or "").strip()
+        # Network paths are refused: Windows would send this computer's sign-in to that server.
+        usable = inbox and Path(inbox).is_absolute() and not inbox.startswith(("\\\\", "//"))
+        self.inbox = Path(inbox) if usable else inbox_dir()
+
+    def to_config(self) -> Dict[str, object]:
+        return {
+            "enabled": self.enabled,
+            "roots": self.roots,
+            "browse": self.allow_browse,
+            "upload": self.allow_upload,
+            "block_risky": self.block_risky,
+            "max_bytes": self.max_bytes,
+            "inbox": str(self.inbox) if self.inbox != inbox_dir() else "",
+        }
+
+    def permissions(self) -> Dict[str, object]:
+        """What the phone may do, so it can hide what it cannot use."""
+        return {"browse": self.allow_browse, "upload": self.allow_upload, "max_bytes": self.max_bytes}
+
+    def _check_browse(self) -> None:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        if not self.allow_browse:
+            raise FileAccessError("browse_off")
 
     # ----- Shared folders -----
-    def public_roots(self) -> List[Dict[str, str]]:
-        return [{"id": r["id"], "name": r["name"]} for r in self.roots if Path(r["path"]).is_dir()]
+    def public_roots(self) -> List[Dict[str, object]]:
+        if not self.allow_browse:
+            return []
+        return [
+            {"id": r["id"], "name": r["name"], "write": bool(r.get("write")) and self.allow_upload}
+            for r in self.roots if Path(r["path"]).is_dir()
+        ]
 
     def _root(self, root_id: object) -> Path:
         if not self.enabled:
@@ -261,6 +320,7 @@ class FileService:
 
     # ----- Browsing -----
     def list_dir(self, root_id: object, rel: object) -> Dict[str, object]:
+        self._check_browse()
         folder = self.resolve(root_id, rel)
         if not folder.is_dir():
             raise FileAccessError("not_folder")
@@ -324,8 +384,7 @@ class FileService:
         return entry
 
     def recent(self) -> List[Dict[str, object]]:
-        if not self.enabled:
-            raise FileAccessError("files_off")
+        self._check_browse()
         newest: List[Tuple[float, Dict[str, object]]] = []
         for root_id, root, path, st in self._walk(time.monotonic() + SCAN_SECONDS):
             newest.append((st.st_mtime, self._found(root_id, root, path, st)))
@@ -336,8 +395,7 @@ class FileService:
         return [entry for _, entry in newest[:RECENT_COUNT]]
 
     def search(self, query: object) -> List[Dict[str, object]]:
-        if not self.enabled:
-            raise FileAccessError("files_off")
+        self._check_browse()
         words = str(query or "").casefold().split()[:6]
         if not words:
             return []
@@ -354,13 +412,15 @@ class FileService:
     # ----- Sending files to the phone -----
     def open_for_reading(self, root_id: object, rel: object) -> Tuple[Path, int]:
         if root_id == "outbox":
-            path = self._outbox_path(rel)
+            path = self._outbox_path(rel)  # Sent from this computer, so always allowed.
         else:
+            self._check_browse()
             path = self.resolve(root_id, rel)
         if not path.is_file():
             raise FileAccessError("not_file")
         size = path.stat().st_size
-        if size > MAX_FILE_BYTES:
+        limit = MAX_FILE_BYTES if root_id == "outbox" else min(self.max_bytes, MAX_FILE_BYTES)
+        if size > limit:
             raise FileAccessError("too_large")
         return path, size
 
@@ -387,22 +447,70 @@ class FileService:
         return item[0]
 
     # ----- Receiving files from the phone -----
-    def start_upload(self, name: object, size: object) -> Upload:
+    def upload_folder(self, root_id: object = None, rel: object = None) -> Path:
+        """Where a file from the phone goes: the inbox, or a shared folder that allows it."""
+        if root_id in (None, ""):
+            return self.inbox
+        info = next((r for r in self.roots if r["id"] == root_id), None)
+        if info is None or not info.get("write"):
+            raise FileAccessError("read_only")
+        folder = self.resolve(root_id, rel)
+        if not folder.is_dir():
+            raise FileAccessError("not_folder")
+        return folder
+
+    @staticmethod
+    def _subfolder(folder: Path, subdir: object) -> Path:
+        """A folder sent from the phone keeps its inner folders, inside the target only."""
+        if subdir in (None, ""):
+            return folder
+        if not isinstance(subdir, str) or len(subdir) > 600:
+            raise FileAccessError("bad_path")
+        parts = [part for part in subdir.replace("\\", "/").split("/") if part]
+        if len(parts) > 16:
+            raise FileAccessError("bad_path")
+        base = folder.resolve()
+        current = folder
+        for part in parts:
+            clean = safe_name(part)
+            if part in (".", "..") or ":" in part or _hidden_name(clean):
+                raise FileAccessError("bad_path")
+            current = current / clean
+            if current.exists() or current.is_symlink():
+                # Something already there must be a real folder inside the target.
+                if not current.is_dir() or not _is_within(current.resolve(), base):
+                    raise FileAccessError("bad_path")
+        return current  # Created only once the upload is accepted.
+
+    def start_upload(
+        self, name: object, size: object, root_id: object = None, rel: object = None, subdir: object = None,
+    ) -> Upload:
         if not self.enabled:
             raise FileAccessError("files_off")
+        if not self.allow_upload:
+            raise FileAccessError("upload_off")
         try:
             total = int(size)
         except (TypeError, ValueError, OverflowError):
             raise FileAccessError("bad_size")
-        if total < 0 or total > MAX_FILE_BYTES:
+        if total < 0 or total > min(self.max_bytes, MAX_FILE_BYTES):
             raise FileAccessError("too_large")
-        self.inbox.mkdir(parents=True, exist_ok=True)
-        free = shutil.disk_usage(self.inbox).free
+        clean = safe_name(str(name or ""))
+        if self.block_risky and Path(clean).suffix.casefold() in RISKY_EXTENSIONS:
+            raise FileAccessError("blocked_type")
+        target = self.upload_folder(root_id, rel)
+        target.mkdir(parents=True, exist_ok=True)
+        folder = self._subfolder(target, subdir)
+        free = shutil.disk_usage(target).free
         with self._lock:
             # Count uploads already running, so several together cannot fill the disk.
             if free < self._reserved + total + 200 * 1024**2:
                 raise FileAccessError("disk_full")
-            final = unique_path(self.inbox, safe_name(str(name or "")))
+            if folder != target:
+                folder.mkdir(parents=True, exist_ok=True)
+                if not _is_within(folder.resolve(), target.resolve()):
+                    raise FileAccessError("bad_path")
+            final = unique_path(folder, clean)
             part = final.with_name(final.name + ".part")
             handle = open(part, "xb")
             self._reserved += total

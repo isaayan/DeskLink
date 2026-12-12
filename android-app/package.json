@@ -1,6 +1,6 @@
 {
   "name": "desklink-android",
-  "version": "3.0.1",
+  "version": "3.1.0",
   "description": "DeskLink Android Uzaktan Bilgisayar Kontrol Uygulaması",
   "scripts": {
     "sync-web": "node sync-web.js",

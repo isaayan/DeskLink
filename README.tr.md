@@ -27,7 +27,8 @@
 | | |
 | --- | --- |
 | **Her yerden** | Mobil veriden ya da herhangi bir Wi-Fi'dan şifreli, doğrudan bağlantıyla bağlan. QR kod ya da linkle bir kez eşleş; önce aynı ağda olman gerekmez. |
-| **Dosyalar** | Bilgisayarda unuttuğun dosyaları al, ara ve telefondan bilgisayara dosya gönder. |
+| **Dosyalar** | Bilgisayarda unuttuğun dosyaları al, ara; telefondan ya da başka bir bilgisayardan dosya gönder. Ekran olmadan yalnızca dosyalar için bağlan. Hangi klasörlerin paylaşılacağını, telefonun neler yapabileceğini ve dosya boyutu sınırını sen seçersin. |
+| **Onay sende** | Her yerden gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar, evde kimse yokken yalnızca dosyalar ya da her şey için bağlanabilir. |
 | **Güç ve uyandırma** | Bilgisayarı kilitle, uyut, yeniden başlat ya da kapat; Wake-on-LAN ile yeniden aç. |
 | **Dokunmatik veya touchpad** | Doğrudan ekrana dokun ya da telefonu dizüstü touchpad'i gibi kullan. 5 kata kadar yakınlaştır. |
 | **Klavye ve kısayollar** | Yaz, kopyala, yapıştır; sekme ve pencere değiştir; sesi ve medyayı yönet. |

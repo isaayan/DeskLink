@@ -18,7 +18,35 @@ Telefon daha önce görmediği bir bilgisayarla eşleşmeden önce o bilgisayar�
 
 **Eşleşmiş telefonlar** listesinde her telefonu görür, istediğini kaldırırsın. Kaldırılan telefonun bağlantısı hemen kesilir ve yeni link olmadan geri gelemez.
 
-Her yeni telefonu tek tek onaylamak istersen **Yeni telefon eşleşirken bu bilgisayarda onay iste** kutusunu işaretle. Bilgisayar bir soru penceresi açar; bir dakika içinde onaylanmayan telefon geri çevrilir.
+## Bilgisayarda onay vermek
+
+3.1'den itibaren her yerden gelen **her** bağlantı, yalnızca ilk eşleşme değil, bilgisayarda onaylanır. Bir telefon bağlanınca bilgisayar kim olduğunu ve ekranı mı yoksa yalnızca dosyaları mı istediğini gösterir; **İzin ver** ve **Reddet** düğmeleri çıkar. Bir dakika içinde yanıt gelmezse reddedilmiş sayılır. Telefon bu sırada "Bilgisayarda onay bekleniyor" yazar.
+
+Bağlantı koparsa ve aynı telefon iki dakika içinde geri gelirse yeniden sorulmaz.
+
+### Bilgisayarın başında kimse yokken bağlanmak
+
+Bazen bilgisayar evdedir, sen dışarıdasın. Bunun için **Eşleşmiş telefonlar** altında her telefonun bir **Sormadan bağlansın** ayarı var:
+
+- **Hayır, her seferinde sor** (varsayılan)
+- **Yalnızca dosyalar için**: telefon, bilgisayarın başında kimse yokken yalnızca dosya bağlantısı açabilir. Ekran için yine onay gerekir.
+- **Evet, ekran ve dosyalar**
+
+Bunu yalnızca **o telefon bağlıyken** açabilirsin; böylece o an hem telefon hem bilgisayar senin elindedir. Bilgisayar kaydetmeden önce uyarır. Telefon kaybolursa **Eşleşmiş telefonlar**'dan kaldır: bağlantısı hemen kesilir.
+
+Her telefonun bir de **Erişim** ayarı var:
+
+- **Ekran ve dosyalar**: her şey.
+- **Ekranı izlesin ve dosyalar**: ekranı görür ve paylaşılan dosyaları kullanır; fare, klavye, pano ve güç düğmeleri çalışmaz. Bağlantı sırasında değiştirsen bile hemen geçerli olur.
+- **Yalnızca dosyalar**: aşağıya bak.
+
+Yalnızca dosyalara izinli bir telefon, diğer ayarlar ne olursa olsun ekranı açamaz; bağlıyken bunu değiştirirsen ekran bağlantısı hemen kesilir. Yalnızca dosyalar için eşleşen telefon da böyle başlar.
+
+### Aynı ağ
+
+Aynı ağdaki bağlantıları PIN korur. Bunlar için de bilgisayarda onay istiyorsan **Aynı Wi-Fi'daki cihazlar bağlanırken de sor** kutusunu işaretle (Her yerden erişim kapalıyken de görünür). Wi-Fi'dan düşüp iki dakika içinde geri gelen cihaza yeniden sorulmaz.
+
+**Bir telefon eşleşmeden veya bağlanmadan önce bu bilgisayarda sor** ayarını tamamen kapatabilirsin; ama o zaman eşleşmiş her telefon ve kullanılmamış bir linki ele geçiren herkes, kimse yokken bağlanabilir. Bilgisayar bunu onaylatır.
 
 ## Nasıl çalışır
 
@@ -66,6 +94,10 @@ Uygulama varsayılan olarak projenin aracısını kullanır. İstersen kendinink
 | **Cloudflare Workers (önerilen)** | Ücretsiz plan: günde 100.000 istek. Her bağlantı birkaç istek tutar. | Tek komut, bkz. [relay/README.md](../relay/README.md) |
 | **Kendi sunucun** (`relay/selfhost.py`) | Küçük bir VPS ya da evdeki bir sunucu | Önüne HTTPS gerekir, örneğin Caddy |
 
+## Ekran olmadan yalnızca dosyalar
+
+Sadece dosya taşımak istiyorsan **Her yerden** sekmesinde **Bağlan**'ın yanındaki **Dosyalar** ile, **Aynı ağ** sekmesinde **Bağlan**'ın altındaki **Yalnızca dosyalar** ile bağlan. Ekran gönderilmez; fare, klavye ve güç düğmeleri kapalıdır. Dosya tarayıcısı tüm sayfayı kaplar, kapatınca bağlantı kesilir. Normal ekran bağlantısındaki dosya aktarımı eskisi gibi çalışır.
+
 ## Dosyalar
 
 Bilgisayarda **Dosyalar**'a tıklayıp telefonun hangi klasörleri açabileceğini seç. Varsayılan olarak Masaüstü, Belgeler ve İndirilenler paylaşılır; OneDrive'a taşınmış klasörler de bulunur. İstediğin klasörü ekleyip çıkarabilir ya da dosya erişimini tamamen kapatabilirsin.
@@ -75,7 +107,8 @@ Telefonda ek araçlardan **Dosyalar**'ı aç:
 - **Son dosyalar** paylaşılan klasörlerdeki en yeni dosyaları gösterir. "Raporu bilgisayarda unuttum" durumu için birebir.
 - **Klasörler** ile gezinirsin.
 - **Ara** ile dosyayı adından bulursun.
-- **Bilgisayara gönder** telefondan dosya yükler. Gelen dosyalar bilgisayarda `İndirilenler\DeskLink` klasörüne düşer.
+- **Klasör gönder** bir klasörü içindeki klasörlerle birlikte gönderir. Bilgisayarda dosya ya da klasörleri sayfaya sürükleyip bırakabilirsin de. Çok sayıda dosya üçer üçer gider, kalanlar sırasını bekler.
+- **Bilgisayara gönder** telefondan dosya yükler. Gelen dosyalar bilgisayarda `İndirilenler\DeskLink` klasörüne ya da **Gelen dosyalar buraya kaydedilir** altında seçtiğin klasöre düşer. Yazılabilir işaretlediğin bir klasörün içindeyken düğme **Bu klasöre gönder** olur.
 
 Bilgisayardaki **Telefona dosya gönder** düğmesi bir dosyayı bağlı tüm telefonlara sunar; telefon indirmek için dokunur.
 
@@ -84,9 +117,38 @@ Kurallar:
 - Telefon paylaşılan klasörlerin dışına asla çıkamaz. `..`, kısayollar ve sürücü harfleri reddedilir; gizli ve sistem dosyaları listelenmez.
 - **Sadece izleme** modunda dosyalar kapalıdır.
 - Android uygulaması indirilenleri `Downloads/DeskLink` klasörüne kaydeder. Tarayıcıda, tarayıcının dosyaları kaydettiği yere gider.
-- Her yükleme en fazla 4 GB olabilir ve disk dolacaksa durur.
+- Disk dolacaksa yükleme durur.
 
 Bunlar hem aynı Wi-Fi'da hem her yerden çalışır.
+
+### Bilgisayardaki dosya ayarları
+
+| Ayar | Varsayılan | Ne yapar |
+| --- | --- | --- |
+| Telefon paylaşılan klasörlere bakıp dosya alabilsin | Açık | Kapalıyken telefon klasör, son dosya veya arama göremez ama dosya gönderebilir. |
+| Telefon bu bilgisayara dosya gönderebilsin | Açık | Kapalıyken yüklemeler reddedilir. |
+| Gelen programları ve betikleri engelle | Kapalı | `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.lnk`, `.reg`, `.jar`, `.dll`, `.sh`, `.app` ve benzerlerini reddeder. |
+| Tek dosya için sınır | 4 GB | 100 MB, 1 GB ya da 4 GB. İki yönde de geçerli. |
+| Gelen dosyalar buraya kaydedilir | `İndirilenler\DeskLink` | İstediğin klasör. |
+| Telefon bu klasöre de dosya kaydedebilsin | Kapalı, her paylaşılan klasör için ayrı | Telefon o klasöre doğrudan yükleyebilir. |
+
+### Sınırlar
+
+- Tek dosya en fazla 4 GB olabilir.
+- Aynı anda 3 indirme ve 3 gönderme çalışır; fazlası sırada bekler.
+- Bir klasörde ilk 2.000 öğe listelenir, arama en fazla 200 sonuç döndürür.
+- Telefonun tarayıcısında indirme bitene kadar bellekte tutulur, bu yüzden yaklaşık 1 GB üstü dosyalar başarısız olabilir. Android uygulaması doğrudan diske yazar. Bilgisayarda Chrome ve Edge nereye kaydedileceğini sorar ve yine doğrudan diske yazar.
+- Hız, iki taraftan yavaş olanın internetine bağlıdır; aynı Wi-Fi'da en hızlıdır.
+
+## İki bilgisayar arasında
+
+Web uygulaması bilgisayarın tarayıcısında da çalışır, yani bir bilgisayar başka bir bilgisayarla dosya alışverişi yapabilir:
+
+1. Dosyaların olduğu bilgisayarda **Her yerden erişim**'i aç ve linkini kopyala.
+2. Öbür bilgisayarda DeskLink'te **Başka bilgisayara bağlan**'a tıkla (ya da `isaayan.github.io/DeskLink/app/` adresini aç), linki yapıştır ve eşleş. Aynı ağdaysan adres ve PIN ile de bağlanabilirsin.
+3. Dosya alışverişi için **Dosyalar** ile, öbür bilgisayarı görüp kullanmak için **Bağlan** ile bağlan. Göndermek için dosya ya da klasörleri sayfaya sürükle.
+
+Her cihazın neler yapabileceğine sen karar verirsin; aynısı telefondan bilgisayara, bilgisayardan bilgisayara ve bilgisayardan telefona (bilgisayardaki **Telefona dosya gönder**) çalışır. Web uygulaması her tarayıcıda çalışır; uygulama istersen bağlanma ekranının altındaki link Android, Windows, macOS ve Linux indirmelerine götürür.
 
 ## Güç
 
@@ -142,6 +204,8 @@ Telefon bunları şu sırayla dener: Android uygulamasıyla yerel ağ, sonra gen
 | Bilgisayar şu an çevrimiçi değil | DeskLink çalışmıyor, bilgisayar uyuyor ya da *Her yerden erişim* kapalı. |
 | Bağlantı anahtarı uymadı | Bilgisayardan yeni bir link al. Anahtar yenilenmiş olabilir. |
 | Bu telefon bilgisayardan kaldırılmış | Yeni bir linkle yeniden eşleş. |
+| Bilgisayarda izin verilmedi | Bilgisayarın başındaki biri bir dakika içinde **İzin ver**'e basmalı. Kimse yokken bağlanmak için *Bilgisayarın başında kimse yokken bağlanmak* bölümüne bak. |
+| Bu telefona yalnızca dosya erişimi verilmiş | Telefonun erişimi **Yalnızca dosyalar**. **Dosyalar** ile bağlan. |
 | Bağlantı kurulamadı | Telefonun internetini kontrol et. Hep aynı ağda oluyorsa o ağ doğrudan bağlantıyı engelliyordur: aracıya TURN anahtarı eklemek bunu çözer. |
 | Bu kimlik başka bir bilgisayarda (bilgisayarda) | *Her yerden erişim*'de **Yeni kimlik**'e tıkla. Telefonların yeni linke ihtiyacı olur. |
 

@@ -120,6 +120,7 @@
       </div>
 
       <button id="connectBtn" class="btn-primary" type="button"><span data-i18n="connect">Bilgisayara Bağlan</span><svg class="ui-icon"><use href="#icon-arrow-right"/></svg></button>
+      <button id="connectFilesBtn" class="btn-secondary" type="button"><svg class="ui-icon"><use href="#icon-folder"/></svg><span data-f="filesOnlyConnect">Yalnızca dosyalar</span></button>
 
         <div class="tip-box">
           <strong data-i18n="tip">İpucu:</strong> <span data-i18n="tipText">Bilgisayarda DeskLink penceresini açtıktan sonra IP ve PIN'i gir — otomatik kaydedilir.</span>
@@ -137,6 +138,7 @@
         <p class="remote-hint" data-f="remoteHint"></p>
       </div>
       <div id="connectError" class="connect-error hidden" role="alert"></div>
+      <a id="getAppLink" class="get-app-link" href="https://github.com/isaayan/DeskLink/releases/latest" target="_blank" rel="noopener noreferrer" data-f="getApp">Uygulamayı indir: Android, Windows, macOS, Linux</a>
 
     </div>
   </div>
@@ -301,7 +303,10 @@
     <div class="modal-card sheet-card files-sheet">
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="modal-header">
-        <h3 data-f="files">Dosyalar</h3>
+        <div class="files-heading">
+          <h3 data-f="files">Dosyalar</h3>
+          <span id="filesOnlyLabel" class="files-only-label hidden"></span>
+        </div>
         <button id="closeFilesModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
       </div>
       <div class="seg-row">
@@ -319,8 +324,12 @@
       </div>
       <div id="filesList" class="files-list"></div>
       <div id="filesTransfers" class="files-transfers hidden"></div>
-      <button id="filesUploadBtn" class="btn-primary" type="button"><svg class="ui-icon"><use href="#icon-upload"/></svg><span data-f="upload">Bilgisayara gönder</span></button>
+      <p id="filesLimit" class="files-limit"></p>
+      <button id="filesUploadBtn" class="btn-primary" type="button"><svg class="ui-icon"><use href="#icon-upload"/></svg><span id="filesUploadLabel" data-f="upload">Bilgisayara gönder</span></button>
+      <div id="filesDropHint" class="files-drop-hint hidden" data-f="dropHint">Göndermek için bırak</div>
       <input id="filesUploadInput" type="file" multiple hidden />
+      <button id="filesFolderBtn" class="link-btn" type="button" data-f="sendFolder">Klasör gönder</button>
+      <input id="filesFolderInput" type="file" webkitdirectory multiple hidden />
     </div>
   </div>
 
@@ -363,6 +372,7 @@
         <button id="pairNoBtn" class="seg-btn" type="button" data-f="pairNo">Vazgeç</button>
         <button id="pairYesBtn" class="btn-primary" type="button" data-f="pairYes">Eşleş ve bağlan</button>
       </div>
+      <button id="pairFilesBtn" class="link-btn" type="button" data-f="pairFiles">Yalnızca dosyalar için eşleş</button>
     </div>
   </div>
 
@@ -476,7 +486,7 @@
   <script>
     // Load in order. From the computer the files are under assets/; elsewhere next to this page.
     (function () {
-      var files = ["transport.js", "features.js", "app.js"], base = "assets/";
+      var files = ["transport.js", "features-text.js", "features.js", "app.js"], base = "assets/";
       function load(i) {
         if (i >= files.length) return;
         var script = document.createElement("script");

@@ -7,17 +7,18 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from pathlib import Path
-from tkinter import filedialog, messagebox
+from tkinter import messagebox
 from typing import Callable, Dict
 
 import qrcode
 from PIL import ImageTk
 
-import files
 import power
 import remote
 import server
+from desktop_files import FilesWindow
 
 TEXT: Dict[str, Dict[str, str]] = {
     "tr": {
@@ -44,7 +45,22 @@ TEXT: Dict[str, Dict[str, str]] = {
         "new_key": "Yeni anahtar",
         "new_key_confirm": "Eski anahtar ve link çalışmaz olur. Eşleşmiş telefonlar bağlanmaya devam eder. Devam edilsin mi?",
         "new_id": "Yeni kimlik",
-        "approve": "Yeni telefon eşleşirken bu bilgisayarda onay iste",
+        "ask": "Bir telefon eşleşmeden veya bağlanmadan önce bu bilgisayarda sor",
+        "ask_off_warn": "Kapatırsan eşleşmiş her telefon ve linki ele geçiren biri, burada kimse yokken de bağlanabilir. Kapatılsın mı?",
+        "connected_now": "şu an bağlı",
+        "access_label": "Erişim",
+        "access_all": "Ekran ve dosyalar",
+        "access_files": "Yalnızca dosyalar",
+        "access_view": "Ekranı izlesin ve dosyalar",
+        "other_pc": "Başka bilgisayara bağlan",
+        "ask_local": "Aynı Wi-Fi'daki cihazlar bağlanırken de sor (PIN'e ek olarak)",
+        "unattended_label": "Sormadan bağlansın",
+        "unattended_off": "Hayır, her seferinde sor",
+        "unattended_files": "Yalnızca dosyalar için",
+        "unattended_all": "Evet, ekran ve dosyalar",
+        "unattended_hint": "Bunu açmak için telefon şu an bağlı olmalı. Böylece hem telefon hem bu bilgisayar senin elindeyken açılır.",
+        "unattended_need_connected": "Bu telefon şu an bağlı değil. Önce telefondan bağlan, sonra tekrar dene.",
+        "unattended_warn": "{name} artık burada kimse onay vermeden bağlanabilecek ({what}). Telefon kaybolursa buradan kaldır. Açılsın mı?",
         "devices": "Eşleşmiş telefonlar",
         "no_devices": "Henüz eşleşmiş telefon yok.",
         "remove": "Kaldır",
@@ -55,7 +71,6 @@ TEXT: Dict[str, Dict[str, str]] = {
         "relay_help": "Telefonla bilgisayarı tanıştıran sunucu. Kendi sunucunu kullanmak istersen adresini yaz.",
         "save": "Kaydet",
         "relay_invalid": "Adres https:// ile başlamalı.",
-        "files_intro": "Telefon yalnızca burada paylaştığın klasörleri görebilir. Telefondan gelen dosyalar İndirilenler\\DeskLink klasörüne kaydedilir.",
         "files_on": "Dosya erişimi açık",
         "files_off": "Dosya erişimi kapalı",
         "shared": "Paylaşılan klasörler",
@@ -97,8 +112,16 @@ TEXT: Dict[str, Dict[str, str]] = {
         "toast_file": "Telefondan dosya geldi: {name}",
         "disconnect": "Bağlantıyı kes",
         "open": "Aç",
-        "approve_title": "Yeni telefon",
-        "approve_text": "\"{name}\" bu bilgisayarla eşleşmek istiyor. İzin verilsin mi?",
+        "approve_title": "DeskLink bağlantı isteği",
+        "approve_pair": "\"{name}\" bu bilgisayarla eşleşmek istiyor.",
+        "approve_connect": "\"{name}\" bu bilgisayara bağlanmak istiyor.",
+        "approve_screen": "Ekranı görebilir, fare ve klavyeyi kullanabilir, dosyalara erişebilir.",
+        "approve_files": "Yalnızca dosyalar: ekranı göremez, fare ve klavyeyi kullanamaz.",
+        "approve_view": "Ekranı izleyebilir ve paylaşılan dosyalara erişebilir; fare, klavye ve güç düğmelerini kullanamaz.",
+        "approve_local": "Aynı ağdaki bir cihaz ({name}) bu bilgisayara bağlanmak istiyor.",
+        "approve_wait": "{s} sn içinde yanıt verilmezse reddedilir.",
+        "allow": "İzin ver",
+        "deny": "Reddet",
     },
     "en": {
         "remote": "Access from anywhere",
@@ -124,7 +147,22 @@ TEXT: Dict[str, Dict[str, str]] = {
         "new_key": "New key",
         "new_key_confirm": "The old key and link will stop working. Paired phones keep working. Continue?",
         "new_id": "New id",
-        "approve": "Ask on this computer before a new phone pairs",
+        "ask": "Ask on this computer before a phone pairs or connects",
+        "ask_off_warn": "If you turn this off, every paired phone, and anyone who gets hold of the link, can connect while nobody is here. Turn it off?",
+        "connected_now": "connected now",
+        "access_label": "Access",
+        "access_all": "Screen and files",
+        "access_files": "Files only",
+        "access_view": "Watch the screen and files",
+        "other_pc": "Connect to another computer",
+        "ask_local": "Also ask when a device on the same Wi-Fi connects (on top of the PIN)",
+        "unattended_label": "Connect without asking",
+        "unattended_off": "No, ask every time",
+        "unattended_files": "For files only",
+        "unattended_all": "Yes, screen and files",
+        "unattended_hint": "To turn this on, the phone must be connected right now, so it happens while both the phone and this computer are in your hands.",
+        "unattended_need_connected": "This phone is not connected now. Connect from the phone first, then try again.",
+        "unattended_warn": "{name} will be able to connect with nobody saying yes here ({what}). If you lose the phone, remove it here. Turn this on?",
         "devices": "Paired phones",
         "no_devices": "No paired phones yet.",
         "remove": "Remove",
@@ -135,7 +173,6 @@ TEXT: Dict[str, Dict[str, str]] = {
         "relay_help": "The server that introduces your phone to this computer. Enter your own server's address to use it instead.",
         "save": "Save",
         "relay_invalid": "The address must start with https://.",
-        "files_intro": "Your phone sees only the folders you share here. Files from the phone are saved in Downloads\\DeskLink.",
         "files_on": "File access is on",
         "files_off": "File access is off",
         "shared": "Shared folders",
@@ -177,8 +214,16 @@ TEXT: Dict[str, Dict[str, str]] = {
         "toast_file": "File received from the phone: {name}",
         "disconnect": "Disconnect",
         "open": "Open",
-        "approve_title": "New phone",
-        "approve_text": "\"{name}\" wants to pair with this computer. Allow it?",
+        "approve_title": "DeskLink connection request",
+        "approve_pair": "\"{name}\" wants to pair with this computer.",
+        "approve_connect": "\"{name}\" wants to connect to this computer.",
+        "approve_screen": "It can see the screen, use the mouse and keyboard, and reach shared files.",
+        "approve_files": "Files only: it cannot see the screen or use the mouse and keyboard.",
+        "approve_view": "It can watch the screen and reach shared files, but cannot use the mouse, keyboard or power.",
+        "approve_local": "A device on the same network ({name}) wants to connect to this computer.",
+        "approve_wait": "Refused if nobody answers within {s} s.",
+        "allow": "Allow",
+        "deny": "Deny",
     },
 }
 TEXT["de"] = dict(TEXT["en"], **{
@@ -223,6 +268,7 @@ class Panels:
         self.root: tk.Tk = gui.root
         self.windows: Dict[str, tk.Toplevel] = {}
         self.save_lock = threading.Lock()
+        self.files_window = FilesWindow(self)
 
     @property
     def colors(self) -> Dict[str, str]:
@@ -289,10 +335,7 @@ class Panels:
     def _save(self) -> None:
         with self.save_lock:
             self.gui.cfg["remote"] = server.state.remote_settings.to_config()
-            self.gui.cfg["files"] = {
-                "enabled": server.state.files.enabled,
-                "roots": server.state.files.roots,
-            }
+            self.gui.cfg["files"] = server.state.files.to_config()
             self.gui.save()
 
     # ----- Access from anywhere -----
@@ -330,6 +373,14 @@ class Panels:
         )
         status_color = "success" if server.state.agent and server.state.agent.status == "online" else "muted"
         self._label(card, "● " + self.status_text(), 9, color=status_color, padx=14, pady=(0, 12))
+        ask_local = tk.BooleanVar(value=settings.ask_local)
+        tk.Checkbutton(
+            body, text=self.t("ask_local"), variable=ask_local,
+            command=lambda: self._set_ask_local(ask_local.get()),
+            font=(self.font, 9), fg=self.colors["text"], bg=self.colors["bg"],
+            selectcolor=self.colors["elevated"], activebackground=self.colors["bg"],
+            activeforeground=self.colors["text"], anchor="w", justify="left", wraplength=440,
+        ).pack(fill="x", padx=20, pady=(0, 10))
         if not settings.enabled:
             return
 
@@ -366,10 +417,10 @@ class Panels:
         if server.state.agent and server.state.agent.status == "taken":
             self._button(actions, self.t("new_id"), self._renew_id)
 
-        approve = tk.BooleanVar(value=settings.approve_new)
+        ask = tk.BooleanVar(value=settings.ask_to_connect)
         tk.Checkbutton(
-            body, text=self.t("approve"), variable=approve,
-            command=lambda: self._set_approve(approve.get()),
+            body, text=self.t("ask"), variable=ask,
+            command=lambda: self._set_ask(ask, ask.get()),
             font=(self.font, 9), fg=self.colors["text"], bg=self.colors["bg"],
             selectcolor=self.colors["elevated"], activebackground=self.colors["bg"],
             activeforeground=self.colors["text"], anchor="w",
@@ -380,15 +431,9 @@ class Panels:
         if not settings.devices:
             self._label(card, self.t("no_devices"), 9, color="muted", padx=14, pady=12)
         for device_id, info in sorted(settings.devices.items(), key=lambda i: -i[1].get("last_seen", 0)):
-            line = tk.Frame(card, bg=card["bg"])
-            line.pack(fill="x", padx=14, pady=6)
-            seen = info.get("last_seen")
-            when = time.strftime("%d.%m.%Y %H:%M", time.localtime(seen)) if seen else self.t("never")
-            tk.Label(
-                line, text=f"{info.get('name') or '?'}  ·  {self.t('last_seen')}: {when}",
-                font=(self.font, 9), fg=self.colors["text"], bg=card["bg"],
-            ).pack(side="left")
-            self._button(line, self.t("remove"), lambda d=device_id: self._remove_device(d), side="right", padx=0)
+            self._device_row(card, device_id, info)
+        if settings.devices and settings.ask_to_connect:
+            self._label(card, self.t("unattended_hint"), 8, color="muted", padx=14, pady=(0, 10))
 
         self._label(body, self.t("relay"), 11, True, pady=(8, 2))
         self._label(body, self.t("relay_help"), 9, color="muted")
@@ -400,6 +445,47 @@ class Panels:
             insertbackground=self.colors["text"], relief="flat",
         ).pack(side="left", fill="x", expand=True, ipady=5)
         self._button(line, self.t("save"), lambda: self._set_relay(relay.get()), side="right", padx=(6, 0))
+
+    def _choice(self, parent, value: str, options, command, enabled=True) -> None:
+        """A small drop-down; options are (value, label) pairs."""
+        labels = dict(options)
+        var = tk.StringVar(value=labels.get(value, options[0][1]))
+        menu = tk.OptionMenu(parent, var, *labels.values(),
+                             command=lambda label: command(next(k for k, v in options if v == label)))
+        menu.configure(font=(self.font, 8), fg=self.colors["text"], bg=self.colors["elevated"],
+                       activebackground="#222B3D", activeforeground="#FFFFFF", relief="flat",
+                       highlightthickness=0, state="normal" if enabled else "disabled")
+        menu["menu"].configure(font=(self.font, 9))
+        menu.pack(side="left", padx=(6, 12))
+        parent.choice_vars = getattr(parent, "choice_vars", []) + [var]  # keep a reference
+
+    def _device_row(self, card, device_id: str, info: dict) -> None:
+        connected = server.state.device_connected(device_id)
+        top = tk.Frame(card, bg=card["bg"])
+        top.pack(fill="x", padx=14, pady=(10, 2))
+        seen = info.get("last_seen")
+        when = time.strftime("%d.%m.%Y %H:%M", time.localtime(seen)) if seen else self.t("never")
+        status = self.t("connected_now") if connected else f"{self.t('last_seen')}: {when}"
+        tk.Label(top, text=info.get("name") or "?", font=(self.font, 10, "bold"),
+                 fg=self.colors["text"], bg=card["bg"]).pack(side="left")
+        tk.Label(top, text=f"  ·  {status}", font=(self.font, 9),
+                 fg=self.colors["success" if connected else "muted"], bg=card["bg"]).pack(side="left")
+        self._button(top, self.t("remove"), lambda d=device_id: self._remove_device(d), side="right", padx=0)
+
+        row = tk.Frame(card, bg=card["bg"])
+        row.pack(fill="x", padx=14, pady=(0, 8))
+        tk.Label(row, text=self.t("access_label"), font=(self.font, 8), fg=self.colors["muted"], bg=card["bg"]).pack(side="left")
+        self._choice(row, info.get("access", "all"),
+                     [("all", self.t("access_all")), ("view", self.t("access_view")), ("files", self.t("access_files"))],
+                     lambda v, d=device_id: self._set_access(d, v))
+        if not server.state.remote_settings.ask_to_connect:
+            return
+        tk.Label(row, text=self.t("unattended_label"), font=(self.font, 8), fg=self.colors["muted"], bg=card["bg"]).pack(side="left")
+        options = [("off", self.t("unattended_off")), ("files", self.t("unattended_files"))]
+        if info.get("access", "all") == "all":
+            options.append(("all", self.t("unattended_all")))
+        self._choice(row, info.get("unattended", "off"), options,
+                     lambda v, d=device_id: self._set_unattended(d, v))
 
     def _reveal(self, value, shown, button) -> None:
         hidden = shown.get().startswith("•")
@@ -435,9 +521,43 @@ class Panels:
         settings.devices.clear()
         self._apply_remote()
 
-    def _set_approve(self, value: bool) -> None:
-        server.state.remote_settings.approve_new = value
+    def _set_ask(self, var: tk.BooleanVar, value: bool) -> None:
+        if not value and not messagebox.askyesno(
+            self.t("remote"), self.t("ask_off_warn"), parent=self.windows.get("remote"),
+        ):
+            var.set(True)
+            return
+        server.state.remote_settings.ask_to_connect = value
         self._save()
+        self.refresh_remote()
+
+    def _set_ask_local(self, value: bool) -> None:
+        server.state.remote_settings.ask_local = value
+        self._save()
+
+    def _set_access(self, device_id: str, access: str) -> None:
+        server.state.set_access(device_id, access)
+        self._save()
+        self.refresh_remote()
+
+    def _set_unattended(self, device_id: str, level: str) -> None:
+        info = server.state.remote_settings.devices.get(device_id, {})
+        parent = self.windows.get("remote")
+        if level != "off":
+            if not server.state.device_connected(device_id):
+                messagebox.showinfo(self.t("unattended_label"), self.t("unattended_need_connected"), parent=parent)
+                self.refresh_remote()
+                return
+            what = self.t("unattended_files" if level == "files" else "unattended_all")
+            if not messagebox.askyesno(
+                self.t("unattended_label"), self.t("unattended_warn", name=info.get("name") or "?", what=what),
+                parent=parent,
+            ):
+                self.refresh_remote()
+                return
+        server.state.set_unattended(device_id, level)
+        self._save()
+        self.refresh_remote()
 
     def _remove_device(self, device_id: str) -> None:
         info = server.state.remote_settings.devices.get(device_id, {})
@@ -460,87 +580,11 @@ class Panels:
 
     # ----- Files -----
     def open_files(self) -> None:
-        window = self._window("files", 500, 600)
-        self._fill_files(window.body)
+        self.files_window.open()
 
-    def _refresh_files(self) -> None:
-        window = self.windows.get("files")
-        if window is not None and window.winfo_exists():
-            for child in window.body.winfo_children():
-                child.destroy()
-            self._fill_files(window.body)
-
-    def _fill_files(self, body) -> None:
-        service = server.state.files
-        self._label(body, self.t("files"), 16, True, pady=(18, 4))
-        self._label(body, self.t("files_intro"), 9, color="muted", pady=(0, 12))
-        card = self._card(body)
-        row = tk.Frame(card, bg=card["bg"])
-        row.pack(fill="x", padx=14, pady=12)
-        tk.Label(
-            row, text=self.t("files_on" if service.enabled else "files_off"),
-            font=(self.font, 11, "bold"), fg=self.colors["text"], bg=card["bg"],
-        ).pack(side="left")
-        self._button(
-            row, self.t("turn_off" if service.enabled else "turn_on"), self._toggle_files,
-            primary=not service.enabled, side="right", padx=0,
-        )
-
-        actions = tk.Frame(body, bg=self.colors["bg"])
-        actions.pack(fill="x", padx=20, pady=(0, 12))
-        self._button(actions, self.t("send_to_phone"), self._send_to_phone, primary=True)
-        self._button(actions, self.t("open_inbox"), self._open_inbox)
-
-        self._label(body, self.t("shared"), 11, True, pady=(4, 6))
-        card = self._card(body)
-        for root in service.roots:
-            line = tk.Frame(card, bg=card["bg"])
-            line.pack(fill="x", padx=14, pady=6)
-            name = self.t(root["id"]) if root["id"] in ("desktop", "documents", "downloads") else root["name"]
-            self._button(line, self.t("remove"), lambda r=root["id"]: self._remove_root(r), side="right", padx=0)
-            text = tk.Frame(line, bg=card["bg"])
-            text.pack(side="left", fill="x", expand=True)
-            tk.Label(text, text=name, font=(self.font, 10, "bold"), fg=self.colors["text"], bg=card["bg"]).pack(anchor="w")
-            tk.Label(text, text=root["path"], font=(self.font, 8), fg=self.colors["muted"], bg=card["bg"]).pack(anchor="w")
-        self._button(card, self.t("add_folder"), self._add_root, side="top", pady=10)
-
-    def _toggle_files(self) -> None:
-        server.state.files.enabled = not server.state.files.enabled
-        self._save()
-        self._refresh_files()
-
-    def _add_root(self) -> None:
-        folder = filedialog.askdirectory(parent=self.windows.get("files"))
-        if not folder:
-            return
-        path = str(Path(folder).resolve())
-        roots = server.state.files.roots
-        if any(Path(r["path"]).resolve() == Path(path) for r in roots):
-            return
-        roots.append({"id": files.new_root_id(), "name": Path(path).name or path, "path": path})
-        self._save()
-        self._refresh_files()
-
-    def _remove_root(self, root_id: str) -> None:
-        server.state.files.roots[:] = [r for r in server.state.files.roots if r["id"] != root_id]
-        self._save()
-        self._refresh_files()
-
-    def _open_inbox(self) -> None:
-        inbox = server.state.files.inbox
-        inbox.mkdir(parents=True, exist_ok=True)
-        open_path(str(inbox))
-
-    def _send_to_phone(self) -> None:
-        parent = self.windows.get("files")
-        if not server.state.clients:
-            messagebox.showinfo(self.t("files"), self.t("no_phone"), parent=parent)
-            return
-        chosen = filedialog.askopenfilenames(parent=parent)
-        for path in chosen:
-            server.state.offer_file(path)
-        if chosen:
-            messagebox.showinfo(self.t("files"), self.t("sent_to_phone", count=len(chosen)), parent=parent)
+    def open_web_app(self) -> None:
+        """This computer can reach another one through the web app, like a phone."""
+        webbrowser.open(remote.APP_URL)
 
     # ----- Waking -----
     def open_wake(self) -> None:
@@ -633,13 +677,64 @@ class Panels:
         if event in ("connected", "disconnected"):
             self.refresh_remote()
 
-    def approve(self, loop: asyncio.AbstractEventLoop, name: str) -> "asyncio.Future":
-        """Ask the user about a new phone; resolves to True or False."""
+    def approve(self, loop: asyncio.AbstractEventLoop, request: dict) -> "asyncio.Future":
+        """Ask the user about a phone that wants in; resolves to True or False."""
         future = loop.create_future()
 
-        def ask():
-            allowed = messagebox.askyesno(self.t("approve_title"), self.t("approve_text", name=name))
+        def answer(allowed: bool) -> None:
             loop.call_soon_threadsafe(lambda: future.done() or future.set_result(allowed))
 
-        self.root.after(0, ask)
+        self.root.after(0, lambda: self._approval_dialog(request, answer))
         return future
+
+    def _approval_dialog(self, request: dict, answer: Callable[[bool], None]) -> None:
+        name = request.get("name") or "?"
+        dialog = tk.Toplevel(self.root, bg=self.colors["surface"])
+        dialog.title(self.t("approve_title"))
+        dialog.attributes("-topmost", True)
+        dialog.resizable(False, False)
+        frame = tk.Frame(dialog, bg=dialog["bg"], highlightbackground=self.colors["accent"], highlightthickness=1)
+        frame.pack(fill="both", expand=True)
+        heading = "approve_local" if request.get("local") else "approve_pair" if request.get("pairing") else "approve_connect"
+        self._label(frame, self.t(heading, name=name), 11, True, wrap=360, padx=16, pady=(14, 6))
+        what = ("approve_files" if request.get("mode") == "files"
+                else "approve_view" if request.get("access") == "view" else "approve_screen")
+        self._label(frame, self.t(what), 9, wrap=360, padx=16, pady=(0, 6))
+        left = tk.StringVar()
+        tk.Label(frame, textvariable=left, font=(self.font, 8), fg=self.colors["muted"],
+                 bg=frame["bg"], anchor="w").pack(fill="x", padx=16, pady=(0, 10))
+        buttons = tk.Frame(frame, bg=frame["bg"])
+        buttons.pack(fill="x", padx=16, pady=(0, 14))
+        done = {"value": False}
+
+        def finish(allowed: bool) -> None:
+            if done["value"]:
+                return
+            done["value"] = True
+            answer(allowed)
+            if dialog.winfo_exists():
+                dialog.destroy()
+
+        self._button(buttons, self.t("allow"), lambda: finish(True), primary=True)
+        self._button(buttons, self.t("deny"), lambda: finish(False))
+        dialog.protocol("WM_DELETE_WINDOW", lambda: finish(False))
+        deadline = time.monotonic() + remote.APPROVAL_SECONDS
+
+        def tick() -> None:
+            if done["value"] or not dialog.winfo_exists():
+                return
+            remaining = int(deadline - time.monotonic())
+            if remaining <= 0:
+                finish(False)
+                return
+            left.set(self.t("approve_wait", s=remaining))
+            dialog.after(500, tick)
+
+        tick()
+        dialog.update_idletasks()
+        width, height = 400, dialog.winfo_reqheight()
+        x = (dialog.winfo_screenwidth() - width) // 2
+        y = (dialog.winfo_screenheight() - height) // 3
+        dialog.geometry(f"{width}x{height}+{x}+{y}")
+        dialog.lift()
+        dialog.focus_force()

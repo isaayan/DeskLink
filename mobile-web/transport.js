@@ -16,6 +16,7 @@
     badKey: 4401,
     revoked: 4003,
     rejected: 4402,
+    filesOnly: 4403,
     full: 4409,
     busy: 4429,
     failed: 4500,
@@ -150,10 +151,12 @@
 
   // ----- The socket -----
   class RemoteSocket {
-    // target: { pc_id, relay, device, secret } or { pc_id, relay, key } to pair
+    // target: { pc_id, relay, device, secret } or { pc_id, relay, key } to pair.
+    // hooks: { mode: "screen" | "files", onPaired(msg), onWaiting(seconds) }
     constructor(target, hooks = {}) {
       this.target = target;
       this.hooks = hooks;
+      this.mode = hooks.mode === "files" ? "files" : "screen";
       this.readyState = 0;
       this.binaryType = "blob";
       this.onopen = null;
@@ -199,8 +202,19 @@
       if (msg.type === "pc_status") {
         if (!msg.online) this.finish(CODES.offline, "offline");
         else if (!this.offered) await this.offer(servers);
+      } else if (msg.type === "waiting") {
+        // Someone at the computer has to say yes; give them time.
+        const seconds = Math.min(Math.max(Number(msg.seconds) || 60, 10), 120);
+        clearTimeout(this.timeout);
+        this.timeout = setTimeout(() => {
+          if (this.readyState === 0) this.finish(CODES.rejected, "timeout");
+        }, (seconds + 30) * 1000);
+        if (this.hooks.onWaiting) this.hooks.onWaiting(seconds);
       } else if (msg.type === "denied") {
-        const code = { unknown_device: CODES.revoked, rejected: CODES.rejected, full: CODES.full, busy: CODES.busy }[msg.reason];
+        const code = {
+          unknown_device: CODES.revoked, rejected: CODES.rejected, full: CODES.full, busy: CODES.busy,
+          files_only: CODES.filesOnly,
+        }[msg.reason];
         this.finish(code || CODES.badKey, msg.reason || "key");
       } else if (msg.type === "answer") {
         await this.accept(msg);
@@ -227,7 +241,10 @@
       this.nonce = nonce();
       this.offerPrint = fingerprints(sdp);
       const key = this.target.secret || this.target.key;
-      const sig = await sign(key, ["offer", this.target.pc_id, this.nonce, this.offerPrint]);
+      // A files-only request is part of what is signed, so nobody in between can widen it.
+      const parts = ["offer", this.target.pc_id, this.nonce, this.offerPrint];
+      if (this.mode === "files") parts.push("files");
+      const sig = await sign(key, parts);
       this.relay.send(JSON.stringify({
         type: "offer",
         sdp,
@@ -235,6 +252,7 @@
         sig,
         device: this.target.device || null,
         name: phoneName(),
+        mode: this.mode,
       }));
     }
 

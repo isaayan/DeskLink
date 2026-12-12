@@ -5,6 +5,7 @@ for Android app and mobile web clients over local Wi-Fi.
 """
 
 import asyncio
+import hashlib
 import io
 import json
 import logging
@@ -42,7 +43,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.0.1"
+VERSION = "3.1.0"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -148,7 +149,7 @@ class ServerState:
         self.features.on_file_received = lambda path: self.emit("file", {"path": path})
         self.remote_settings = remote.RemoteSettings()
         self.save_settings: Callable[[], None] = lambda: None
-        self.approve_device: Optional[Callable[[str], Awaitable[bool]]] = None
+        self.approve_device: Optional[remote.Approver] = None
         self.agent: Optional[remote.RemoteAgent] = None
         self._monitors_cache = self._read_monitors()
 
@@ -177,11 +178,60 @@ class ServerState:
     def set_view_only(self, enabled: bool) -> None:
         self.view_only = enabled
         for session in list(self.clients):
-            if enabled:
+            if self.watching(session):
                 _input_executor.submit(session.release_buttons)
-            session.post({"type": "meta", "view_only": enabled})
+            session.post({"type": "meta", "view_only": self.watching(session)})
+
+    def watching(self, session: "ClientSession") -> bool:
+        """May this phone only watch: no mouse, keys, clipboard or power?"""
+        if self.view_only:
+            return True
+        device = self.remote_settings.devices.get(session.info.get("device", ""), {})
+        return device.get("access") == "view"
+
+    def device_connected(self, device_id: str) -> bool:
+        return any(s.info.get("device") == device_id for s in self.clients)
+
+    def set_unattended(self, device_id: str, level: str) -> bool:
+        """Let a paired phone connect without anyone saying yes here.
+
+        Only while that phone is connected right now: someone has the phone in hand
+        and is at this computer, so a stolen link or a guess cannot switch this on.
+        Turning it off works any time.
+        """
+        device = self.remote_settings.devices.get(device_id)
+        if device is None or level not in remote.UNATTENDED:
+            return False
+        if level != "off" and not self.device_connected(device_id):
+            return False
+        device["unattended"] = level
+        if level == "off" and self.agent:
+            self.agent.forget_approval(device_id)
+        return True
+
+    def set_access(self, device_id: str, access: str) -> bool:
+        """Limit a paired phone to files, or give it the screen back."""
+        device = self.remote_settings.devices.get(device_id)
+        if device is None or access not in remote.ACCESS:
+            return False
+        device["access"] = access
+        if access == "files" and device.get("unattended") == "all":
+            device["unattended"] = "files"
+        for session in list(self.clients):
+            if session.info.get("device") != device_id or session.info.get("mode") == "files":
+                continue
+            if access == "files":
+                session.kick(remote.CLOSE_FILES_ONLY)
+            else:
+                # Watching takes effect at once; giving control back too.
+                if access == "view":
+                    _input_executor.submit(session.release_buttons)
+                session.post({"type": "meta", "view_only": self.watching(session)})
+        return True
 
     def disconnect_device(self, device_id: str) -> None:
+        if self.agent:
+            self.agent.forget_approval(device_id)
         for session in list(self.clients):
             if session.info.get("device") == device_id:
                 session.kick(remote.CLOSE_REVOKED)
@@ -632,11 +682,14 @@ class WebSocketTransport:
 
 
 @app.websocket("/ws")
-async def websocket_endpoint(ws: WebSocket, pin: str = Query(default="")):
+async def websocket_endpoint(ws: WebSocket, pin: str = Query(default=""), mode: str = Query(default="")):
     if not await _accept_if_authorized(ws, pin.strip()):
         return
     device = ws.client.host if ws.client else ""
-    code = await run_client(WebSocketTransport(ws), {"kind": "local", "name": device, "device": ""})
+    info = {"kind": "local", "name": device, "device": "", "mode": "files" if mode == "files" else "screen"}
+    if not await _local_approval(ws, device, info["mode"]):
+        return
+    code = await run_client(WebSocketTransport(ws), info)
     if code is not None:
         try:
             await ws.close(code=code)
@@ -644,10 +697,92 @@ async def websocket_endpoint(ws: WebSocket, pin: str = Query(default="")):
             pass
 
 
+# Same-network devices that someone here let in recently: (address, browser, mode) -> time.
+_local_approved: Dict[Tuple[str, str, str], float] = {}
+# Addresses refused a moment ago: they wait before they may ask again.
+_local_refused: Dict[str, float] = {}
+_local_asking: Dict[str, asyncio.Lock] = {}
+LOCAL_RETRY_SECONDS = 20
+
+
+def _browser_tag(ws: WebSocket) -> str:
+    agent = ws.headers.get("user-agent", "")[:400]
+    return hashlib.sha256(agent.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+async def _until_gone(ws: WebSocket) -> None:
+    """Returns when the waiting phone leaves, so it cannot hold the question open."""
+    while True:
+        message = await ws.receive()
+        if message.get("type") == "websocket.disconnect":
+            return
+
+
+async def _local_approval(ws: WebSocket, address: str, mode: str) -> bool:
+    """With "ask for same-network phones" on, someone here must say yes first."""
+    if not state.remote_settings.ask_local or state.approve_device is None:
+        return True
+    now = time.monotonic()
+    for key, when in list(_local_approved.items()):
+        if now - when > remote.RECONNECT_GRACE:
+            _local_approved.pop(key, None)
+    for key, when in list(_local_refused.items()):
+        if now - when > LOCAL_RETRY_SECONDS:
+            _local_refused.pop(key, None)
+    # Behind a proxy every device has the proxy's address, so nothing is remembered.
+    remember = address not in ("", "127.0.0.1", "::1", "localhost")
+    tag = _browser_tag(ws)
+    if remember and any((address, tag, m) in _local_approved for m in (mode, "screen")):
+        _local_approved[(address, tag, mode)] = now  # A dropped Wi-Fi comes straight back.
+        return True
+    lock = _local_asking.get("lock")
+    if lock is None:
+        lock = _local_asking["lock"] = asyncio.Lock()
+    if lock.locked() or address in _local_refused:  # One question at a time; no pestering.
+        await _close_quietly(ws, remote.CLOSE_BUSY)
+        return False
+    async with lock:
+        asking = gone = None
+        try:
+            await ws.send_text(json.dumps({"type": "waiting", "seconds": remote.APPROVAL_SECONDS}))
+            asking = asyncio.ensure_future(asyncio.wait_for(
+                state.approve_device({
+                    "name": address, "mode": mode, "pairing": False, "access": "all", "local": True,
+                }),
+                timeout=remote.APPROVAL_SECONDS,
+            ))
+            gone = asyncio.ensure_future(_until_gone(ws))
+            await asyncio.wait([asking, gone], return_when=asyncio.FIRST_COMPLETED)
+            allowed = asking.done() and not asking.cancelled() and asking.exception() is None and asking.result()
+        except (WebSocketDisconnect, RuntimeError):
+            allowed = False
+        finally:
+            for task in (asking, gone):
+                if task is not None:
+                    task.cancel()
+            await asyncio.gather(*(t for t in (asking, gone) if t is not None), return_exceptions=True)
+    if not allowed:
+        _local_refused[address] = time.monotonic()
+        await _close_quietly(ws, remote.CLOSE_REJECTED)
+        return False
+    if remember:
+        _local_approved[(address, tag, mode)] = time.monotonic()
+    return True
+
+
+async def _close_quietly(ws: WebSocket, code: int) -> None:
+    try:
+        await ws.close(code=code)
+    except RuntimeError:
+        pass
+
+
 async def run_client(transport, info: Dict[str, str]) -> Optional[int]:
     """Serve one phone until it leaves. Returns a close code if we sent it away."""
     session = ClientSession(asyncio.get_running_loop())
     session.info = dict(info)
+    session.info.setdefault("mode", "screen")
+    session.transfers = features.SessionFiles(files_only=session.info["mode"] == "files")
     state.clients.add(session)
     state.notify()
     state.emit("connected", session.info)
@@ -670,8 +805,13 @@ async def run_client(transport, info: Dict[str, str]) -> Optional[int]:
 def _session_meta(session: ClientSession) -> Dict[str, Any]:
     settings = state.remote_settings
     wake = state.features.wake_info
+    files_only = session.info.get("mode") == "files"
+    device = settings.devices.get(session.info.get("device", ""), {})
     return {
-        "features": ["files", "power", "wake"],
+        "features": ["files", "wake"] if files_only or state.watching(session) else ["files", "power", "wake"],
+        "mode": session.info.get("mode", "screen"),
+        "access": device.get("access", "all"),
+        "unattended": device.get("unattended", "off"),
         "connection": session.info.get("kind", "local"),
         "pc_id": settings.pc_id if settings.enabled else "",
         "relay": settings.relay if settings.enabled else "",
@@ -695,11 +835,32 @@ async def _run_session(transport, session: ClientSession) -> None:
 
     session.send_text = safe_send_text
 
+    if session.info.get("mode") == "files":
+        await safe_send_text(json.dumps({
+            "type": "meta",
+            "view_only": state.view_only,  # Files-only: view-only mode switches files off.
+            "hostname": socket.gethostname(),
+            **_session_meta(session),
+        }))
+        runner = asyncio.create_task(features.run_files_only(
+            transport.receive, state.features, session.transfers,
+            safe_send_text, safe_send_bytes, session.tasks,
+        ))
+        closed = asyncio.create_task(session.closed.wait())
+        try:
+            await asyncio.wait([runner, closed], return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in (runner, closed):
+                task.cancel()
+            # The phone leaving ends the runner with an error; that is the normal way out.
+            await asyncio.gather(runner, closed, return_exceptions=True)
+        return
+
     await safe_send_text(
         json.dumps(
             {
                 "type": "meta",
-                "view_only": state.view_only,
+                "view_only": state.watching(session),
                 "hostname": socket.gethostname(),
                 "monitors": [
                     {
@@ -803,6 +964,11 @@ async def _run_session(transport, session: ClientSession) -> None:
                     continue
                 if not isinstance(msg, dict):
                     continue
+                if msg.get("type") == "power" and state.watching(session) and not state.view_only:
+                    await safe_send_text(json.dumps({
+                        "type": "power_error", "action": msg.get("action"), "code": "watch_only",
+                    }))
+                    continue
                 if features.owns(msg):
                     handled = state.features.handle(
                         msg, session.transfers, safe_send_text, safe_send_bytes
@@ -824,6 +990,11 @@ async def _run_session(transport, session: ClientSession) -> None:
                     await safe_send_text(json.dumps({"type": "pong", "t": msg.get("t")}))
                     continue
 
+                if state.watching(session):
+                    if mtype != "config":
+                        continue  # Watching: no mouse, keys or clipboard.
+                    if not state.view_only:
+                        msg.pop("monitor", None)  # The screen shown here is not its to pick.
                 try:
                     session.track_button(msg)
                     reply = await loop.run_in_executor(

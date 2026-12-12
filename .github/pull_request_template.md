@@ -1,10 +1,10 @@
-## Ne değişti? / What changed?
+## What changed?
 
-## Neden? / Why?
+## Why?
 
-## Nasıl test edildi? / How was it tested?
+## How was it tested?
 
-<!-- İşletim sistemi ve telefon / Operating system and phone -->
+<!-- Operating system and phone -->
 
-- [ ] Testleri çalıştırdım / I ran the tests
-- [ ] Parola, PIN, anahtar veya sertifika eklemedim / No passwords, PINs, keys or certificates included
+- [ ] I ran the tests
+- [ ] No passwords, PINs, keys or certificates included

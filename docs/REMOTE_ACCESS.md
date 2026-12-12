@@ -19,7 +19,35 @@ Before a phone pairs with a computer it has not seen, it shows that computer's *
 
 Under **Paired phones** you can see every phone and remove one. A removed phone is disconnected at once and cannot come back without a new link.
 
-If you'd rather confirm each new phone, tick **Ask on this computer before a new phone pairs**. The computer then shows a prompt, and a phone nobody approves within a minute is turned away.
+## Saying yes on the computer
+
+From 3.1, **every** connection from anywhere is approved on the computer, not just the first pairing. When a phone connects, the computer shows who it is and whether it wants the screen or only files, with **Allow** and **Deny**. Nobody answering within a minute counts as no. The phone shows "Waiting for approval on the computer" in the meantime.
+
+If the connection drops and the same phone comes back within two minutes, it is let in without a second question.
+
+### Connecting while nobody is at the computer
+
+Sometimes the computer is at home and you are not. For that, each paired phone has a **Connect without asking** setting under **Paired phones**:
+
+- **No, ask every time** (the default)
+- **For files only**: the phone can open a files-only connection with nobody at the computer. The screen still needs a yes.
+- **Yes, screen and files**
+
+You can only turn this on **while that phone is connected**, so both the phone and the computer are in your hands at that moment. The computer warns you before it saves the setting. If the phone is lost, remove it under **Paired phones**: it is cut off at once.
+
+Each phone also has an **Access** setting:
+
+- **Screen and files**: everything.
+- **Watch the screen and files**: it sees the screen and can use shared files, but the mouse, keyboard, clipboard and power buttons do nothing. This takes effect at once, even mid-connection.
+- **Files only**: see below.
+
+A files-only phone can never open the screen, whatever the other settings say, and it is disconnected from the screen at once if you change this while it is connected. A phone that pairs for files only starts this way.
+
+### Same network
+
+Same-network connections are protected by the PIN. If you want a yes on the computer for those too, tick **Also ask when a device on the same Wi-Fi connects** (shown even when Access from anywhere is off). A device that drops off the Wi-Fi and comes back within two minutes is not asked again.
+
+You can switch off **Ask on this computer before a phone pairs or connects** altogether, but then every paired phone, and anyone who gets hold of an unused link, can connect with nobody there. The computer asks you to confirm.
 
 ## How it works
 
@@ -67,6 +95,10 @@ The app uses the project's relay by default. You can run your own and type its a
 | **Cloudflare Workers (recommended)** | Free plan: 100,000 requests a day. Each connection is a handful. | One command, see [relay/README.md](../relay/README.md) |
 | **Your own server** (`relay/selfhost.py`) | Any small VPS or home server | Needs HTTPS in front of it, for example Caddy |
 
+## Files only, without the screen
+
+If you only want to move files, connect with **Files** (next to **Connect** in **Anywhere**) or **Files only** (under **Connect** in **Same network**). No screen is sent and the mouse, keyboard and power buttons are off; the file browser fills the whole page and closing it disconnects. File transfer during a normal screen connection keeps working as before.
+
 ## Files
 
 Click **Files** on the computer to choose which folders the phone may open. By default these are Desktop, Documents and Downloads; folders moved to OneDrive are found too. You can add or remove any folder, or switch file access off completely.
@@ -76,7 +108,8 @@ On the phone, open **Files** from the extra tools:
 - **Recent** shows the newest files in your shared folders, which is handy for "I left the report on my PC".
 - **Folders** lets you browse.
 - **Search** finds files by name.
-- **Send to computer** uploads from the phone. Uploads land in `Downloads\DeskLink` on the computer.
+- **Send a folder** sends a whole folder with the folders inside it. On a computer you can also drag files or folders onto the page. Many files are sent three at a time; the rest wait their turn.
+- **Send to computer** uploads from the phone. Uploads land in `Downloads\DeskLink` on the computer, or in the folder you choose under **Received files are saved here**. In a folder you marked as writable, the button becomes **Send to this folder**.
 
 On the computer, **Send a file to the phone** offers one file to every connected phone, which can then download it.
 
@@ -85,9 +118,38 @@ Rules:
 - The phone can never leave the shared folders. `..`, links and drive letters are refused, and hidden and system files are not listed.
 - In **view-only** mode, files are switched off.
 - The Android app saves downloads to `Downloads/DeskLink`. In a browser they go wherever your browser saves files.
-- Uploads are limited to 4 GB each and stop if the disk would run out of space.
+- Uploads stop if the disk would run out of space.
 
 This works on the same Wi-Fi and from anywhere.
+
+### File settings on the computer
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| The phone may look through shared folders and take files | On | Off: the phone sees no folders, recent files or search, but can still send files. |
+| The phone may send files to this computer | On | Off: uploads are refused. |
+| Block incoming programs and scripts | Off | Refuses `.exe`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.lnk`, `.reg`, `.jar`, `.dll`, `.sh`, `.app` and similar. |
+| Limit for one file | 4 GB | 100 MB, 1 GB or 4 GB. Applies both ways. |
+| Received files are saved here | `Downloads\DeskLink` | Any folder. |
+| The phone may also save files into this folder | Off, per shared folder | Lets the phone upload into that folder instead of the received-files folder. |
+
+### Limits
+
+- One file can be up to 4 GB.
+- Three downloads and three uploads run at once; more wait their turn.
+- A folder lists its first 2,000 items, and a search returns up to 200 results.
+- In a phone's browser, a download is held in memory until it finishes, so files over about 1 GB may fail. The Android app writes straight to disk. On a computer, Chrome and Edge ask where to save and also write straight to disk.
+- Speed depends on the slower internet connection of the two sides; on the same Wi-Fi it is fastest.
+
+## Between two computers
+
+The web app also runs in a computer's browser, so one computer can exchange files with another:
+
+1. Turn on **Access from anywhere** on the computer that has the files, and copy its link.
+2. On the other computer, click **Connect to another computer** in DeskLink (or open `isaayan.github.io/DeskLink/app/`), paste the link and pair. On the same network, use the address and PIN instead.
+3. Connect with **Files** to swap files, or with **Connect** to see and control the other computer. Drag files or folders onto the page to send them.
+
+You decide per device what it may do, so the same works phone to computer, computer to computer and computer to phone (the computer's **Send a file to the phone**). The web app works in any browser; if you prefer an app, the link at the bottom of the connect screen leads to the Android, Windows, macOS and Linux downloads.
 
 ## Power
 
@@ -143,6 +205,8 @@ The phone tries these in order: the Android app on the local network, then your 
 | The computer is not online right now | DeskLink isn't running, the computer is asleep, or *Access from anywhere* is off. |
 | The connection key did not match | Get a new link from the computer. The key may have been renewed. |
 | This phone was removed on the computer | Pair again with a new link. |
+| Nobody allowed it on the computer | Someone at the computer has to press **Allow** within a minute. To connect while nobody is there, see *Connecting while nobody is at the computer*. |
+| This phone may only reach files | The phone's access is set to **Files only**. Connect with **Files**. |
 | Could not connect | Check the phone's internet. If it keeps failing on one network, that network blocks direct links: a TURN key on the relay fixes this. |
 | This id is used by another computer (on the computer) | Click **New id** in *Access from anywhere*. Phones need the new link. |
 

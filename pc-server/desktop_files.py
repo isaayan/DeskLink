@@ -1,0 +1,256 @@
+"""The Files window: what phones may do with this computer's files.
+
+Kept apart from desktop_panels.py so each window stays a readable size.
+"""
+
+import tkinter as tk
+import webbrowser
+from pathlib import Path
+from tkinter import filedialog, messagebox
+from typing import Dict
+
+import files
+import remote
+import server
+
+TEXT: Dict[str, Dict[str, str]] = {
+    "tr": {
+        "files_intro": "Telefon yalnızca burada paylaştığın klasörleri görebilir ve yalnızca izin verdiğin şeyleri yapabilir.",
+        "allow_browse": "Telefon paylaşılan klasörlere bakıp dosya alabilsin",
+        "allow_upload": "Telefon bu bilgisayara dosya gönderebilsin",
+        "block_risky": "Gelen programları ve betikleri engelle (.exe, .bat, .ps1, .msi…)",
+        "max_size": "Tek dosya için sınır",
+        "inbox": "Gelen dosyalar buraya kaydedilir",
+        "change": "Değiştir",
+        "reset": "Varsayılan",
+        "writable": "Telefon bu klasöre de dosya kaydedebilsin",
+        "limits_title": "Sınırlar",
+        "limits_text": (
+            "Tek dosya en fazla 4 GB (yukarıdan küçültebilirsin). Aynı anda 3 indirme ve 3 gönderme "
+            "çalışır, fazlası sırada bekler. Bir klasörde ilk 2000 öğe, aramada en fazla 200 sonuç görünür. "
+            "Telefonun tarayıcısında 1 GB'tan büyük dosyalar telefonun belleğine sığmayabilir; Android "
+            "uygulaması ve bilgisayar tarayıcıları dosyayı doğrudan diske yazar. Hız, iki tarafın internet "
+            "hızına bağlıdır; aynı Wi-Fi'da en hızlıdır."
+        ),
+        "pc_to_pc": "Başka bir bilgisayarla dosya alışverişi",
+        "pc_to_pc_text": (
+            "Öbür bilgisayarda da DeskLink açık olsun ve Her yerden erişim'i açılsın. Bu bilgisayarda "
+            "aşağıdaki düğmeyle DeskLink web uygulamasını aç, öbür bilgisayarın linkini yapıştır ve "
+            "Yalnızca dosyalar ile bağlan. Dosyaları sürükleyip bırakarak gönderebilir, öbür bilgisayardaki "
+            "dosyaları indirebilirsin."
+        ),
+        "open_web_app": "Web uygulamasını aç",
+        "size_100": "100 MB",
+        "size_1g": "1 GB",
+        "size_4g": "4 GB (en fazla)",
+    },
+    "en": {
+        "files_intro": "Your phone sees only the folders you share here and can do only what you allow.",
+        "allow_browse": "The phone may look through shared folders and take files",
+        "allow_upload": "The phone may send files to this computer",
+        "block_risky": "Block incoming programs and scripts (.exe, .bat, .ps1, .msi…)",
+        "max_size": "Limit for one file",
+        "inbox": "Received files are saved here",
+        "change": "Change",
+        "reset": "Default",
+        "writable": "The phone may also save files into this folder",
+        "limits_title": "Limits",
+        "limits_text": (
+            "One file can be up to 4 GB (you can lower this above). Three downloads and three uploads run "
+            "at once; more wait their turn. A folder shows its first 2,000 items and a search up to 200 "
+            "results. In a phone's browser, files over 1 GB may not fit in the phone's memory; the Android "
+            "app and computer browsers write the file straight to disk. Speed depends on the internet at "
+            "both ends; the same Wi-Fi is fastest."
+        ),
+        "pc_to_pc": "Swap files with another computer",
+        "pc_to_pc_text": (
+            "Run DeskLink on the other computer too and turn on Access from anywhere there. On this "
+            "computer, open the DeskLink web app with the button below, paste the other computer's link "
+            "and connect with Files only. Drag and drop files to send them, or download the other "
+            "computer's files."
+        ),
+        "open_web_app": "Open the web app",
+        "size_100": "100 MB",
+        "size_1g": "1 GB",
+        "size_4g": "4 GB (most)",
+    },
+}
+TEXT["de"] = dict(TEXT["en"])
+
+SIZE_LABELS = dict(zip(files.SIZE_LIMITS, ("size_100", "size_1g", "size_4g")))
+
+
+class FilesWindow:
+    """Builds the Files window with the helpers of desktop_panels.Panels."""
+
+    def __init__(self, panels):
+        self.p = panels
+
+    def t(self, key: str, **values) -> str:
+        table = TEXT.get(self.p.gui.language, TEXT["en"])
+        if key in table or key in TEXT["en"]:
+            text = table.get(key) or TEXT["en"][key]
+            return text.format(**values) if values else text
+        return self.p.t(key, **values)
+
+    def open(self) -> None:
+        window = self.p._window("files", 540, 720)
+        self._fill(window.body)
+
+    def refresh(self) -> None:
+        window = self.p.windows.get("files")
+        if window is not None and window.winfo_exists():
+            for child in window.body.winfo_children():
+                child.destroy()
+            self._fill(window.body)
+
+    def _check(self, parent, text, value: bool, command, padx=14, pady=(0, 6), enabled=True):
+        var = tk.BooleanVar(value=value)
+        box = tk.Checkbutton(
+            parent, text=text, variable=var, command=lambda: command(var.get()),
+            font=(self.p.font, 9), fg=self.p.colors["text"], bg=parent["bg"],
+            selectcolor=self.p.colors["elevated"], activebackground=parent["bg"],
+            activeforeground=self.p.colors["text"], anchor="w", justify="left", wraplength=440,
+            state="normal" if enabled else "disabled",
+        )
+        box.pack(fill="x", padx=padx, pady=pady)
+        return box
+
+    def _fill(self, body) -> None:
+        p, service = self.p, server.state.files
+        p._label(body, self.t("files"), 16, True, pady=(18, 4))
+        p._label(body, self.t("files_intro"), 9, color="muted", pady=(0, 12))
+        card = p._card(body)
+        row = tk.Frame(card, bg=card["bg"])
+        row.pack(fill="x", padx=14, pady=12)
+        tk.Label(
+            row, text=self.t("files_on" if service.enabled else "files_off"),
+            font=(p.font, 11, "bold"), fg=p.colors["text"], bg=card["bg"],
+        ).pack(side="left")
+        p._button(
+            row, self.t("turn_off" if service.enabled else "turn_on"), self._toggle,
+            primary=not service.enabled, side="right", padx=0,
+        )
+        if not service.enabled:
+            return
+
+        actions = tk.Frame(body, bg=p.colors["bg"])
+        actions.pack(fill="x", padx=20, pady=(0, 12))
+        p._button(actions, self.t("send_to_phone"), self._send_to_phone, primary=True)
+        p._button(actions, self.t("open_inbox"), self._open_inbox)
+
+        card = p._card(body)
+        self._check(card, self.t("allow_browse"), service.allow_browse,
+                    lambda v: self._set("allow_browse", v), pady=(12, 4))
+        self._check(card, self.t("allow_upload"), service.allow_upload, lambda v: self._set("allow_upload", v))
+        self._check(card, self.t("block_risky"), service.block_risky, lambda v: self._set("block_risky", v),
+                    enabled=service.allow_upload)
+        line = tk.Frame(card, bg=card["bg"])
+        line.pack(fill="x", padx=14, pady=(6, 6))
+        tk.Label(line, text=self.t("max_size"), font=(p.font, 9), fg=p.colors["muted"], bg=card["bg"]).pack(side="left")
+        for limit, key in SIZE_LABELS.items():
+            tk.Radiobutton(
+                line, text=self.t(key), value=limit, variable=self._size_var(service.max_bytes),
+                command=lambda l=limit: self._set("max_bytes", l), font=(p.font, 9),
+                fg=p.colors["text"], bg=card["bg"], selectcolor=p.colors["elevated"],
+                activebackground=card["bg"], activeforeground=p.colors["text"],
+            ).pack(side="left", padx=(8, 0))
+        p._label(card, self.t("inbox"), 9, color="muted", padx=14, pady=(6, 2))
+        line = tk.Frame(card, bg=card["bg"])
+        line.pack(fill="x", padx=14, pady=(0, 12))
+        tk.Label(line, text=str(service.inbox), font=("Consolas", 9), fg=p.colors["text"], bg="#0B101B",
+                 padx=6, pady=3, anchor="w").pack(side="left", fill="x", expand=True)
+        p._button(line, self.t("change"), self._choose_inbox, side="left", padx=(6, 0))
+        if service.inbox != files.inbox_dir():
+            p._button(line, self.t("reset"), self._reset_inbox, side="left", padx=(6, 0))
+
+        p._label(body, self.t("shared"), 11, True, pady=(4, 6))
+        card = p._card(body)
+        for root in service.roots:
+            line = tk.Frame(card, bg=card["bg"])
+            line.pack(fill="x", padx=14, pady=(8, 0))
+            name = self.t(root["id"]) if root["id"] in ("desktop", "documents", "downloads") else root["name"]
+            p._button(line, self.t("remove"), lambda r=root["id"]: self._remove_root(r), side="right", padx=0)
+            text = tk.Frame(line, bg=card["bg"])
+            text.pack(side="left", fill="x", expand=True)
+            tk.Label(text, text=name, font=(p.font, 10, "bold"), fg=p.colors["text"], bg=card["bg"]).pack(anchor="w")
+            tk.Label(text, text=root["path"], font=(p.font, 8), fg=p.colors["muted"], bg=card["bg"]).pack(anchor="w")
+            self._check(card, self.t("writable"), bool(root.get("write")),
+                        lambda v, r=root["id"]: self._set_writable(r, v), padx=14, pady=(0, 4),
+                        enabled=service.allow_upload)
+        p._button(card, self.t("add_folder"), self._add_root, side="top", pady=10)
+
+        p._label(body, self.t("limits_title"), 11, True, pady=(4, 2))
+        p._label(body, self.t("limits_text"), 9, color="muted", pady=(0, 12))
+        p._label(body, self.t("pc_to_pc"), 11, True, pady=(4, 2))
+        p._label(body, self.t("pc_to_pc_text"), 9, color="muted", pady=(0, 6))
+        line = tk.Frame(body, bg=p.colors["bg"])
+        line.pack(fill="x", padx=20, pady=(0, 20))
+        p._button(line, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL))
+
+    def _size_var(self, value: int) -> tk.IntVar:
+        # Kept on the instance so Tk does not drop it while the window is open.
+        self.size = tk.IntVar(value=value)
+        return self.size
+
+    # ----- Changes -----
+    def _apply(self) -> None:
+        self.p._save()
+        self.refresh()
+
+    def _toggle(self) -> None:
+        server.state.files.enabled = not server.state.files.enabled
+        self._apply()
+
+    def _set(self, name: str, value) -> None:
+        setattr(server.state.files, name, value)
+        self._apply()
+
+    def _set_writable(self, root_id: str, value: bool) -> None:
+        for root in server.state.files.roots:
+            if root["id"] == root_id:
+                root["write"] = bool(value)
+        self._apply()
+
+    def _choose_inbox(self) -> None:
+        folder = filedialog.askdirectory(parent=self.p.windows.get("files"))
+        if folder:
+            server.state.files.inbox = Path(folder).resolve()
+            self._apply()
+
+    def _reset_inbox(self) -> None:
+        server.state.files.inbox = files.inbox_dir()
+        self._apply()
+
+    def _add_root(self) -> None:
+        folder = filedialog.askdirectory(parent=self.p.windows.get("files"))
+        if not folder:
+            return
+        path = str(Path(folder).resolve())
+        roots = server.state.files.roots
+        if any(Path(r["path"]).resolve() == Path(path) for r in roots):
+            return
+        roots.append({"id": files.new_root_id(), "name": Path(path).name or path, "path": path, "write": False})
+        self._apply()
+
+    def _remove_root(self, root_id: str) -> None:
+        server.state.files.roots[:] = [r for r in server.state.files.roots if r["id"] != root_id]
+        self._apply()
+
+    def _open_inbox(self) -> None:
+        from desktop_panels import open_path
+
+        inbox = server.state.files.inbox
+        inbox.mkdir(parents=True, exist_ok=True)
+        open_path(str(inbox))
+
+    def _send_to_phone(self) -> None:
+        parent = self.p.windows.get("files")
+        if not server.state.clients:
+            messagebox.showinfo(self.t("files"), self.t("no_phone"), parent=parent)
+            return
+        chosen = filedialog.askopenfilenames(parent=parent)
+        for path in chosen:
+            server.state.offer_file(path)
+        if chosen:
+            messagebox.showinfo(self.t("files"), self.t("sent_to_phone", count=len(chosen)), parent=parent)

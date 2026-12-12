@@ -83,7 +83,7 @@ class SessionFeatureTests(unittest.TestCase):
         with self.connect() as ws:
             ws.send_text(json.dumps({"type": "fs_roots", "req": 1}))
             roots = self.next_json(ws, "fs_roots")
-            self.assertEqual(roots["roots"], [{"id": "shared", "name": "Shared"}])
+            self.assertEqual(roots["roots"], [{"id": "shared", "name": "Shared", "write": False}])
             self.assertEqual(roots["req"], 1)
             ws.send_text(json.dumps({"type": "fs_list", "root": "shared", "path": ""}))
             listing = self.next_json(ws, "fs_list")
@@ -137,6 +137,109 @@ class SessionFeatureTests(unittest.TestCase):
         self.assertEqual(saved["name"], "photo.jpg")
         self.assertEqual((self.inbox / "photo.jpg").read_bytes(), b"abcdef")
         self.assertIn("file", self.received)
+
+    @contextmanager
+    def connect_files_only(self):
+        with suppress(CancelledError, FutureCancelled):
+            with self.client.websocket_connect("/ws?pin=4321&mode=files") as ws:
+                yield ws
+
+    def test_files_only_connection_moves_files_but_nothing_else(self):
+        with self.connect_files_only() as ws:
+            meta = self.next_json(ws, "meta")
+            self.assertEqual(meta["mode"], "files")
+            self.assertEqual(meta["features"], ["files", "wake"])
+            ws.send_text(json.dumps({"type": "power", "action": "lock"}))
+            self.assertEqual(self.next_json(ws, "power_error")["code"], "files_only")
+            ws.send_text(json.dumps({"type": "fs_roots"}))
+            roots = self.next_json(ws, "fs_roots")
+            self.assertEqual(roots["roots"][0]["id"], "shared")
+            self.assertTrue(roots["upload"])
+            ws.send_text(json.dumps({"type": "fs_put", "id": 7, "name": "a.txt", "size": 2}))
+            self.next_json(ws, "fs_put_ready")
+            ws.send_bytes(features.pack(features.UPLOAD_TAG, 7, b"hi"))
+            ws.send_text(json.dumps({"type": "fs_put_end", "id": 7}))
+            self.next_json(ws, "fs_saved")
+            # Mouse and keys are ignored; the next answer is still for files.
+            ws.send_text(json.dumps({"type": "click", "x": 0.5, "y": 0.5}))
+            ws.send_text(json.dumps({"type": "ping", "t": 1}))
+            self.next_json(ws, "pong")
+        self.assertEqual((self.inbox / "a.txt").read_bytes(), b"hi")
+
+    def test_files_only_connection_sends_no_screen(self):
+        with self.connect_files_only() as ws:
+            self.next_json(ws, "meta")
+            ws.send_text(json.dumps({"type": "ping", "t": 1}))
+            for _ in range(20):
+                message = ws.receive()
+                self.assertIsNone(message.get("bytes"), "a screen frame was sent")
+                if message.get("text") and json.loads(message["text"])["type"] == "pong":
+                    break
+
+    def test_a_watching_phone_sees_but_cannot_touch(self):
+        with patch.object(server.state, "watching", return_value=True), \
+                patch.object(server, "handle_input_command") as handle, \
+                patch.object(power, "run_action") as run:
+            with self.connect() as ws:
+                meta = self.next_json(ws, "meta")
+                self.assertTrue(meta["view_only"])
+                self.assertNotIn("power", meta["features"])
+                ws.send_text(json.dumps({"type": "click", "x": 0.5, "y": 0.5}))
+                ws.send_text(json.dumps({"type": "clipboard_get"}))
+                ws.send_text(json.dumps({"type": "power", "action": "shutdown"}))
+                self.assertEqual(self.next_json(ws, "power_error")["code"], "watch_only")
+                ws.send_text(json.dumps({"type": "fs_roots"}))
+                self.assertEqual(self.next_json(ws, "fs_roots")["roots"][0]["id"], "shared")
+        handle.assert_not_called()
+        run.assert_not_called()
+
+    def test_same_network_phones_can_be_asked_about(self):
+        answers = []
+
+        async def approve(request):
+            answers.append(request)
+            return len(answers) > 1  # No the first time, yes the second.
+
+        server._local_approved.clear()
+        server._local_refused.clear()
+        self.addCleanup(server._local_approved.clear)
+        self.addCleanup(server._local_refused.clear)
+        with patch.object(server.state.remote_settings, "ask_local", True), \
+                patch.object(server.state, "approve_device", approve):
+            with self.connect() as ws:
+                self.assertEqual(self.next_json(ws, "waiting")["seconds"], 60)
+                closed = ws.receive()
+            self.assertEqual(closed.get("code"), 4402)
+            with self.connect() as ws:  # Asking again at once is refused without a question.
+                self.assertEqual(ws.receive().get("code"), 4429)
+            server._local_refused.clear()
+            with self.connect() as ws:
+                self.next_json(ws, "waiting")
+                self.next_json(ws, "meta")
+            with self.connect() as ws:  # Back within the grace period: not asked again.
+                first = json.loads(ws.receive()["text"])
+            self.assertEqual(first["type"], "meta")
+        self.assertEqual(len(answers), 2)
+        self.assertTrue(answers[0]["local"])
+        self.assertEqual(answers[0]["mode"], "screen")
+
+    def test_a_device_that_leaves_while_waiting_frees_the_question(self):
+        import asyncio
+        import time
+
+        async def never(request):
+            await asyncio.sleep(3600)
+
+        server._local_refused.clear()
+        self.addCleanup(server._local_refused.clear)
+        with patch.object(server.state.remote_settings, "ask_local", True), \
+                patch.object(server.state, "approve_device", never):
+            with self.connect() as ws:
+                self.next_json(ws, "waiting")
+            deadline = time.time() + 5
+            while server._local_asking["lock"].locked() and time.time() < deadline:
+                time.sleep(0.05)
+        self.assertFalse(server._local_asking["lock"].locked())
 
     def test_view_only_blocks_files_and_power(self):
         with patch.object(server.state, "view_only", True), patch.object(power, "run_action") as run:
