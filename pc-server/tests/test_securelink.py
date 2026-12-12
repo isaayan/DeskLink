@@ -140,6 +140,17 @@ class PhoneCodeTests(unittest.TestCase):
         back = self.ask(op="open", packet=channel.seal(0, "çalışıyor".encode()).hex())
         self.assertEqual(bytes.fromhex(back["data"]).decode(), "çalışıyor")
 
+    def test_the_phone_keeps_a_key_not_the_pin(self):
+        for pin in ("123456", "000001", "çok gizli"):
+            key = self.ask(op="key", pin=pin)["key"]
+            self.assertEqual(int(key, 16), securelink.pin_scalar(pin))
+            self.assertNotIn(pin, key)
+        hello = self.ask(op="start", pin="735102", key=True)
+        pc = securelink.Spake("735102", phone=False)
+        keys = pc.finish(bytes.fromhex(hello["t"]))
+        reply = self.ask(op="finish", s=pc.message.hex(), confirm=keys.pc_proof.hex())
+        self.assertTrue(reply["pcOk"])
+
     def test_a_wrong_pin_is_noticed_on_both_sides(self):
         keys, reply = self.connect(phone_pin="111111")
         self.assertFalse(reply["pcOk"])

@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -216,6 +217,46 @@ def protect(path: Path) -> None:
         return
     if resolved not in _protected:
         _protected.append(resolved)
+
+
+def autostart_folders() -> List[Path]:
+    """Folders whose files run by themselves: a phone may never write there."""
+    home = Path.home()
+    found = [
+        home / "Library" / "LaunchAgents",
+        home / ".config" / "autostart",
+        Path("/etc/xdg/autostart"),
+        Path("/Library/LaunchAgents"),
+        Path("/Library/LaunchDaemons"),
+    ]
+    for base in (os.environ.get("APPDATA"), os.environ.get("PROGRAMDATA")):
+        if base:
+            found.append(Path(base) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup")
+            found.append(Path(base) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "StartUp")
+    return found
+
+
+def mark_as_downloaded(path: Path) -> None:
+    """Never let a file from a phone run unnoticed.
+
+    Windows gets the same "from the internet" mark a browser download gets, so
+    SmartScreen and Office warn before anything in it runs; macOS gets the
+    quarantine flag; elsewhere the file loses any permission to execute.
+    DeskLink itself never opens or runs a received file.
+    """
+    try:
+        if sys.platform == "win32":
+            with open(f"{path}:Zone.Identifier", "w", encoding="ascii") as mark:
+                mark.write("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=about:internet\r\n")
+            return
+        os.chmod(path, 0o644)
+        if sys.platform == "darwin":
+            subprocess.run(
+                ["xattr", "-w", "com.apple.quarantine", f"0081;{int(time.time()):x};DeskLink;", str(path)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
+            )
+    except (OSError, subprocess.SubprocessError):
+        pass  # The file is still only stored, never run.
 
 
 def is_protected(path: Path) -> bool:
@@ -536,6 +577,8 @@ class FileService:
                 if not _is_within(folder.resolve(), target.resolve()):
                     raise FileAccessError("bad_path")
             final = unique_path(folder, clean)
+            if is_protected(folder) or is_protected(final):
+                raise FileAccessError("bad_path")  # e.g. a Startup folder inside a shared one
             part = final.with_name(final.name + ".part")
             handle = open(part, "xb")
             self._reserved += total
@@ -564,6 +607,7 @@ class FileService:
             if final.exists():
                 final = unique_path(final.parent, final.name)
             os.replace(upload.path, final)
+        mark_as_downloaded(final)
         return final
 
     def abort_upload(self, upload: Upload) -> None:
@@ -573,3 +617,7 @@ class FileService:
             upload.handle.close()
         finally:
             upload.path.unlink(missing_ok=True)
+
+
+for _folder in autostart_folders():
+    protect(_folder)

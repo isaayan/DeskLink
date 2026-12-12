@@ -867,9 +867,12 @@
 
     currentHost = cleanHost;
     currentRemote = null;
-    currentPin = (pin || "").trim();
+    // Only a key made from the PIN is kept on the phone, never the PIN itself.
+    const typed = (pin || "").trim();
+    const key = typed ? window.DeskLinkSecure.pinKey(typed) : readStorage("desklink_pin_key", "");
+    currentPin = { key };
     writeStorage("desklink_host", currentHost);
-    writeStorage("desklink_pin", currentPin);
+    writeStorage("desklink_pin_key", key);
 
     intentionalClose = false;
     connectBtn.disabled = true;
@@ -1817,7 +1820,13 @@
   if (location.hash.includes("r=")) history.replaceState(null, "", location.pathname + location.search);
 
   const savedHost = readStorage("desklink_host", "");
-  const savedPin = readStorage("desklink_pin", "");
+  // Older versions kept the PIN itself; keep only its key from now on.
+  const oldPin = readStorage("desklink_pin", "");
+  if (oldPin && window.DeskLinkSecure) {
+    writeStorage("desklink_pin_key", window.DeskLinkSecure.pinKey(oldPin));
+    try { localStorage.removeItem("desklink_pin"); } catch {}
+  }
+  const savedKey = readStorage("desklink_pin_key", "");
 
   if (isServedFromServer) {
     hostInput.value = location.host;
@@ -1827,8 +1836,8 @@
 
   if (queryPin) {
     pinInput.value = queryPin;
-  } else if (savedPin) {
-    pinInput.value = savedPin;
+  } else if (savedKey) {
+    pinInput.placeholder = "••••••";  // Saved: leave it empty to use it
   }
 
   // If opened from QR code (served by PC server with ?pin=XXXX), auto-connect immediately!

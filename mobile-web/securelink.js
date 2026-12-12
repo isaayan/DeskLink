@@ -304,9 +304,16 @@
     return concat(...pieces);
   }
 
-  // The phone's side of the handshake. secret is only passed in by tests.
+  // What the phone keeps instead of the PIN: the number the handshake needs.
+  function pinKey(pin) {
+    return hex(toBytes(mod(toBigInt(sha256(concat(text("DeskLink PIN v1\0"), text(pin)))), N)));
+  }
+
+  // The phone's side of the handshake: pin is the PIN or { key } from pinKey.
+  // secret is only passed in by tests.
   function startHandshake(pin, secret) {
-    const w = mod(toBigInt(sha256(concat(text("DeskLink PIN v1\0"), text(pin)))), N);
+    const key = typeof pin === "object" && pin ? String(pin.key || "") : pinKey(String(pin || ""));
+    const w = mod(toBigInt(fromHex(key)), N);
     const x = secret || randomScalar();
     const message = encode(add(multiply(x, G), multiply(w, M)));
     return {
@@ -462,7 +469,7 @@
     }
   }
 
-  const api = { SecureSocket, startHandshake, Channel, sha256, hmac, hkdf, chacha20, multiply, G, M, NP, hex, fromHex };
+  const api = { SecureSocket, startHandshake, pinKey, Channel, sha256, hmac, hkdf, chacha20, multiply, G, M, NP, hex, fromHex };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else if (!window.DeskLinkSecure) window.DeskLinkSecure = api; // The site demo brings its own.
 })();
