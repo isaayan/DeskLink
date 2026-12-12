@@ -150,6 +150,22 @@ class SafetyTests(unittest.TestCase):
 
         asyncio.run(scenario())
 
+    def test_a_phone_cannot_fill_the_computer_memory(self):
+        async def scenario():
+            channel = FakeChannel()
+            receiver = remote.ChannelTransport(channel)
+            chunk = b"\x00" + b"x" * (8 * 1024 * 1024)
+            for _ in range(12):  # 96 MB nobody has read yet
+                channel.handlers["message"](chunk)
+            received = 0
+            with self.assertRaises(remote.RemoteClosed):
+                while True:
+                    await receiver.receive()
+                    received += 1
+            self.assertLessEqual(received, 8)
+
+        asyncio.run(scenario())
+
     def test_a_replayed_offer_is_ignored(self):
         agent = remote.RemoteAgent(remote.RemoteSettings(), self._never)
         self.assertTrue(agent._fresh_nonce("n" * 16))

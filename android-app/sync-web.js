@@ -5,7 +5,7 @@ const srcDir = path.resolve(__dirname, "..", "mobile-web");
 const dstDir = path.resolve(__dirname, "www");
 
 fs.mkdirSync(dstDir, { recursive: true });
-for (const file of ["index.html", "styles.css", "transport.js", "features-text.js", "features.js", "app.js", "manifest.json"]) {
+for (const file of ["index.html", "styles.css", "securelink.js", "transport.js", "features-text.js", "features.js", "app.js", "manifest.json"]) {
   const src = path.join(srcDir, file);
   const dst = path.join(dstDir, file);
   if (fs.existsSync(src)) {

@@ -152,7 +152,9 @@ DeskLink/
 
 ## Güvenlik
 
-- DeskLink, telefon bağlantısı için `0.0.0.0:8765` üzerinde tüm ağ arayüzlerini dinler. Yalnızca güvendiğin yerel ağda kullan; yönlendiricide port yönlendirmesi yapma ve internetten erişime açma. Bağlantı HTTP/WebSocket üzerinden şifrelenmez.
+- DeskLink, telefon bağlantısı için `0.0.0.0:8765` üzerinde tüm ağ arayüzlerini dinler. Yönlendiricide port yönlendirmesi yapma; dışarıdan erişim için "Her yerden erişim"i kullan, o hiçbir port açmaz.
+- Aynı ağdaki bağlantı da uçtan uca şifrelidir: PIN ağa hiç gönderilmez. Telefon PIN'i bildiğini SPAKE2 ile kanıtlar, ekran, klavye ve dosyalar ChaCha20 ile şifrelenip HMAC-SHA256 ile mühürlenir. Ağı dinleyen biri ne PIN'i ne de görüntüyü görebilir; yanlış PIN denemeleri sayılır ve kilitlenir.
+- Bu sayfa bilgisayardan `http` ile gelir. Ağına saldırgan girebiliyorsa (ör. herkese açık Wi-Fi) en güvenli yol uygulama ya da "Her yerden" bağlantısıdır.
 - PIN bilgin Windows'ta `%LOCALAPPDATA%\DeskLink\config.json`, Linux'ta `~/.config/DeskLink/config.json`, macOS'ta `~/Library/Application Support/DeskLink/config.json` dosyasında saklanır; yapılandırma dosyaları `.gitignore` ile GitHub'a yüklenmez.
 
 Güvenlik açığını [özel olarak bildir](SECURITY.md).

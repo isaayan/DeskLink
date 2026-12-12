@@ -13,6 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 
 import security
 import server
+from secure_phone import secure_connect
 
 MONITOR = {"left": 0, "top": 0, "width": 1920, "height": 1080}
 
@@ -202,10 +203,8 @@ class EndpointTests(unittest.TestCase):
 
     @contextmanager
     def connect(self, url, headers=None):
-        # Leaving the test client cancels the endpoint, which it reports as an error.
-        with suppress(CancelledError):
-            with self.client.websocket_connect(url, headers=headers or {}) as ws:
-                yield ws
+        with secure_connect(self.client, url, headers) as ws:
+            yield ws
 
     @staticmethod
     def json_of(ws, kind):
@@ -235,18 +234,56 @@ class EndpointTests(unittest.TestCase):
                 pass
 
     def test_non_ascii_pin_is_rejected_cleanly(self):
-        response = self.client.post("/api/auth", json={"pin": "şifre"})
-        self.assertEqual(response.status_code, 401)
+        with self.connect("/ws?pin=şifre") as ws:
+            self.assertEqual(ws.receive()["code"], 4001)
 
-    def test_auth_endpoint_is_rate_limited(self):
-        codes = [
-            self.client.post("/api/auth", json={"pin": "0"}).status_code for _ in range(4)
-        ]
-        self.assertEqual(codes, [401, 401, 401, 429])
+    def test_the_pin_can_no_longer_be_checked_in_plain_text(self):
+        self.assertEqual(self.client.post("/api/auth", json={"pin": "4321"}).status_code, 404)
+        with suppress(CancelledError):
+            with self.client.websocket_connect("/ws?pin=4321") as ws:
+                self.assertEqual(ws.receive()["code"], server.CLOSE_OUTDATED)
+
+    def test_everything_after_the_handshake_is_encrypted(self):
+        with self.connect("/ws?pin=4321") as ws:
+            ws.send_json({"type": "ping", "t": 5})
+            raw = ws.ws.receive()
+            while raw.get("text") is None and raw.get("bytes") is None:
+                raw = ws.ws.receive()
+            self.assertIsNone(raw.get("text"))
+            self.assertNotIn(b"meta", raw["bytes"])
+            self.assertNotIn(b"4321", raw["bytes"])
+
+    def test_a_tampered_message_ends_the_connection(self):
+        with self.connect("/ws?pin=4321") as ws:
+            self.json_of(ws, "meta")
+            packet = bytearray(ws.channel.seal(0, b'{"type":"ping","t":1}'))
+            packet[0] ^= 1
+            ws.ws.send_bytes(bytes(packet))
+            for _ in range(50):
+                message = ws.ws.receive()
+                if message["type"] == "websocket.close":
+                    break
+            self.assertEqual(message["type"], "websocket.close")
+
+    def test_a_handshake_left_unfinished_counts_as_a_wrong_pin(self):
+        for _ in range(3):
+            with suppress(CancelledError):
+                with self.client.websocket_connect("/ws") as ws:
+                    spake = server.securelink.Spake("0000", phone=True)
+                    ws.send_text(server.json.dumps({"type": "spake", "t": spake.message.hex()}))
+                    ws.receive()
+        with self.connect("/ws?pin=4321") as ws:
+            self.assertEqual(ws.receive()["code"], 4029)
 
     def test_phones_check_for_a_newer_design(self):
         for path in ("/", "/assets/styles.css", "/assets/app.js"):
             self.assertEqual(self.client.get(path).headers.get("cache-control"), "no-cache")
+
+    def test_other_devices_learn_nothing_before_the_pin(self):
+        for path in ("/api/info", "/api/health"):
+            self.assertEqual(self.client.get(path).status_code, 404)
+        here = TestClient(server.app, client=("127.0.0.1", 50000))
+        self.assertTrue(here.get("/api/health").json()["ok"])
 
     def test_no_cross_origin_read_access(self):
         response = self.client.get("/api/info", headers={"origin": "https://evil.example"})

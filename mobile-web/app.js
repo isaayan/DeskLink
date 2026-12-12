@@ -155,6 +155,7 @@
       connected: "Bağlı",
       reconnecting: "Yeniden bağlanıyor...",
       invalidPin: "PIN kodu yanlış! Bilgisayardaki PIN'i kontrol et.",
+      outdatedPage: "Bu sayfa eski. Sayfayı yenile ya da uygulamayı güncelle.",
       unreachable: "Bilgisayara ulaşılamadı. Aynı Wi-Fi'da olduğundan ve DeskLink sunucusunun açık olduğundan emin ol.",
       accessibilityRequired: "Mac'te Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik bölümünden DeskLink'e izin verip uygulamayı yeniden başlat.",
       inputUnavailable: "Masaüstü kontrol edilemiyor. Linux kullanıyorsan Xorg/X11 oturumunda çalıştır; Wayland şu an desteklenmiyor.",
@@ -268,6 +269,7 @@
       connected: "Connected",
       reconnecting: "Reconnecting...",
       invalidPin: "Incorrect PIN. Check the PIN shown on the computer.",
+      outdatedPage: "This page is out of date. Reload it or update the app.",
       unreachable: "Computer unavailable. Make sure both devices are on the same Wi-Fi and DeskLink is running.",
       accessibilityRequired: "On the Mac, allow DeskLink under System Settings > Privacy & Security > Accessibility, then restart DeskLink.",
       inputUnavailable: "Desktop input is unavailable. On Linux, run DeskLink in an Xorg/X11 session; Wayland is not currently supported.",
@@ -381,6 +383,7 @@
       connected: "Verbunden",
       reconnecting: "Erneut verbinden...",
       invalidPin: "Falsche PIN. Prüfe die auf dem Computer angezeigte PIN.",
+      outdatedPage: "Diese Seite ist veraltet. Lade sie neu oder aktualisiere die App.",
       unreachable: "Computer nicht erreichbar. Beide Geräte müssen im selben WLAN sein und DeskLink muss laufen.",
       accessibilityRequired: "Erlaube DeskLink auf dem Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen und starte DeskLink neu.",
       inputUnavailable: "Die Desktop-Steuerung ist nicht verfügbar. Verwende DeskLink unter Linux in einer Xorg/X11-Sitzung; Wayland wird derzeit nicht unterstützt.",
@@ -906,8 +909,8 @@
       location.protocol === "https:" && location.hostname !== "localhost"
         ? "wss:"
         : "ws:";
-    const modeQuery = currentMode === "files" ? "&mode=files" : "";
-    const url = `${proto}//${currentHost}/ws?pin=${encodeURIComponent(currentPin)}${modeQuery}`;
+    // The PIN is never sent: SecureSocket proves it and encrypts everything (securelink.js).
+    const url = `${proto}//${currentHost}/ws${currentMode === "files" ? "?mode=files" : ""}`;
     let socket;
     try {
       socket = currentRemote
@@ -916,7 +919,7 @@
           mode: currentMode,
           onWaiting: (seconds) => features() && features().notice(features().t("waitingApproval", { s: seconds }), null, null, seconds * 1000),
         })
-        : new WebSocket(url);
+        : new window.DeskLinkSecure.SecureSocket(url, currentPin);
     } catch {
       connectBtn.disabled = false;
       connectLabel.textContent = translations[currentLanguage].connect;
@@ -1082,7 +1085,7 @@
       connectLabel.textContent = translations[currentLanguage].connect;
 
       if (features()) features().onDisconnected();
-      const refusal = { 4001: "invalidPin", 4002: "kicked", 4029: "locked" }[ev.code];
+      const refusal = { 4001: "invalidPin", 4002: "kicked", 4029: "locked", 4426: "outdatedPage" }[ev.code];
       if (refusal) {
         intentionalClose = true;
         showConnectScreen();
@@ -1776,7 +1779,8 @@
   applyCursorPreferences();
 
   const params = new URLSearchParams(location.search);
-  const queryPin = params.get("pin");
+  // The QR code puts the PIN after "#", which the browser never sends over the network.
+  const queryPin = new URLSearchParams(location.hash.slice(1)).get("pin") || params.get("pin");
   if (queryPin) {
     // Keep the PIN out of the address bar, browser history, and screenshots
     history.replaceState(null, "", location.pathname);

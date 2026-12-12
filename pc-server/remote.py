@@ -227,10 +227,14 @@ class ChannelTransport:
 
     kind = "remote"
 
+    MAX_WAITING = 64 * 1024 * 1024  # Bytes received but not handled yet
+
     def __init__(self, channel):
         self.channel = channel
         self.queue: asyncio.Queue = asyncio.Queue()
         self.parts: List[bytes] = []
+        self.parts_size = 0
+        self.waiting = 0
         self.too_big = False
         self.closed = False
         channel.on("message", self._on_message)
@@ -240,33 +244,55 @@ class ChannelTransport:
         self.closed = True
         self.queue.put_nowait(None)
 
+    def _put(self, kind: str, data) -> None:
+        self.waiting += len(data)
+        if self.waiting > self.MAX_WAITING:
+            # A phone sending faster than the computer can handle, on purpose or not:
+            # end the session instead of letting memory fill up.
+            self.parts.clear()
+            if not self.closed:
+                self.closed = True
+                self.queue.put_nowait(None)
+                try:
+                    self.channel.close()
+                except Exception:
+                    pass
+            return
+        self.queue.put_nowait((kind, data))
+
     def _on_message(self, data) -> None:
+        if self.closed:
+            return
         if isinstance(data, str):
-            self.queue.put_nowait(("text", data))
+            self._put("text", data)
             return
         if not data:
             return
         flag, body = data[0], bytes(data[1:])
         if flag == 0:
-            self.queue.put_nowait(("bytes", body))
+            self._put("bytes", body)
         elif flag == 1:
             self.parts.append(body)
-            if sum(len(p) for p in self.parts) > 70 * 1024 * 1024:
+            self.parts_size += len(body)
+            if self.parts_size > 70 * 1024 * 1024:
                 self.parts.clear()
+                self.parts_size = 0
                 self.too_big = True  # Drop the rest of this message too.
         elif flag == 2:
             self.parts.append(body)
             whole = b"".join(self.parts)
             self.parts.clear()
+            self.parts_size = 0
             if self.too_big:
                 self.too_big = False
                 return
-            self.queue.put_nowait(("bytes", whole))
+            self._put("bytes", whole)
 
     async def receive(self) -> Tuple[str, Any]:
         item = await self.queue.get()
         if item is None:
             raise RemoteClosed()
+        self.waiting -= len(item[1])
         return item
 
     async def _drain(self) -> None:

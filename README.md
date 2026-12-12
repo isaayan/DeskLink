@@ -34,7 +34,7 @@
 | **Keyboard and shortcuts** | Type, copy and paste, switch tabs and windows, control volume and media. |
 | **Presentation remote** | Large next and previous buttons, a timer and a black screen. |
 | **Shared clipboard** | Move text between your phone and computer. |
-| **PIN protection** | Wrong PINs lock the device out, and other websites cannot connect. |
+| **PIN protection** | The PIN never crosses the network: on the same Wi-Fi, too, everything is end-to-end encrypted (SPAKE2, ChaCha20, HMAC-SHA256). Wrong PINs lock the device out, and other websites cannot connect. |
 | **You stay in charge** | Switch to view-only or disconnect every phone from the computer. |
 | **Saves battery and Wi-Fi** | Unchanged screens are not sent again. |
 | **Three languages** | English, Turkish and German, in light or dark. |

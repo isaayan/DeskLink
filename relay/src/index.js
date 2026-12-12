@@ -97,10 +97,25 @@ function phoneOffer(message) {
   return { type: "offer", sdp: message.sdp, nonce: message.nonce, sig: message.sig, device, name, mode };
 }
 
+// Cloudflare's rate limiter (wrangler.toml) caps requests per address before any room
+// is woken, so a flood of fake requests costs almost nothing and reaches no computer.
+async function overLimit(env, ip) {
+  if (!env.LIMITER || !ip) return false;
+  try {
+    const { success } = await env.LIMITER.limit({ key: ip });
+    return !success;
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
+    if (url.pathname !== "/" && (await overLimit(env, request.headers.get("CF-Connecting-IP") || ""))) {
+      return json({ error: "busy" }, 429);
+    }
     if (url.pathname === "/ice") {
       const ip = request.headers.get("CF-Connecting-IP") || "";
       if (!iceAllowed(ip)) return json({ error: "busy" }, 429);

@@ -20,6 +20,7 @@ import files  # noqa: E402
 import power  # noqa: E402
 import security  # noqa: E402
 import server  # noqa: E402
+from secure_phone import secure_connect  # noqa: E402
 from test_server_security import MONITOR, make_grab  # noqa: E402
 
 
@@ -54,7 +55,7 @@ class SessionFeatureTests(unittest.TestCase):
     @contextmanager
     def connect(self):
         with suppress(CancelledError, FutureCancelled):
-            with self.client.websocket_connect("/ws?pin=4321") as ws:
+            with secure_connect(self.client, "/ws?pin=4321") as ws:
                 yield ws
 
     @staticmethod
@@ -141,7 +142,7 @@ class SessionFeatureTests(unittest.TestCase):
     @contextmanager
     def connect_files_only(self):
         with suppress(CancelledError, FutureCancelled):
-            with self.client.websocket_connect("/ws?pin=4321&mode=files") as ws:
+            with secure_connect(self.client, "/ws?pin=4321&mode=files") as ws:
                 yield ws
 
     def test_files_only_connection_moves_files_but_nothing_else(self):

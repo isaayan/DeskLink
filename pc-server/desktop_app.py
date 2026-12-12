@@ -644,7 +644,8 @@ class DeskLinkGUI:
         self._build_ui()
 
     def _connection_url(self) -> str:
-        return f"http://{self.local_ip}:{server.state.port}/?pin={server.state.pin}"
+        # After "#" the PIN stays on the phone: browsers never send that part over the network.
+        return f"http://{self.local_ip}:{server.state.port}/#pin={server.state.pin}"
 
     def _refresh_qr(self):
         url = self._connection_url()
