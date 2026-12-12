@@ -2,7 +2,7 @@
 
 **English** | [Türkçe](REMOTE_ACCESS.tr.md)
 
-DeskLink 3.0 lets you reach your computer when your phone is on mobile data or another Wi-Fi. You don't need to be on the same network first, and you don't install anything extra on the phone: the website works, and so does the Android app.
+DeskLink lets you reach your computer when your phone is on mobile data or another Wi-Fi, from another computer, or just to move files. You don't need to be on the same network first, and you don't install anything extra: the web app works in any browser, and there are apps for Android, Windows, macOS and Linux.
 
 ## Turn it on
 
