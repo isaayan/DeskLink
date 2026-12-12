@@ -345,6 +345,7 @@ class DeskLinkGUI:
             ("remote", self.panels.open_remote),
             ("files", self.panels.open_files),
             ("wake", self.panels.open_wake),
+            ("other_pc", self.panels.open_web_app),
         ):
             tk.Button(
                 row, text=self.panels.t(key), command=command,

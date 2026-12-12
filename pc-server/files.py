@@ -459,7 +459,32 @@ class FileService:
             raise FileAccessError("not_folder")
         return folder
 
-    def start_upload(self, name: object, size: object, root_id: object = None, rel: object = None) -> Upload:
+    @staticmethod
+    def _subfolder(folder: Path, subdir: object) -> Path:
+        """A folder sent from the phone keeps its inner folders, inside the target only."""
+        if subdir in (None, ""):
+            return folder
+        if not isinstance(subdir, str) or len(subdir) > 600:
+            raise FileAccessError("bad_path")
+        parts = [part for part in subdir.replace("\\", "/").split("/") if part]
+        if len(parts) > 16:
+            raise FileAccessError("bad_path")
+        base = folder.resolve()
+        current = folder
+        for part in parts:
+            clean = safe_name(part)
+            if part in (".", "..") or ":" in part or _hidden_name(clean):
+                raise FileAccessError("bad_path")
+            current = current / clean
+            if current.exists() or current.is_symlink():
+                # Something already there must be a real folder inside the target.
+                if not current.is_dir() or not _is_within(current.resolve(), base):
+                    raise FileAccessError("bad_path")
+        return current  # Created only once the upload is accepted.
+
+    def start_upload(
+        self, name: object, size: object, root_id: object = None, rel: object = None, subdir: object = None,
+    ) -> Upload:
         if not self.enabled:
             raise FileAccessError("files_off")
         if not self.allow_upload:
@@ -473,13 +498,18 @@ class FileService:
         clean = safe_name(str(name or ""))
         if self.block_risky and Path(clean).suffix.casefold() in RISKY_EXTENSIONS:
             raise FileAccessError("blocked_type")
-        folder = self.upload_folder(root_id, rel)
-        folder.mkdir(parents=True, exist_ok=True)
-        free = shutil.disk_usage(folder).free
+        target = self.upload_folder(root_id, rel)
+        target.mkdir(parents=True, exist_ok=True)
+        folder = self._subfolder(target, subdir)
+        free = shutil.disk_usage(target).free
         with self._lock:
             # Count uploads already running, so several together cannot fill the disk.
             if free < self._reserved + total + 200 * 1024**2:
                 raise FileAccessError("disk_full")
+            if folder != target:
+                folder.mkdir(parents=True, exist_ok=True)
+                if not _is_within(folder.resolve(), target.resolve()):
+                    raise FileAccessError("bad_path")
             final = unique_path(folder, clean)
             part = final.with_name(final.name + ".part")
             handle = open(part, "xb")

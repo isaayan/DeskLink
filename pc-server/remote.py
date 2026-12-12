@@ -34,6 +34,9 @@ CHUNK = 60000
 MAX_BUFFERED = 4 * 1024 * 1024
 FALLBACK_ICE = [{"urls": ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"]}]
 CLOSE_REVOKED = 4003
+CLOSE_FILES_ONLY = 4403  # The phone may now reach files only.
+CLOSE_REJECTED = 4402  # Nobody at the computer said yes.
+CLOSE_BUSY = 4429
 
 
 class RemoteClosed(Exception):
@@ -109,8 +112,9 @@ def signature_matches(key: str, supplied: object, *parts: str) -> bool:
 
 
 # ----- Settings -----
-# What a paired phone may open: the screen and files, or files only.
-ACCESS = ("all", "files")
+# What a paired phone may open: everything; the screen to watch (no mouse, keys or
+# power) and files; or files only.
+ACCESS = ("all", "view", "files")
 # Which connections a phone may open without anyone at this computer saying yes.
 UNATTENDED = ("off", "files", "all")
 MODES = ("screen", "files")
@@ -118,7 +122,7 @@ MODES = ("screen", "files")
 
 def mode_allowed(mode: str, level: str) -> bool:
     """Is a connection of this mode covered by an access or unattended level?"""
-    return level == "all" or (level == "files" and mode == "files")
+    return level in ("all", "view") or (level == "files" and mode == "files")
 
 
 def offer_parts(pc_id: str, nonce: str, offer_print: str, mode: str) -> Tuple[str, ...]:
@@ -136,6 +140,7 @@ class RemoteSettings:
     key: str = field(default_factory=new_key)
     # Ask on this computer before a phone pairs or connects, unless that phone is trusted.
     ask_to_connect: bool = True
+    ask_local: bool = False  # Also ask before a phone on the same network connects.
     devices: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     @classmethod
@@ -145,6 +150,7 @@ class RemoteSettings:
             return settings
         settings.enabled = raw.get("enabled") is True
         settings.ask_to_connect = raw.get("ask_to_connect") is not False
+        settings.ask_local = raw.get("ask_local") is True
         relay = clean_relay(raw.get("relay"))
         if relay:
             settings.relay = relay
@@ -183,6 +189,7 @@ class RemoteSettings:
             "claim": self.claim,
             "key": self.key,
             "ask_to_connect": self.ask_to_connect,
+            "ask_local": self.ask_local,
             "devices": {key: dict(value) for key, value in self.devices.items()},
         }
 
@@ -614,7 +621,10 @@ class RemoteAgent:
             async with self._approving:
                 try:
                     allowed = await asyncio.wait_for(
-                        self.approve({"name": name, "mode": mode, "pairing": pairing}),
+                        self.approve({
+                            "name": name, "mode": mode, "pairing": pairing,
+                            "access": "all" if pairing else self.settings.devices[str(device_id)].get("access", "all"),
+                        }),
                         timeout=APPROVAL_SECONDS,
                     )
                 except asyncio.TimeoutError:

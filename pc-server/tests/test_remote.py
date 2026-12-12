@@ -394,7 +394,7 @@ class EndToEndTests(unittest.TestCase):
             first = await self.phone(self.settings.key, mode="files")
             self.assertTrue(first["waited"])
             device, secret = first["paired"]["device"], first["paired"]["secret"]
-            self.assertEqual(answers[-1], {"name": "Test phone", "mode": "files", "pairing": True})
+            self.assertEqual(answers[-1], {"name": "Test phone", "mode": "files", "pairing": True, "access": "all"})
             # Approved for files only, so it is paired for files only.
             self.assertEqual(self.settings.devices[device]["access"], "files")
             self.settings.devices[device]["access"] = "all"

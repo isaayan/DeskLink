@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+import webbrowser
 from pathlib import Path
 from tkinter import messagebox
 from typing import Callable, Dict
@@ -50,6 +51,9 @@ TEXT: Dict[str, Dict[str, str]] = {
         "access_label": "Erişim",
         "access_all": "Ekran ve dosyalar",
         "access_files": "Yalnızca dosyalar",
+        "access_view": "Ekranı izlesin ve dosyalar",
+        "other_pc": "Başka bilgisayara bağlan",
+        "ask_local": "Aynı Wi-Fi'daki cihazlar bağlanırken de sor (PIN'e ek olarak)",
         "unattended_label": "Sormadan bağlansın",
         "unattended_off": "Hayır, her seferinde sor",
         "unattended_files": "Yalnızca dosyalar için",
@@ -113,6 +117,8 @@ TEXT: Dict[str, Dict[str, str]] = {
         "approve_connect": "\"{name}\" bu bilgisayara bağlanmak istiyor.",
         "approve_screen": "Ekranı görebilir, fare ve klavyeyi kullanabilir, dosyalara erişebilir.",
         "approve_files": "Yalnızca dosyalar: ekranı göremez, fare ve klavyeyi kullanamaz.",
+        "approve_view": "Ekranı izleyebilir ve paylaşılan dosyalara erişebilir; fare, klavye ve güç düğmelerini kullanamaz.",
+        "approve_local": "Aynı ağdaki bir cihaz ({name}) bu bilgisayara bağlanmak istiyor.",
         "approve_wait": "{s} sn içinde yanıt verilmezse reddedilir.",
         "allow": "İzin ver",
         "deny": "Reddet",
@@ -147,6 +153,9 @@ TEXT: Dict[str, Dict[str, str]] = {
         "access_label": "Access",
         "access_all": "Screen and files",
         "access_files": "Files only",
+        "access_view": "Watch the screen and files",
+        "other_pc": "Connect to another computer",
+        "ask_local": "Also ask when a device on the same Wi-Fi connects (on top of the PIN)",
         "unattended_label": "Connect without asking",
         "unattended_off": "No, ask every time",
         "unattended_files": "For files only",
@@ -210,6 +219,8 @@ TEXT: Dict[str, Dict[str, str]] = {
         "approve_connect": "\"{name}\" wants to connect to this computer.",
         "approve_screen": "It can see the screen, use the mouse and keyboard, and reach shared files.",
         "approve_files": "Files only: it cannot see the screen or use the mouse and keyboard.",
+        "approve_view": "It can watch the screen and reach shared files, but cannot use the mouse, keyboard or power.",
+        "approve_local": "A device on the same network ({name}) wants to connect to this computer.",
         "approve_wait": "Refused if nobody answers within {s} s.",
         "allow": "Allow",
         "deny": "Deny",
@@ -362,6 +373,14 @@ class Panels:
         )
         status_color = "success" if server.state.agent and server.state.agent.status == "online" else "muted"
         self._label(card, "● " + self.status_text(), 9, color=status_color, padx=14, pady=(0, 12))
+        ask_local = tk.BooleanVar(value=settings.ask_local)
+        tk.Checkbutton(
+            body, text=self.t("ask_local"), variable=ask_local,
+            command=lambda: self._set_ask_local(ask_local.get()),
+            font=(self.font, 9), fg=self.colors["text"], bg=self.colors["bg"],
+            selectcolor=self.colors["elevated"], activebackground=self.colors["bg"],
+            activeforeground=self.colors["text"], anchor="w", justify="left", wraplength=440,
+        ).pack(fill="x", padx=20, pady=(0, 10))
         if not settings.enabled:
             return
 
@@ -457,7 +476,7 @@ class Panels:
         row.pack(fill="x", padx=14, pady=(0, 8))
         tk.Label(row, text=self.t("access_label"), font=(self.font, 8), fg=self.colors["muted"], bg=card["bg"]).pack(side="left")
         self._choice(row, info.get("access", "all"),
-                     [("all", self.t("access_all")), ("files", self.t("access_files"))],
+                     [("all", self.t("access_all")), ("view", self.t("access_view")), ("files", self.t("access_files"))],
                      lambda v, d=device_id: self._set_access(d, v))
         if not server.state.remote_settings.ask_to_connect:
             return
@@ -512,6 +531,10 @@ class Panels:
         self._save()
         self.refresh_remote()
 
+    def _set_ask_local(self, value: bool) -> None:
+        server.state.remote_settings.ask_local = value
+        self._save()
+
     def _set_access(self, device_id: str, access: str) -> None:
         server.state.set_access(device_id, access)
         self._save()
@@ -558,6 +581,10 @@ class Panels:
     # ----- Files -----
     def open_files(self) -> None:
         self.files_window.open()
+
+    def open_web_app(self) -> None:
+        """This computer can reach another one through the web app, like a phone."""
+        webbrowser.open(remote.APP_URL)
 
     # ----- Waking -----
     def open_wake(self) -> None:
@@ -668,9 +695,10 @@ class Panels:
         dialog.resizable(False, False)
         frame = tk.Frame(dialog, bg=dialog["bg"], highlightbackground=self.colors["accent"], highlightthickness=1)
         frame.pack(fill="both", expand=True)
-        heading = "approve_pair" if request.get("pairing") else "approve_connect"
+        heading = "approve_local" if request.get("local") else "approve_pair" if request.get("pairing") else "approve_connect"
         self._label(frame, self.t(heading, name=name), 11, True, wrap=360, padx=16, pady=(14, 6))
-        what = "approve_files" if request.get("mode") == "files" else "approve_screen"
+        what = ("approve_files" if request.get("mode") == "files"
+                else "approve_view" if request.get("access") == "view" else "approve_screen")
         self._label(frame, self.t(what), 9, wrap=360, padx=16, pady=(0, 6))
         left = tk.StringVar()
         tk.Label(frame, textvariable=left, font=(self.font, 8), fg=self.colors["muted"],

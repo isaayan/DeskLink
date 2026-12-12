@@ -895,6 +895,7 @@
     socket.binaryType = "blob";
     ws = socket;
     let socketOpened = false;
+    let waitedForApproval = false;
     // A wrong address can otherwise stay "connecting" for minutes
     const connectTimeout = setTimeout(() => {
       if (socket.readyState === WebSocket.CONNECTING) socket.close();
@@ -989,9 +990,22 @@
             updateStatusLabel();
             return;
           }
+          if (msg.type === "waiting" && features()) {
+            waitedForApproval = true;
+            // Same network, with asking switched on: someone at the computer has to say yes.
+            const seconds = Math.min(Math.max(Number(msg.seconds) || 60, 10), 120);
+            features().notice(features().t("waitingApproval", { s: seconds }), null, null, seconds * 1000);
+            return;
+          }
           if (features() && msg.type !== "meta" && features().onMessage(msg)) return;
           if (msg.type === "meta") {
             if (features()) features().onMessage(msg);
+            if (waitedForApproval && Array.isArray(msg.monitors)) {
+              // Settings sent while the computer was still asking were not read.
+              waitedForApproval = false;
+              if (presets[activePreset]) sendCmd({ type: "config", ...presets[activePreset] });
+              syncServerCursorConfig();
+            }
             if (typeof msg.view_only === "boolean") {
               viewOnlyBadge.classList.toggle("hidden", !msg.view_only);
             }
@@ -1044,7 +1058,9 @@
         4404: "offline", 4401: "badKey", 4003: "revoked", 4402: "rejected", 4403: "filesOnlyDevice", 4409: "full",
         4429: "busy", 4500: "failed", 4501: "insecurePage",
       }[ev.code];
-      if (currentRemote && remoteRefusal && (isInitial || ev.code !== 4500) && features()) {
+      const refusedHere = currentRemote ? remoteRefusal && (isInitial || ev.code !== 4500)
+        : [4402, 4403, 4429].includes(ev.code);
+      if (refusedHere && features()) {
         intentionalClose = true;
         showConnectScreen();
         showError(features().t(remoteRefusal));

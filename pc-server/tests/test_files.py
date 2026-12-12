@@ -138,6 +138,25 @@ class FileServiceTest(unittest.TestCase):
         self.service.allow_upload = False
         self.assertFalse(self.service.public_roots()[0]["write"])
 
+    def test_a_sent_folder_keeps_its_inner_folders_inside_the_target(self):
+        upload = self.service.start_upload("a.txt", 1, subdir="Trip/Day 1")
+        self.service.write_chunk(upload, b"a")
+        final = self.service.finish_upload(upload)
+        self.assertEqual(final.resolve(), (self.inbox / "Trip" / "Day 1" / "a.txt").resolve())
+        for bad in ("../x", "Trip/../../x", "a/./b", "C:/x", "/".join(["d"] * 17), 5):
+            self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, subdir=bad), "bad_path", bad)
+        (self.inbox / "file.txt").write_text("x")
+        self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, subdir="file.txt"), "bad_path")
+
+    def test_a_sent_folder_cannot_follow_a_link_out(self):
+        self.inbox.mkdir(exist_ok=True)
+        try:
+            os.symlink(self.secret, self.inbox / "out", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("cannot make links here")
+        self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, subdir="out"), "bad_path")
+        self.assertEqual(list(self.secret.iterdir()), [self.secret / "passwords.txt"])
+
     def test_file_settings_survive_a_round_trip_and_drop_junk(self):
         self.service.roots[0]["write"] = True
         self.service.allow_browse = False

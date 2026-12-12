@@ -34,7 +34,17 @@ Bazen bilgisayar evdedir, sen dışarıdasın. Bunun için **Eşleşmiş telefon
 
 Bunu yalnızca **o telefon bağlıyken** açabilirsin; böylece o an hem telefon hem bilgisayar senin elindedir. Bilgisayar kaydetmeden önce uyarır. Telefon kaybolursa **Eşleşmiş telefonlar**'dan kaldır: bağlantısı hemen kesilir.
 
-Her telefonun bir de **Erişim** ayarı var: **Ekran ve dosyalar** ya da **Yalnızca dosyalar**. Yalnızca dosyalara izinli bir telefon, diğer ayarlar ne olursa olsun ekranı açamaz; bağlıyken bunu değiştirirsen ekran bağlantısı hemen kesilir. Yalnızca dosyalar için eşleşen telefon da böyle başlar.
+Her telefonun bir de **Erişim** ayarı var:
+
+- **Ekran ve dosyalar**: her şey.
+- **Ekranı izlesin ve dosyalar**: ekranı görür ve paylaşılan dosyaları kullanır; fare, klavye, pano ve güç düğmeleri çalışmaz. Bağlantı sırasında değiştirsen bile hemen geçerli olur.
+- **Yalnızca dosyalar**: aşağıya bak.
+
+Yalnızca dosyalara izinli bir telefon, diğer ayarlar ne olursa olsun ekranı açamaz; bağlıyken bunu değiştirirsen ekran bağlantısı hemen kesilir. Yalnızca dosyalar için eşleşen telefon da böyle başlar.
+
+### Aynı ağ
+
+Aynı ağdaki bağlantıları PIN korur. Bunlar için de bilgisayarda onay istiyorsan **Aynı Wi-Fi'daki cihazlar bağlanırken de sor** kutusunu işaretle (Her yerden erişim kapalıyken de görünür). Wi-Fi'dan düşüp iki dakika içinde geri gelen cihaza yeniden sorulmaz.
 
 **Bir telefon eşleşmeden veya bağlanmadan önce bu bilgisayarda sor** ayarını tamamen kapatabilirsin; ama o zaman eşleşmiş her telefon ve kullanılmamış bir linki ele geçiren herkes, kimse yokken bağlanabilir. Bilgisayar bunu onaylatır.
 
@@ -97,6 +107,7 @@ Telefonda ek araçlardan **Dosyalar**'ı aç:
 - **Son dosyalar** paylaşılan klasörlerdeki en yeni dosyaları gösterir. "Raporu bilgisayarda unuttum" durumu için birebir.
 - **Klasörler** ile gezinirsin.
 - **Ara** ile dosyayı adından bulursun.
+- **Klasör gönder** bir klasörü içindeki klasörlerle birlikte gönderir. Bilgisayarda dosya ya da klasörleri sayfaya sürükleyip bırakabilirsin de. Çok sayıda dosya üçer üçer gider, kalanlar sırasını bekler.
 - **Bilgisayara gönder** telefondan dosya yükler. Gelen dosyalar bilgisayarda `İndirilenler\DeskLink` klasörüne ya da **Gelen dosyalar buraya kaydedilir** altında seçtiğin klasöre düşer. Yazılabilir işaretlediğin bir klasörün içindeyken düğme **Bu klasöre gönder** olur.
 
 Bilgisayardaki **Telefona dosya gönder** düğmesi bir dosyayı bağlı tüm telefonlara sunar; telefon indirmek için dokunur.
@@ -134,8 +145,10 @@ Bunlar hem aynı Wi-Fi'da hem her yerden çalışır.
 Web uygulaması bilgisayarın tarayıcısında da çalışır, yani bir bilgisayar başka bir bilgisayarla dosya alışverişi yapabilir:
 
 1. Dosyaların olduğu bilgisayarda **Her yerden erişim**'i aç ve linkini kopyala.
-2. Öbür bilgisayarda `isaayan.github.io/DeskLink/app/` adresini aç (DeskLink'in **Dosyalar** penceresinde **Web uygulamasını aç** düğmesi var), linki yapıştır ve eşleş.
-3. **Dosyalar** ile bağlan. Göndermek için dosyaları sayfaya sürükle, ya da öbür bilgisayardaki dosyaları indir.
+2. Öbür bilgisayarda DeskLink'te **Başka bilgisayara bağlan**'a tıkla (ya da `isaayan.github.io/DeskLink/app/` adresini aç), linki yapıştır ve eşleş. Aynı ağdaysan adres ve PIN ile de bağlanabilirsin.
+3. Dosya alışverişi için **Dosyalar** ile, öbür bilgisayarı görüp kullanmak için **Bağlan** ile bağlan. Göndermek için dosya ya da klasörleri sayfaya sürükle.
+
+Her cihazın neler yapabileceğine sen karar verirsin; aynısı telefondan bilgisayara, bilgisayardan bilgisayara ve bilgisayardan telefona (bilgisayardaki **Telefona dosya gönder**) çalışır. Web uygulaması her tarayıcıda çalışır; uygulama istersen bağlanma ekranının altındaki link Android, Windows, macOS ve Linux indirmelerine götürür.
 
 ## Güç
 

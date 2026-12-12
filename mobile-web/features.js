@@ -151,6 +151,8 @@
   function updateUploadUi() {
     const canSend = filePerms.upload !== false;
     $("filesUploadBtn").classList.toggle("hidden", !canSend);
+    const folderBtn = $("filesFolderBtn");
+    if (folderBtn) folderBtn.classList.toggle("hidden", !canSend);
     const limit = $("filesLimit");
     limit.textContent = canSend ? t("limitText", { size: formatSize(filePerms.max_bytes) }) : "";
     limit.classList.toggle("hidden", !canSend);
@@ -365,20 +367,73 @@
     }
   }
 
-  async function sendFiles(fileList) {
+  // items: File objects, or { file, dir } where dir is the folder inside a sent folder.
+  async function sendFiles(items) {
     const target = uploadTarget;
-    for (const file of fileList) {
+    for (const item of items) {
+      const file = item instanceof File ? item : item.file;
+      const dir = item instanceof File ? "" : item.dir || "";
       if (file.size > filePerms.max_bytes) {
         notice(t("tooBig", { name: file.name, size: formatSize(filePerms.max_bytes) }), null, null, 8000);
         continue;
       }
       const id = nextId++;
-      uploads.set(id, { id, name: file.name, size: file.size, sent: 0, file, cancelled: false });
-      renderTransfers();
-      const put = { type: "fs_put", id, name: file.name, size: file.size };
-      if (target) Object.assign(put, target);
+      uploads.set(id, { id, name: file.name, size: file.size, sent: 0, file, dir, target, started: false, cancelled: false });
+    }
+    startQueuedUploads();
+  }
+
+  // The computer takes three uploads at a time; the rest wait here.
+  const UPLOADS_AT_ONCE = 3;
+  function startQueuedUploads() {
+    let running = [...uploads.values()].filter((u) => u.started).length;
+    for (const item of uploads.values()) {
+      if (running >= UPLOADS_AT_ONCE) break;
+      if (item.started) continue;
+      item.started = true;
+      running += 1;
+      const put = { type: "fs_put", id: item.id, name: item.name, size: item.size };
+      if (item.target) Object.assign(put, item.target);
+      if (item.dir) put.dir = item.dir;
       send(put);
     }
+    renderTransfers();
+  }
+
+  // Dropped folders keep their inner folders on the computer.
+  async function droppedItems(dataTransfer) {
+    const entries = [...(dataTransfer.items || [])]
+      .map((item) => (item.webkitGetAsEntry ? item.webkitGetAsEntry() : null))
+      .filter(Boolean);
+    if (!entries.some((entry) => entry.isDirectory)) return [...dataTransfer.files];
+    const found = [];
+    const readAll = (reader) => new Promise((resolve) => {
+      const all = [];
+      const next = () => reader.readEntries((batch) => {
+        if (!batch.length) resolve(all);
+        else { all.push(...batch); next(); }
+      }, () => resolve(all));
+      next();
+    });
+    async function walk(entry, dir) {
+      if (found.length >= 5000) return;
+      if (entry.isFile) {
+        const file = await new Promise((resolve) => entry.file(resolve, () => resolve(null)));
+        if (file) found.push({ file, dir });
+      } else if (entry.isDirectory) {
+        const inner = dir ? `${dir}/${entry.name}` : entry.name;
+        for (const child of await readAll(entry.createReader())) await walk(child, inner);
+      }
+    }
+    for (const entry of entries) await walk(entry, "");
+    return found;
+  }
+
+  function folderPicked(fileList) {
+    return [...fileList].map((file) => {
+      const path = (file.webkitRelativePath || "").split("/");
+      return { file, dir: path.slice(0, -1).join("/") };
+    });
   }
 
   async function pumpUpload(id) {
@@ -411,8 +466,8 @@
     const item = uploads.get(id);
     if (item) item.cancelled = true;
     uploads.delete(id);
-    send({ type: "fs_put_cancel", id });
-    renderTransfers();
+    if (item && item.started) send({ type: "fs_put_cancel", id });
+    startQueuedUploads();
   }
 
   function renderTransfers() {
@@ -648,10 +703,12 @@
         return true;
       case "fs_saved": {
         uploads.delete(msg.id);
-        renderTransfers();
+        startQueuedUploads();
         notice(t("savedPc", { name: msg.name, folder: msg.folder || "DeskLink" }));
-        // Show the new file if it went into the folder that is open.
-        if (listState.tab === "folders" && listState.root && uploadTarget) requestList(listState.root, listState.path);
+        // Show the new files once all of them are in the folder that is open.
+        if (!uploads.size && listState.tab === "folders" && listState.root && uploadTarget) {
+          requestList(listState.root, listState.path);
+        }
         return true;
       }
       case "fs_offer": {
@@ -664,7 +721,7 @@
         if (msg.id) {
           dropDownload(msg.id);
           uploads.delete(msg.id);
-          renderTransfers();
+          startQueuedUploads();
         }
         if (["fs_list", "fs_recent", "fs_search", "fs_roots"].includes(msg.op) && !$("filesModal").classList.contains("hidden")) {
           setListMessage(errorText(msg.code));
@@ -744,7 +801,7 @@
       hint.classList.add("hidden");
       if (!canDrop(e)) return;
       e.preventDefault();
-      sendFiles([...e.dataTransfer.files]);
+      droppedItems(e.dataTransfer).then(sendFiles);
     });
   }
 
@@ -814,11 +871,23 @@
     $("filesSearchInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") search();
     });
+    // Already in the app: no need to point at the download page.
+    if (native && $("getAppLink")) $("getAppLink").remove();
     $("filesUploadBtn").addEventListener("click", () => $("filesUploadInput").click());
     $("filesUploadInput").addEventListener("change", (e) => {
       sendFiles([...e.target.files]);
       e.target.value = "";
     });
+    const folderInput = $("filesFolderInput");
+    if ("webkitdirectory" in folderInput) {
+      $("filesFolderBtn").addEventListener("click", () => folderInput.click());
+      folderInput.addEventListener("change", (e) => {
+        sendFiles(folderPicked(e.target.files));
+        e.target.value = "";
+      });
+    } else {
+      $("filesFolderBtn").remove();
+    }
     document.querySelectorAll("[data-power]").forEach((button) => {
       button.addEventListener("click", () => powerAction(button.dataset.power));
     });

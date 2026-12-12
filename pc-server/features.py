@@ -212,6 +212,7 @@ class Features:
             raise files.FileAccessError("busy")
         upload = await self._run(
             self.files.start_upload, msg.get("name"), msg.get("size"), msg.get("root"), msg.get("path"),
+            msg.get("dir"),
         )
         transfers.uploads[ident] = upload
         await reply({"type": "fs_put_ready", "id": ident})

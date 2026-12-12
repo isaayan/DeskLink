@@ -35,7 +35,17 @@ Sometimes the computer is at home and you are not. For that, each paired phone h
 
 You can only turn this on **while that phone is connected**, so both the phone and the computer are in your hands at that moment. The computer warns you before it saves the setting. If the phone is lost, remove it under **Paired phones**: it is cut off at once.
 
-Each phone also has an **Access** setting: **Screen and files**, or **Files only**. A files-only phone can never open the screen, whatever the other settings say, and it is disconnected from the screen at once if you change this while it is connected. A phone that pairs for files only starts this way.
+Each phone also has an **Access** setting:
+
+- **Screen and files**: everything.
+- **Watch the screen and files**: it sees the screen and can use shared files, but the mouse, keyboard, clipboard and power buttons do nothing. This takes effect at once, even mid-connection.
+- **Files only**: see below.
+
+A files-only phone can never open the screen, whatever the other settings say, and it is disconnected from the screen at once if you change this while it is connected. A phone that pairs for files only starts this way.
+
+### Same network
+
+Same-network connections are protected by the PIN. If you want a yes on the computer for those too, tick **Also ask when a device on the same Wi-Fi connects** (shown even when Access from anywhere is off). A device that drops off the Wi-Fi and comes back within two minutes is not asked again.
 
 You can switch off **Ask on this computer before a phone pairs or connects** altogether, but then every paired phone, and anyone who gets hold of an unused link, can connect with nobody there. The computer asks you to confirm.
 
@@ -98,6 +108,7 @@ On the phone, open **Files** from the extra tools:
 - **Recent** shows the newest files in your shared folders, which is handy for "I left the report on my PC".
 - **Folders** lets you browse.
 - **Search** finds files by name.
+- **Send a folder** sends a whole folder with the folders inside it. On a computer you can also drag files or folders onto the page. Many files are sent three at a time; the rest wait their turn.
 - **Send to computer** uploads from the phone. Uploads land in `Downloads\DeskLink` on the computer, or in the folder you choose under **Received files are saved here**. In a folder you marked as writable, the button becomes **Send to this folder**.
 
 On the computer, **Send a file to the phone** offers one file to every connected phone, which can then download it.
@@ -135,8 +146,10 @@ This works on the same Wi-Fi and from anywhere.
 The web app also runs in a computer's browser, so one computer can exchange files with another:
 
 1. Turn on **Access from anywhere** on the computer that has the files, and copy its link.
-2. On the other computer, open `isaayan.github.io/DeskLink/app/` (DeskLink's **Files** window has an **Open the web app** button), paste the link and pair.
-3. Connect with **Files**. Drag files onto the page to send them, or download files from the other computer.
+2. On the other computer, click **Connect to another computer** in DeskLink (or open `isaayan.github.io/DeskLink/app/`), paste the link and pair. On the same network, use the address and PIN instead.
+3. Connect with **Files** to swap files, or with **Connect** to see and control the other computer. Drag files or folders onto the page to send them.
+
+You decide per device what it may do, so the same works phone to computer, computer to computer and computer to phone (the computer's **Send a file to the phone**). The web app works in any browser; if you prefer an app, the link at the bottom of the connect screen leads to the Android, Windows, macOS and Linux downloads.
 
 ## Power
 

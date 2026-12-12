@@ -176,6 +176,71 @@ class SessionFeatureTests(unittest.TestCase):
                 if message.get("text") and json.loads(message["text"])["type"] == "pong":
                     break
 
+    def test_a_watching_phone_sees_but_cannot_touch(self):
+        with patch.object(server.state, "watching", return_value=True), \
+                patch.object(server, "handle_input_command") as handle, \
+                patch.object(power, "run_action") as run:
+            with self.connect() as ws:
+                meta = self.next_json(ws, "meta")
+                self.assertTrue(meta["view_only"])
+                self.assertNotIn("power", meta["features"])
+                ws.send_text(json.dumps({"type": "click", "x": 0.5, "y": 0.5}))
+                ws.send_text(json.dumps({"type": "clipboard_get"}))
+                ws.send_text(json.dumps({"type": "power", "action": "shutdown"}))
+                self.assertEqual(self.next_json(ws, "power_error")["code"], "watch_only")
+                ws.send_text(json.dumps({"type": "fs_roots"}))
+                self.assertEqual(self.next_json(ws, "fs_roots")["roots"][0]["id"], "shared")
+        handle.assert_not_called()
+        run.assert_not_called()
+
+    def test_same_network_phones_can_be_asked_about(self):
+        answers = []
+
+        async def approve(request):
+            answers.append(request)
+            return len(answers) > 1  # No the first time, yes the second.
+
+        server._local_approved.clear()
+        server._local_refused.clear()
+        self.addCleanup(server._local_approved.clear)
+        self.addCleanup(server._local_refused.clear)
+        with patch.object(server.state.remote_settings, "ask_local", True), \
+                patch.object(server.state, "approve_device", approve):
+            with self.connect() as ws:
+                self.assertEqual(self.next_json(ws, "waiting")["seconds"], 60)
+                closed = ws.receive()
+            self.assertEqual(closed.get("code"), 4402)
+            with self.connect() as ws:  # Asking again at once is refused without a question.
+                self.assertEqual(ws.receive().get("code"), 4429)
+            server._local_refused.clear()
+            with self.connect() as ws:
+                self.next_json(ws, "waiting")
+                self.next_json(ws, "meta")
+            with self.connect() as ws:  # Back within the grace period: not asked again.
+                first = json.loads(ws.receive()["text"])
+            self.assertEqual(first["type"], "meta")
+        self.assertEqual(len(answers), 2)
+        self.assertTrue(answers[0]["local"])
+        self.assertEqual(answers[0]["mode"], "screen")
+
+    def test_a_device_that_leaves_while_waiting_frees_the_question(self):
+        import asyncio
+        import time
+
+        async def never(request):
+            await asyncio.sleep(3600)
+
+        server._local_refused.clear()
+        self.addCleanup(server._local_refused.clear)
+        with patch.object(server.state.remote_settings, "ask_local", True), \
+                patch.object(server.state, "approve_device", never):
+            with self.connect() as ws:
+                self.next_json(ws, "waiting")
+            deadline = time.time() + 5
+            while server._local_asking["lock"].locked() and time.time() < deadline:
+                time.sleep(0.05)
+        self.assertFalse(server._local_asking["lock"].locked())
+
     def test_view_only_blocks_files_and_power(self):
         with patch.object(server.state, "view_only", True), patch.object(power, "run_action") as run:
             with self.connect() as ws:
