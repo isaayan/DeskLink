@@ -287,6 +287,48 @@ def fetch_ice_servers(relay: str) -> List[Dict[str, Any]]:
     return FALLBACK_ICE
 
 
+def fetch_public_ipv4(relay: str) -> str:
+    """Ask the relay for our address over IPv4 only.
+
+    A computer that reaches the relay over IPv6 is otherwise told only its IPv6
+    address, and a wake-up signal from the internet needs the IPv4 one.
+    """
+    import http.client
+    import socket
+    import ssl
+
+    parts = urlsplit(relay)
+    if parts.scheme != "https" or not parts.hostname:
+        return ""
+    host, port = parts.hostname, parts.port or 443
+
+    class IPv4Connection(http.client.HTTPSConnection):
+        def connect(self) -> None:
+            family, kind, proto, _, address = socket.getaddrinfo(
+                host, port, socket.AF_INET, socket.SOCK_STREAM)[0]
+            raw = socket.socket(family, kind, proto)
+            raw.settimeout(self.timeout)
+            try:
+                raw.connect(address)
+                self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=host)
+            except BaseException:
+                raw.close()
+                raise
+
+    connection = IPv4Connection(host, port, timeout=6)
+    try:
+        connection.request("GET", "/ip", headers={"User-Agent": "DeskLink"})
+        response = connection.getresponse()
+        if response.status != 200:
+            return ""
+        data = json.loads(response.read(4096).decode("utf-8"))
+        return public_address(data.get("ip") if isinstance(data, dict) else "")
+    except (OSError, ValueError, http.client.HTTPException):
+        return ""
+    finally:
+        connection.close()
+
+
 def _rtc_ice_servers(servers: List[Dict[str, Any]]):
     from aiortc import RTCIceServer
 
@@ -453,8 +495,20 @@ class RemoteAgent:
             self._registered = True
             self.public_ip = public_address(msg.get("ip"))
             self._set_status("online")
+            if not self.public_ip:
+                asyncio.get_running_loop().create_task(self._learn_ipv4(self.settings.relay))
         elif kind == "error" and msg.get("code") == "taken" and not self._registered:
             self._set_status("taken")
+
+    async def _learn_ipv4(self, relay: str) -> None:
+        address = await asyncio.get_running_loop().run_in_executor(None, fetch_public_ipv4, relay)
+        # Keep it only if we are still connected to that same relay.
+        if address and self._registered and self.settings.relay == relay:
+            self.public_ip = address
+            try:
+                self.on_change()
+            except Exception:
+                pass
 
     @staticmethod
     def _over_limit(times: List[float], limit: int) -> bool:

@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 from typing import Dict, List
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 MAX_MESSAGE = 64 * 1024
@@ -118,6 +118,11 @@ def ice_servers() -> List[dict]:
 @app.get("/ice")
 async def ice():
     return {"iceServers": ice_servers()}
+
+
+@app.get("/ip")
+async def my_ip(request: Request):
+    return {"ip": client_ip(request)}
 
 
 @app.get("/")

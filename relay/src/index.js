@@ -102,6 +102,12 @@ export default {
       if (!iceAllowed(ip)) return json({ error: "busy" }, 429);
       return json({ iceServers: await iceServers(env) });
     }
+    if (url.pathname === "/ip") {
+      // Lets a computer that reached us over IPv6 learn its IPv4 address too.
+      const ip = request.headers.get("CF-Connecting-IP") || "";
+      if (!iceAllowed(ip)) return json({ error: "busy" }, 429);
+      return json({ ip });
+    }
     if (url.pathname === "/") return json({ ok: true, service: "DeskLink relay" });
 
     const match = url.pathname.match(/^\/ws\/(pc|phone)\/(\d+)$/);
@@ -223,7 +229,13 @@ export class Room extends DurableObject {
     for (const phone of this.sockets("phone")) this.send(phone, { type: "pc_status", online: true });
   }
 
-  async webSocketClose(ws) {
+  async webSocketClose(ws, code, reason) {
+    // Answer the close so the other side does not wait for its timeout.
+    try {
+      ws.close(code >= 1000 && code < 5000 && code !== 1005 && code !== 1006 ? code : 1000, reason);
+    } catch {
+      // Already closed.
+    }
     await this.left(ws);
   }
 

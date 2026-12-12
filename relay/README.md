@@ -82,11 +82,12 @@ Environment variables:
 | --- | --- | --- |
 | `GET /` | anyone | `{"ok":true}` |
 | `GET /ice` | phone, computer | `{"iceServers":[…]}` |
+| `GET /ip` | computer | `{"ip":"…"}`, the address the relay sees. The computer asks over IPv4 when it reached the relay over IPv6, so it can show the address used for waking it from the internet. |
 | `WS /ws/pc/<id>` | computer | first sends `register {claim}`; gets `registered {ip}` or `error taken` (close 4003) |
 | `WS /ws/phone/<id>` | phone | gets `pc_status {online}` |
 
 After that the relay forwards JSON messages. A phone may only send an `offer`; other message types and extra fields are dropped, and the offer reaches the computer with `from` added. The computer's messages go to the phone named in `to`. The relay tells the computer `peer_left` when a phone goes.
 
-Limits: 64 KB per message, 16 phones per computer and 4 from one IP address, 120 messages a minute per socket. On Cloudflare, `/ice` also allows 30 requests a minute per IP address, and one TURN login is shared for an hour and expires after four.
+Limits: 64 KB per message, 16 phones per computer and 4 from one IP address, 120 messages a minute per socket. On Cloudflare, `/ice` and `/ip` also allow 30 requests a minute per IP address, and one TURN login is shared for an hour and expires after four.
 
 The first computer to register an id owns it. The relay stores only a SHA-256 hash of the computer's claim secret.

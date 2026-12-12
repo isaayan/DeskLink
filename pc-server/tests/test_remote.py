@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -108,6 +109,21 @@ class ChannelTransportTests(unittest.TestCase):
 
 
 class SafetyTests(unittest.TestCase):
+    def test_ipv4_lookup_needs_a_secure_relay(self):
+        self.assertEqual(remote.fetch_public_ipv4("http://127.0.0.1:9"), "")
+        self.assertEqual(remote.fetch_public_ipv4("not a url"), "")
+
+    def test_ipv4_lookup_keeps_only_public_addresses(self):
+        class Fake:
+            status = 200
+            def __init__(self, body): self.body = body
+            def read(self, _limit): return self.body
+        for body, expected in ((b'{"ip":"8.8.8.8"}', "8.8.8.8"), (b'{"ip":"2001:db8::1"}', ""),
+                               (b'{"ip":"10.0.0.1"}', ""), (b"not json", "")):
+            with mock.patch("http.client.HTTPSConnection.request"), \
+                    mock.patch("http.client.HTTPSConnection.getresponse", return_value=Fake(body)):
+                self.assertEqual(remote.fetch_public_ipv4("https://relay.example"), expected)
+
     def test_only_real_public_addresses_are_kept(self):
         self.assertEqual(remote.public_address("8.8.8.8"), "8.8.8.8")
         for junk in ("127.0.0.1", "192.168.1.5", "evil.example.com", "", None, "1.2.3.4 x"):
