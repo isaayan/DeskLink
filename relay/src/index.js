@@ -8,6 +8,10 @@
 // Optional secrets (wrangler secret put ...), for networks where a direct
 // connection is impossible:
 //   TURN_KEY_ID, TURN_KEY_API_TOKEN   Cloudflare Realtime TURN key
+//   TURN_ACCOUNT_ID, TURN_USAGE_TOKEN The account, and a token with only
+//                                     "Account Analytics: Read", so TURN stops
+//                                     before the free monthly allowance runs out.
+// Without the last two no TURN is handed out at all: nothing can cost money.
 
 import { DurableObject } from "cloudflare:workers";
 
@@ -18,8 +22,10 @@ const MAX_WAITING_PCS = 3;
 const PC_REGISTER_MS = 10 * 1000; // a computer registers at once; idle sockets are dropped
 const PHONE_STALE_MS = 3 * 60 * 1000; // a phone leaves once connected; older ones make room
 const ICE_REQUESTS_PER_MINUTE = 30;
-const TURN_TTL = 4 * 3600; // seconds a TURN login stays valid
-const TURN_REUSE = 3600 * 1000; // hand the same login out for an hour
+const TURN_TTL = 3600; // seconds a TURN login stays valid
+const TURN_REUSE = 15 * 60 * 1000; // hand the same login out for 15 minutes
+const TURN_MONTHLY_LIMIT = 900 * 1e9; // bytes; Cloudflare includes 1,000 GB a month
+const TURN_USAGE_CHECK = 10 * 60 * 1000; // look at this month's usage this often
 const MESSAGES_PER_MINUTE = 120;
 const ID_PATTERN = /^[1-9]\d{8}$/;
 const STUN = ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"];
@@ -46,9 +52,46 @@ function iceAllowed(ip) {
   return times.length <= ICE_REQUESTS_PER_MINUTE;
 }
 
+// This month's TURN traffic, in and out, from Cloudflare's analytics.
+let usageCache = { at: 0, allowed: false };
+
+async function turnAllowed(env) {
+  if (!env.TURN_ACCOUNT_ID || !env.TURN_USAGE_TOKEN || !/^[0-9a-f]{32}$/.test(env.TURN_ACCOUNT_ID)) {
+    return false; // Without a way to watch the usage, never risk paying for it.
+  }
+  if (Date.now() - usageCache.at < TURN_USAGE_CHECK) return usageCache.allowed;
+  const today = new Date().toISOString().slice(0, 10);
+  const query = `{ viewer { accounts(filter: { accountTag: "${env.TURN_ACCOUNT_ID}" }) {
+    callsTurnUsageAdaptiveGroups(limit: 1, filter: { date_geq: "${today.slice(0, 8)}01", date_leq: "${today}" }) {
+      sum { egressBytes ingressBytes } } } } }`;
+  let allowed = false;
+  try {
+    const response = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.TURN_USAGE_TOKEN}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+    const data = await response.json();
+    const account = data?.data?.viewer?.accounts?.[0];
+    if (!response.ok || data.errors?.length || !account) {
+      console.log("TURN usage check failed; TURN stays off", response.status, JSON.stringify(data.errors || []).slice(0, 300));
+    } else {
+      const sum = account.callsTurnUsageAdaptiveGroups?.[0]?.sum || {};
+      const used = (sum.egressBytes || 0) + (sum.ingressBytes || 0);
+      allowed = used < TURN_MONTHLY_LIMIT;
+      if (!allowed) console.log("TURN monthly limit reached; TURN stays off until next month", used);
+    }
+  } catch (error) {
+    console.log("TURN usage check failed; TURN stays off", String(error).slice(0, 200));
+  }
+  usageCache = { at: Date.now(), allowed };
+  return allowed;
+}
+
 async function iceServers(env) {
   const servers = [{ urls: STUN }];
   if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return servers;
+  if (!(await turnAllowed(env))) return servers;
   if (Date.now() - turnCache.at < TURN_REUSE) return [...servers, ...turnCache.servers];
   try {
     const response = await fetch(
@@ -62,13 +105,18 @@ async function iceServers(env) {
         body: JSON.stringify({ ttl: TURN_TTL }),
       },
     );
-    if (!response.ok) return servers;
+    if (!response.ok) {
+      console.log("TURN login request refused", response.status, (await response.text()).slice(0, 200));
+      return servers;
+    }
     const data = await response.json();
     const found = Array.isArray(data.iceServers) ? data.iceServers : [data.iceServers];
     const turn = found.filter((server) => server && server.urls && server.username);
     turnCache = { at: Date.now(), servers: turn };
     servers.push(...turn);
-  } catch {}
+  } catch (error) {
+    console.log("TURN login request failed", String(error).slice(0, 200));
+  }
   return servers;
 }
 
