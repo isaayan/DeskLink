@@ -178,9 +178,16 @@ class SessionFeatureTests(unittest.TestCase):
             with self.connect() as ws:
                 for _ in range(7):
                     ws.send_text(json.dumps({"type": "wake", "mac": "aa-bb-cc-dd-ee-ff"}))
-                for _ in range(6):
-                    self.next_json(ws, "wake_sent")
-                self.assertEqual(self.next_json(ws, "power_error")["code"], "busy")
+                # Replies can arrive in any order: the refusal does not wait for the network.
+                replies = []
+                while len(replies) < 7:
+                    message = ws.receive()
+                    if message.get("text"):
+                        payload = json.loads(message["text"])
+                        if payload["type"] in ("wake_sent", "power_error"):
+                            replies.append((payload["type"], payload.get("code")))
+        self.assertEqual(replies.count(("wake_sent", None)), 6)
+        self.assertEqual(replies.count(("power_error", "busy")), 1)
 
 
 class WakeTargetTests(unittest.TestCase):
