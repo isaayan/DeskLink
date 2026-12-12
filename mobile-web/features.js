@@ -1,217 +1,7 @@
 // DeskLink phone features: files, power, saved computers and waking.
 // app.js exposes window.DeskLinkApp; this file plugs into it.
 (() => {
-  const T = {
-    tr: {
-      tabLocal: "Aynı ağ",
-      tabRemote: "Her yerden",
-      myComputers: "Bilgisayarlarım",
-      noComputers: "Henüz kayıtlı bilgisayar yok. Bilgisayardaki DeskLink'te Her yerden erişim'i aç, sonra QR kodu okut ya da linki aç.",
-      addCode: "Bağlantı linki veya kodu",
-      addCodePlaceholder: "Linki buraya yapıştır",
-      addConnect: "Eşleş ve bağlan",
-      badCode: "Bu link ya da kod geçersiz. Bilgisayardaki Her yerden erişim penceresinden linki yeniden kopyala.",
-      connectBtn: "Bağlan",
-      pairTitle: "Bu bilgisayarla eşleşilsin mi?",
-      pairPcId: "Bilgisayar kimliği",
-      pairRelay: "Sunucu",
-      pairCheck: "Bu kimlik, kendi bilgisayarındaki DeskLink'in Her yerden erişim penceresindekiyle aynı mı? Linki başka birinden aldıysan eşleşme: yazdıkların ve gönderdiğin dosyalar o kişinin bilgisayarına gider.",
-      pairOtherRelay: "Bu link DeskLink'in kendi sunucusunu değil başka bir sunucuyu kullanıyor. Kendin kurmadıysan eşleşme.",
-      pairYes: "Eşleş ve bağlan",
-      pairNo: "Vazgeç",
-      wakeBtn: "Uyandır",
-      removeBtn: "Kaldır",
-      removeConfirm: "{name} bu telefondan kaldırılsın mı?",
-      online: "çevrimiçi",
-      offlineState: "kapalı",
-      remoteHint: "Bağlantı uçtan uca şifrelidir. Aradaki sunucu ekranı, tuşları ve dosyaları göremez.",
-      insecurePage: "Her yerden bağlantı için uygulamayı ya da isaayan.github.io/DeskLink/app adresini kullan.",
-      offline: "Bilgisayar şu an çevrimiçi değil. Açık mı ve DeskLink çalışıyor mu?",
-      badKey: "Bağlantı anahtarı uymadı. Bilgisayardan yeni bir link al.",
-      revoked: "Bu telefon bilgisayardan kaldırılmış. Yeniden eşleşmek için yeni link kullan.",
-      rejected: "Bilgisayardaki kişi bağlantıyı onaylamadı.",
-      full: "Bu bilgisayarda en fazla 20 telefon eşleşebilir. Bilgisayardan kullanmadığın bir telefonu kaldır.",
-      busy: "Çok fazla deneme oldu. Bir dakika sonra tekrar dene.",
-      failed: "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
-      paired: "Eşleşti. Bu bilgisayar artık listende.",
-      files: "Dosyalar",
-      power: "Güç",
-      recent: "Son dosyalar",
-      folders: "Klasörler",
-      search: "Ara",
-      searchPlaceholder: "Dosya adı ara",
-      upload: "Bilgisayara gönder",
-      loading: "Yükleniyor…",
-      empty: "Burada dosya yok.",
-      noResults: "Sonuç bulunamadı.",
-      back: "Geri",
-      desktop: "Masaüstü",
-      documents: "Belgeler",
-      downloads: "İndirilenler",
-      downloading: "İndiriliyor",
-      uploading: "Gönderiliyor",
-      saved: "Kaydedildi: {name}",
-      savedPc: "Bilgisayara kaydedildi: İndirilenler\\DeskLink\\{name}",
-      cancel: "İptal",
-      bigFile: "Bu dosya {size}. Telefonun belleği yetmeyebilir. Yine de indirilsin mi?",
-      offer: "Bilgisayar bir dosya gönderdi: {name} ({size})",
-      download: "İndir",
-      lock: "Kilitle",
-      sleep: "Uyut",
-      hibernate: "Hazırda beklet",
-      restart: "Yeniden başlat",
-      shutdown: "Kapat",
-      confirmPower: "Bilgisayar için \"{action}\" yapılsın mı? Kaydedilmemiş işler kaybolabilir.",
-      powerDone: "Tamam: {action}",
-      scheduled: "Bilgisayar {s} saniye içinde {action}. Vazgeçmek için İptal'e dokun.",
-      cancelled: "İptal edildi.",
-      wakeOthers: "Başka bir bilgisayarı uyandır",
-      wakeOthersHelp: "Bu bilgisayar, aynı evdeki kapalı bilgisayarına uyanma sinyali gönderir.",
-      wakeSent: "Uyanma sinyali gönderildi. Bilgisayarın açılması bir dakika sürebilir.",
-      wakeNoInfo: "Bu bilgisayarın ağ kartı adresi henüz bilinmiyor. Bir kez açıkken bağlan.",
-      wakeHow: "Kapalı bilgisayarı uyandırmak için:",
-      wakeLan: "Aynı Wi-Fi'dan doğrudan (Android uygulaması)",
-      wakeInternet: "İnternetten doğrudan (Android uygulaması, modemde yönlendirme gerekir)",
-      wakeHelper: "Evde açık olan başka bir DeskLink bilgisayarıyla",
-      wakeNoHelper: "Uyandıracak açık bir bilgisayar yok. Bilgisayardaki Uzaktan açma penceresinde seçenekleri görebilirsin.",
-      wakeVia: "{name} üzerinden",
-      close: "Kapat",
-      errors: {
-        files_off: "Bilgisayarda dosya erişimi kapalı.",
-        not_shared: "Bu klasör paylaşılmıyor.",
-        not_found: "Dosya bulunamadı.",
-        bad_path: "Bu konuma erişilemez.",
-        denied: "Bu klasöre erişim izni yok.",
-        too_large: "Dosya çok büyük (en fazla 4 GB).",
-        disk_full: "Bilgisayarda yeterli boş yer yok.",
-        view_only: "Bilgisayar yalnızca izleme modunda.",
-        busy: "Aynı anda en fazla 3 aktarım yapılabilir.",
-        io: "Dosya okunamadı ya da yazılamadı.",
-        failed: "Bilgisayar bu işlemi yapamadı.",
-        unsupported: "Bu bilgisayar bu işlemi desteklemiyor.",
-        bad_mac: "Ağ kartı adresi geçersiz.",
-        send_failed: "Uyanma sinyali gönderilemedi.",
-      },
-    },
-    en: {
-      tabLocal: "Same network",
-      tabRemote: "Anywhere",
-      myComputers: "My computers",
-      noComputers: "No saved computers yet. Turn on Access from anywhere in DeskLink on your computer, then scan the QR code or open the link.",
-      addCode: "Connection link or code",
-      addCodePlaceholder: "Paste the link here",
-      addConnect: "Pair and connect",
-      badCode: "This link or code is not valid. Copy the link again from Access from anywhere on your computer.",
-      connectBtn: "Connect",
-      pairTitle: "Pair with this computer?",
-      pairPcId: "Computer id",
-      pairRelay: "Server",
-      pairCheck: "Is this the same id shown in Access from anywhere in DeskLink on your own computer? If someone else gave you the link, don't pair: what you type and the files you send would go to their computer.",
-      pairOtherRelay: "This link uses a server other than DeskLink's own. Don't pair unless you set it up yourself.",
-      pairYes: "Pair and connect",
-      pairNo: "Cancel",
-      wakeBtn: "Wake",
-      removeBtn: "Remove",
-      removeConfirm: "Remove {name} from this phone?",
-      online: "online",
-      offlineState: "off",
-      remoteHint: "The connection is encrypted end to end. The server in between cannot see the screen, keys or files.",
-      insecurePage: "To connect from anywhere, use the app or isaayan.github.io/DeskLink/app.",
-      offline: "The computer is not online right now. Is it on, with DeskLink running?",
-      badKey: "The connection key did not match. Get a new link from the computer.",
-      revoked: "This phone was removed on the computer. Use a new link to pair again.",
-      rejected: "The person at the computer did not allow the connection.",
-      full: "This computer already has 20 paired phones. Remove one you no longer use on the computer.",
-      busy: "Too many attempts. Try again in a minute.",
-      failed: "Could not connect. Check your internet and try again.",
-      paired: "Paired. This computer is now in your list.",
-      files: "Files",
-      power: "Power",
-      recent: "Recent",
-      folders: "Folders",
-      search: "Search",
-      searchPlaceholder: "Search by file name",
-      upload: "Send to computer",
-      loading: "Loading…",
-      empty: "No files here.",
-      noResults: "No results.",
-      back: "Back",
-      desktop: "Desktop",
-      documents: "Documents",
-      downloads: "Downloads",
-      downloading: "Downloading",
-      uploading: "Sending",
-      saved: "Saved: {name}",
-      savedPc: "Saved on the computer: Downloads\\DeskLink\\{name}",
-      cancel: "Cancel",
-      bigFile: "This file is {size}. Your phone may run out of memory. Download anyway?",
-      offer: "The computer sent a file: {name} ({size})",
-      download: "Download",
-      lock: "Lock",
-      sleep: "Sleep",
-      hibernate: "Hibernate",
-      restart: "Restart",
-      shutdown: "Shut down",
-      confirmPower: "\"{action}\" the computer? Unsaved work may be lost.",
-      powerDone: "Done: {action}",
-      scheduled: "The computer will {action} in {s} seconds. Tap Cancel to stop it.",
-      cancelled: "Cancelled.",
-      wakeOthers: "Wake another computer",
-      wakeOthersHelp: "This computer sends a wake signal to your other computer at the same place.",
-      wakeSent: "Wake signal sent. The computer may take a minute to start.",
-      wakeNoInfo: "This computer's network card address is not known yet. Connect once while it is on.",
-      wakeHow: "To wake a computer that is off:",
-      wakeLan: "Directly from the same Wi-Fi (Android app)",
-      wakeInternet: "Directly over the internet (Android app, needs router forwarding)",
-      wakeHelper: "Through another DeskLink computer that is on at home",
-      wakeNoHelper: "No computer that is on can wake it. See the options in Remote power on, on the computer.",
-      wakeVia: "via {name}",
-      close: "Close",
-      errors: {
-        files_off: "File access is off on the computer.",
-        not_shared: "This folder is not shared.",
-        not_found: "File not found.",
-        bad_path: "This location cannot be opened.",
-        denied: "No permission for this folder.",
-        too_large: "The file is too large (4 GB at most).",
-        disk_full: "Not enough free space on the computer.",
-        view_only: "The computer is in view-only mode.",
-        busy: "At most 3 transfers can run at once.",
-        io: "The file could not be read or written.",
-        failed: "The computer could not do this.",
-        unsupported: "This computer does not support this.",
-        bad_mac: "The network card address is not valid.",
-        send_failed: "The wake signal could not be sent.",
-      },
-    },
-  };
-  T.de = {
-    ...T.en,
-    tabLocal: "Gleiches Netz",
-    tabRemote: "Überall",
-    myComputers: "Meine Computer",
-    connectBtn: "Verbinden",
-    wakeBtn: "Aufwecken",
-    removeBtn: "Entfernen",
-    files: "Dateien",
-    power: "Energie",
-    recent: "Zuletzt",
-    folders: "Ordner",
-    search: "Suchen",
-    upload: "An Computer senden",
-    download: "Herunterladen",
-    lock: "Sperren",
-    sleep: "Energie sparen",
-    hibernate: "Ruhezustand",
-    restart: "Neu starten",
-    shutdown: "Herunterfahren",
-    cancel: "Abbrechen",
-    close: "Schließen",
-    back: "Zurück",
-    desktop: "Desktop",
-    documents: "Dokumente",
-    downloads: "Downloads",
-  };
+  const T = window.DeskLinkFeatureText || { en: { errors: {} } };
 
   const native = (() => {
     try {
@@ -226,6 +16,11 @@
   let app = null;
   let meta = {};
   let nextId = 1;
+  // What the computer lets this phone do with files (sent with the folder list).
+  let filePerms = { browse: true, upload: true, max_bytes: 4 * 1024 ** 3 };
+  const rootWrite = {};
+  let uploadTarget = null; // { root, path } when sending into the open folder
+  let filesOnly = false;
   const downloads = new Map();
   const uploads = new Map();
   let binaryChain = Promise.resolve();
@@ -321,11 +116,51 @@
 
   function openFiles() {
     $("filesModal").classList.remove("hidden");
+    send({ type: "fs_roots" }); // Also tells us what we may do.
+    updateUploadUi();
     showTab(listState.tab);
+  }
+
+  // A files-only connection: the file browser is the whole page.
+  function openFilesOnly() {
+    filesOnly = true;
+    document.body.classList.add("files-only-mode");
+    updateFilesOnlyLabel();
+    openFiles();
+  }
+
+  function closeFilesOnly() {
+    if (!filesOnly) return;
+    filesOnly = false;
+    document.body.classList.remove("files-only-mode");
+    $("filesOnlyLabel").classList.add("hidden");
+    $("filesModal").classList.add("hidden");
+  }
+
+  function updateFilesOnlyLabel() {
+    const label = $("filesOnlyLabel");
+    label.textContent = t("filesOnlyTitle", { name: meta.hostname || "" });
+    label.classList.toggle("hidden", !filesOnly);
+  }
+
+  function closeFilesSheet() {
+    if (filesOnly) app.disconnect();
+    else $("filesModal").classList.add("hidden");
+  }
+
+  function updateUploadUi() {
+    const canSend = filePerms.upload !== false;
+    $("filesUploadBtn").classList.toggle("hidden", !canSend);
+    const limit = $("filesLimit");
+    limit.textContent = canSend ? t("limitText", { size: formatSize(filePerms.max_bytes) }) : "";
+    limit.classList.toggle("hidden", !canSend);
+    $("filesUploadLabel").textContent = uploadTarget ? t("uploadHere") : t("upload");
   }
 
   function showTab(tab) {
     listState.tab = tab;
+    uploadTarget = null;
+    updateUploadUi();
     document.querySelectorAll("[data-files-tab]").forEach((button) => {
       button.classList.toggle("active", button.dataset.filesTab === tab);
     });
@@ -374,6 +209,8 @@
   }
 
   function renderRoots(roots) {
+    uploadTarget = null;
+    updateUploadUi();
     const list = $("filesList");
     list.replaceChildren();
     $("filesPath").classList.add("hidden");
@@ -389,6 +226,9 @@
 
   function renderListing(listing) {
     if (listState.tab !== "folders") return;
+    // A folder the computer lets phones write to: uploads go here instead of the inbox.
+    uploadTarget = rootWrite[listing.root] ? { root: listing.root, path: listing.path || "" } : null;
+    updateUploadUi();
     const list = $("filesList");
     list.replaceChildren();
     const pathBar = $("filesPath");
@@ -432,10 +272,21 @@
     }
   }
 
-  function startDownload(root, path, name, size) {
-    if (!native && size > 1024 * 1024 * 1024 && !confirm(t("bigFile", { size: formatSize(size) }))) return;
+  async function startDownload(root, path, name, size) {
+    let writer = null;
+    if (!native && window.showSaveFilePicker) {
+      // Computer browsers: write straight to a file, so size is not limited by memory.
+      try {
+        const handle = await window.showSaveFilePicker({ suggestedName: name });
+        writer = await handle.createWritable();
+      } catch (error) {
+        if (error && error.name === "AbortError") return; // The user closed the dialog.
+        writer = null;
+      }
+    }
+    if (!native && !writer && size > 1024 * 1024 * 1024 && !confirm(t("bigFile", { size: formatSize(size) }))) return;
     const id = nextId++;
-    downloads.set(id, { id, name, size, received: 0, parts: [], saveId: null, pending: Promise.resolve() });
+    downloads.set(id, { id, name, size, received: 0, parts: [], saveId: null, writer, pending: Promise.resolve() });
     renderTransfers();
     send({ type: "fs_get", id, root, path });
   }
@@ -444,7 +295,9 @@
   function dropDownload(id) {
     const item = downloads.get(id);
     downloads.delete(id);
-    if (item && native) {
+    if (item && item.writer) {
+      item.pending = item.pending.then(() => item.writer.abort()).catch(() => {});
+    } else if (item && native) {
       item.pending = item.pending
         .then(() => item.saveId && native.saveAbort({ id: item.saveId }))
         .catch(() => {});
@@ -469,7 +322,9 @@
     const item = downloads.get(id);
     if (!item) return;
     item.received += bytes.length;
-    if (native) {
+    if (item.writer) {
+      item.pending = item.pending.then(() => item.writer.write(bytes));
+    } else if (native) {
       // Stream straight into the phone's Downloads folder.
       item.pending = item.pending.then(async () => {
         if (!item.saveId) item.saveId = (await native.saveStart({ name: item.name, size: item.size })).id;
@@ -487,7 +342,10 @@
     downloads.delete(id);
     renderTransfers();
     try {
-      if (native) {
+      if (item.writer) {
+        await item.pending;
+        await item.writer.close();
+      } else if (native) {
         await item.pending;
         if (!item.saveId) item.saveId = (await native.saveStart({ name: item.name, size: item.size })).id;
         await native.saveEnd({ id: item.saveId });
@@ -508,11 +366,18 @@
   }
 
   async function sendFiles(fileList) {
+    const target = uploadTarget;
     for (const file of fileList) {
+      if (file.size > filePerms.max_bytes) {
+        notice(t("tooBig", { name: file.name, size: formatSize(filePerms.max_bytes) }), null, null, 8000);
+        continue;
+      }
       const id = nextId++;
       uploads.set(id, { id, name: file.name, size: file.size, sent: 0, file, cancelled: false });
       renderTransfers();
-      send({ type: "fs_put", id, name: file.name, size: file.size });
+      const put = { type: "fs_put", id, name: file.name, size: file.size };
+      if (target) Object.assign(put, target);
+      send(put);
     }
   }
 
@@ -626,6 +491,10 @@
       connect.type = "button";
       connect.addEventListener("click", () => app.connectRemote(pc));
       actions.appendChild(connect);
+      const filesOnlyBtn = el("button", "seg-btn", t("filesBtn"));
+      filesOnlyBtn.type = "button";
+      filesOnlyBtn.addEventListener("click", () => app.connectRemote(pc, "files"));
+      actions.appendChild(filesOnlyBtn);
       if (pc.wake && pc.wake.mac) {
         const wake = el("button", "seg-btn", t("wakeBtn"));
         wake.type = "button";
@@ -693,7 +562,8 @@
   function wakeThrough(helper, target) {
     return new Promise((resolve) => {
       let done = false;
-      const socket = new DeskLinkRemote.RemoteSocket(helper);
+      // Files-only is enough to send a wake signal, and a helper can trust that without the screen.
+      const socket = new DeskLinkRemote.RemoteSocket(helper, { mode: "files" });
       const finish = (ok) => {
         if (done) return;
         done = true;
@@ -742,10 +612,18 @@
           $("filesBtn").classList.toggle("hidden", !hasFiles);
           $("powerBtn").classList.toggle("hidden", !msg.features.includes("power"));
           rememberComputer(msg);
+          updateFilesOnlyLabel();
         }
         return true;
       case "fs_roots":
-        if (listState.tab === "folders") renderRoots(msg.roots || []);
+        filePerms = {
+          browse: msg.browse !== false,
+          upload: msg.upload !== false,
+          max_bytes: Number(msg.max_bytes) > 0 ? Number(msg.max_bytes) : 4 * 1024 ** 3,
+        };
+        for (const root of msg.roots || []) rootWrite[root.id] = Boolean(root.write);
+        updateUploadUi();
+        if (listState.tab === "folders" && !listState.root) renderRoots(msg.roots || []);
         return true;
       case "fs_list":
         renderListing(msg);
@@ -771,7 +649,9 @@
       case "fs_saved": {
         uploads.delete(msg.id);
         renderTransfers();
-        notice(t("savedPc", { name: msg.name }));
+        notice(t("savedPc", { name: msg.name, folder: msg.folder || "DeskLink" }));
+        // Show the new file if it went into the folder that is open.
+        if (listState.tab === "folders" && listState.root && uploadTarget) requestList(listState.root, listState.path);
         return true;
       }
       case "fs_offer": {
@@ -839,6 +719,35 @@
     renderComputers();
   }
 
+  // Computers: drag files onto the file browser to send them.
+  function bindDrop() {
+    const card = $("filesModal").querySelector(".files-sheet");
+    const hint = $("filesDropHint");
+    let depth = 0;
+    const canDrop = (e) => filePerms.upload !== false && app.isOpen()
+      && e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+    card.addEventListener("dragenter", (e) => {
+      if (!canDrop(e)) return;
+      e.preventDefault();
+      depth += 1;
+      hint.classList.remove("hidden");
+    });
+    card.addEventListener("dragover", (e) => {
+      if (canDrop(e)) e.preventDefault();
+    });
+    card.addEventListener("dragleave", () => {
+      depth = Math.max(0, depth - 1);
+      if (!depth) hint.classList.add("hidden");
+    });
+    card.addEventListener("drop", (e) => {
+      depth = 0;
+      hint.classList.add("hidden");
+      if (!canDrop(e)) return;
+      e.preventDefault();
+      sendFiles([...e.dataTransfer.files]);
+    });
+  }
+
   function applyLanguage() {
     document.querySelectorAll("[data-f]").forEach((node) => {
       node.textContent = t(node.dataset.f);
@@ -879,10 +788,18 @@
     for (const id of ["filesModal", "powerModal"]) {
       const modal = $(id);
       modal.addEventListener("click", (e) => {
-        if (e.target === modal) modal.classList.add("hidden");
+        // The files-only page has nothing behind it, so a tap outside does not close it.
+        if (e.target === modal && !(id === "filesModal" && filesOnly)) modal.classList.add("hidden");
       });
     }
-    $("closeFilesModal").addEventListener("click", () => $("filesModal").classList.add("hidden"));
+    $("closeFilesModal").addEventListener("click", closeFilesSheet);
+    $("connectFilesBtn").addEventListener("click", () => app.connectLocal("files"));
+    $("pairFilesBtn").addEventListener("click", () => {
+      const target = pendingPairing;
+      closePairing();
+      if (target) app.connectRemote(target, "files");
+    });
+    bindDrop();
     $("closePowerModal").addEventListener("click", () => $("powerModal").classList.add("hidden"));
     document.querySelectorAll("[data-files-tab]").forEach((button) => {
       button.addEventListener("click", () => showTab(button.dataset.filesTab));
@@ -955,6 +872,7 @@
 
   window.DeskLinkFeatures = {
     init, onMessage, onBinary, onDisconnected, applyLanguage, notice, t, setTab, startPairing,
+    openFilesOnly, closeFilesOnly,
   };
   if (window.DeskLinkApp) init(window.DeskLinkApp);
 })();

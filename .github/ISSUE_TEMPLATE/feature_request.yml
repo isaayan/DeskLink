@@ -1,16 +1,16 @@
-name: Özellik önerisi / Feature request
-description: Yeni bir fikir öner / Suggest an idea
+name: Feature request
+description: Suggest an idea
 labels: [enhancement]
 body:
   - type: textarea
     id: need
     attributes:
-      label: Hangi sorunu çözecek? / What problem would it solve?
+      label: What problem would it solve?
     validations:
       required: true
   - type: textarea
     id: idea
     attributes:
-      label: Önerin / Your suggestion
+      label: Your suggestion
     validations:
       required: true

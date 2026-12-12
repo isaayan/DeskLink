@@ -109,6 +109,24 @@ def signature_matches(key: str, supplied: object, *parts: str) -> bool:
 
 
 # ----- Settings -----
+# What a paired phone may open: the screen and files, or files only.
+ACCESS = ("all", "files")
+# Which connections a phone may open without anyone at this computer saying yes.
+UNATTENDED = ("off", "files", "all")
+MODES = ("screen", "files")
+
+
+def mode_allowed(mode: str, level: str) -> bool:
+    """Is a connection of this mode covered by an access or unattended level?"""
+    return level == "all" or (level == "files" and mode == "files")
+
+
+def offer_parts(pc_id: str, nonce: str, offer_print: str, mode: str) -> Tuple[str, ...]:
+    # Screen offers keep the 3.0 format, so older phones still connect.
+    parts = ("offer", pc_id, nonce, offer_print)
+    return parts + ("files",) if mode == "files" else parts
+
+
 @dataclass
 class RemoteSettings:
     enabled: bool = False
@@ -116,7 +134,8 @@ class RemoteSettings:
     pc_id: str = field(default_factory=new_pc_id)
     claim: str = field(default_factory=lambda: secrets.token_urlsafe(24))
     key: str = field(default_factory=new_key)
-    approve_new: bool = False
+    # Ask on this computer before a phone pairs or connects, unless that phone is trusted.
+    ask_to_connect: bool = True
     devices: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     @classmethod
@@ -125,7 +144,7 @@ class RemoteSettings:
         if not isinstance(raw, dict):
             return settings
         settings.enabled = raw.get("enabled") is True
-        settings.approve_new = raw.get("approve_new") is True
+        settings.ask_to_connect = raw.get("ask_to_connect") is not False
         relay = clean_relay(raw.get("relay"))
         if relay:
             settings.relay = relay
@@ -149,6 +168,10 @@ class RemoteSettings:
                         "secret": info["secret"],
                         "added": int(info.get("added", 0) or 0),
                         "last_seen": int(info.get("last_seen", 0) or 0),
+                        "access": info.get("access") if info.get("access") in ACCESS else "all",
+                        "unattended": (
+                            info.get("unattended") if info.get("unattended") in UNATTENDED else "off"
+                        ),
                     }
         return settings
 
@@ -159,7 +182,7 @@ class RemoteSettings:
             "pc_id": self.pc_id,
             "claim": self.claim,
             "key": self.key,
-            "approve_new": self.approve_new,
+            "ask_to_connect": self.ask_to_connect,
             "devices": {key: dict(value) for key, value in self.devices.items()},
         }
 
@@ -385,6 +408,13 @@ async def close_peer(peer) -> None:
 
 
 SessionRunner = Callable[[ChannelTransport, Dict[str, Any]], Awaitable[Optional[int]]]
+# approve({"name", "mode", "pairing"}) resolves to True when someone at this computer says yes.
+Approver = Callable[[Dict[str, Any]], Awaitable[bool]]
+
+# A phone that someone approved may come back this long after it left, without a new
+# question, so a dropped mobile connection does not need someone at the computer again.
+RECONNECT_GRACE = 2 * 60
+APPROVAL_SECONDS = 60
 
 
 class RemoteAgent:
@@ -395,7 +425,7 @@ class RemoteAgent:
         settings: RemoteSettings,
         run_session: SessionRunner,
         save: Callable[[], None] = lambda: None,
-        approve: Optional[Callable[[str], Awaitable[bool]]] = None,
+        approve: Optional[Approver] = None,
         on_change: Callable[[], None] = lambda: None,
     ):
         self.settings = settings
@@ -415,6 +445,7 @@ class RemoteAgent:
         self._nonces: Dict[str, float] = {}
         self._registered = False
         self._approving = asyncio.Lock()
+        self._approved: Dict[str, Tuple[str, float]] = {}  # device -> (mode, when it left)
 
     # Called from any thread
     def restart(self) -> None:
@@ -542,6 +573,7 @@ class RemoteAgent:
         offer_sdp = str(msg.get("sdp", ""))
         nonce = str(msg.get("nonce", ""))
         device_id = msg.get("device")
+        mode = "files" if msg.get("mode") == "files" else "screen"
         pc_id = self.settings.pc_id
         if len(offer_sdp) > 60000 or not re.fullmatch(r"[A-Za-z0-9_-]{16,64}", nonce):
             return
@@ -555,7 +587,8 @@ class RemoteAgent:
                 return
             key = device["secret"]
         offer_print = sdp_fingerprints(offer_sdp)
-        if not offer_print or not signature_matches(key, msg.get("sig"), "offer", pc_id, nonce, offer_print):
+        parts = offer_parts(pc_id, nonce, offer_print, mode)
+        if not offer_print or not signature_matches(key, msg.get("sig"), *parts):
             # Wrong keys are counted apart, so junk cannot lock real phones out.
             if not self._over_limit(self._failures, 30):
                 await self._send_relay({"to": sid, "type": "denied", "reason": "key"})
@@ -569,13 +602,21 @@ class RemoteAgent:
             await self._send_relay({"to": sid, "type": "denied", "reason": "full"})
             return
         name = device_name(msg.get("name"))
-        if pairing and self.settings.approve_new and self.approve is not None:
+        if not pairing and not mode_allowed(mode, self.settings.devices[str(device_id)].get("access", "all")):
+            await self._send_relay({"to": sid, "type": "denied", "reason": "files_only"})
+            return
+        if self._must_ask(None if pairing else str(device_id), mode):
             if self._approving.locked():  # One question on screen at a time.
                 await self._send_relay({"to": sid, "type": "denied", "reason": "busy"})
                 return
+            # Tell the phone to keep waiting while someone here decides.
+            await self._send_relay({"to": sid, "type": "waiting", "seconds": APPROVAL_SECONDS})
             async with self._approving:
                 try:
-                    allowed = await asyncio.wait_for(self.approve(name), timeout=60)
+                    allowed = await asyncio.wait_for(
+                        self.approve({"name": name, "mode": mode, "pairing": pairing}),
+                        timeout=APPROVAL_SECONDS,
+                    )
                 except asyncio.TimeoutError:
                     allowed = False
             if not allowed:
@@ -608,17 +649,25 @@ class RemoteAgent:
                 self._changed()
                 device_id = secrets.token_urlsafe(12)
                 secret = secrets.token_urlsafe(32)
+                # A phone approved for files only stays files-only until someone here widens it.
                 self.settings.devices[device_id] = {
                     "name": name, "secret": secret, "added": int(time.time()), "last_seen": 0,
+                    "access": "files" if mode == "files" else "all", "unattended": "off",
                 }
                 await transport.send_text(json.dumps({
                     "type": "paired", "device": device_id, "secret": secret, "pc_id": pc_id,
                 }))
             self.settings.devices[str(device_id)]["last_seen"] = int(time.time())
             self.save()
-            code = await self.run_session(
-                transport, {"kind": "remote", "name": name, "device": str(device_id)}
-            )
+            code = None
+            try:
+                code = await self.run_session(
+                    transport, {"kind": "remote", "name": name, "device": str(device_id), "mode": mode}
+                )
+            finally:
+                # A phone the owner cut off must not walk back in during the grace period.
+                if code != CLOSE_REVOKED and str(device_id) in self.settings.devices:
+                    self._approved[str(device_id)] = (mode, time.monotonic())
             await transport.close(code)
         except (asyncio.TimeoutError, RemoteClosed):
             pass
@@ -628,6 +677,26 @@ class RemoteAgent:
             self.peers.pop(sid, None)
             await close_peer(peer)
 
+    def _must_ask(self, device_id: Optional[str], mode: str) -> bool:
+        """Does someone at this computer have to say yes to this connection?"""
+        if self.approve is None or not self.settings.ask_to_connect:
+            return False
+        if device_id is None:
+            return True  # Pairing a new phone.
+        device = self.settings.devices.get(device_id, {})
+        if mode_allowed(mode, device.get("unattended", "off")):
+            return False  # Trusted while someone was at both ends.
+        recent = self._approved.get(device_id)
+        if recent and time.monotonic() - recent[1] < RECONNECT_GRACE and mode_allowed(
+            mode, "all" if recent[0] == "screen" else "files"
+        ):
+            return False
+        return True
+
+    def forget_approval(self, device_id: str) -> None:
+        """The next connection from this phone asks again."""
+        self._approved.pop(device_id, None)
+
     def _changed(self) -> None:
         try:
             self.on_change()
@@ -636,4 +705,5 @@ class RemoteAgent:
 
     def revoke(self, device_id: str) -> None:
         self.settings.devices.pop(device_id, None)
+        self._approved.pop(device_id, None)
         self.save()

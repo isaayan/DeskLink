@@ -83,7 +83,7 @@ class SessionFeatureTests(unittest.TestCase):
         with self.connect() as ws:
             ws.send_text(json.dumps({"type": "fs_roots", "req": 1}))
             roots = self.next_json(ws, "fs_roots")
-            self.assertEqual(roots["roots"], [{"id": "shared", "name": "Shared"}])
+            self.assertEqual(roots["roots"], [{"id": "shared", "name": "Shared", "write": False}])
             self.assertEqual(roots["req"], 1)
             ws.send_text(json.dumps({"type": "fs_list", "root": "shared", "path": ""}))
             listing = self.next_json(ws, "fs_list")
@@ -137,6 +137,44 @@ class SessionFeatureTests(unittest.TestCase):
         self.assertEqual(saved["name"], "photo.jpg")
         self.assertEqual((self.inbox / "photo.jpg").read_bytes(), b"abcdef")
         self.assertIn("file", self.received)
+
+    @contextmanager
+    def connect_files_only(self):
+        with suppress(CancelledError, FutureCancelled):
+            with self.client.websocket_connect("/ws?pin=4321&mode=files") as ws:
+                yield ws
+
+    def test_files_only_connection_moves_files_but_nothing_else(self):
+        with self.connect_files_only() as ws:
+            meta = self.next_json(ws, "meta")
+            self.assertEqual(meta["mode"], "files")
+            self.assertEqual(meta["features"], ["files", "wake"])
+            ws.send_text(json.dumps({"type": "power", "action": "lock"}))
+            self.assertEqual(self.next_json(ws, "power_error")["code"], "files_only")
+            ws.send_text(json.dumps({"type": "fs_roots"}))
+            roots = self.next_json(ws, "fs_roots")
+            self.assertEqual(roots["roots"][0]["id"], "shared")
+            self.assertTrue(roots["upload"])
+            ws.send_text(json.dumps({"type": "fs_put", "id": 7, "name": "a.txt", "size": 2}))
+            self.next_json(ws, "fs_put_ready")
+            ws.send_bytes(features.pack(features.UPLOAD_TAG, 7, b"hi"))
+            ws.send_text(json.dumps({"type": "fs_put_end", "id": 7}))
+            self.next_json(ws, "fs_saved")
+            # Mouse and keys are ignored; the next answer is still for files.
+            ws.send_text(json.dumps({"type": "click", "x": 0.5, "y": 0.5}))
+            ws.send_text(json.dumps({"type": "ping", "t": 1}))
+            self.next_json(ws, "pong")
+        self.assertEqual((self.inbox / "a.txt").read_bytes(), b"hi")
+
+    def test_files_only_connection_sends_no_screen(self):
+        with self.connect_files_only() as ws:
+            self.next_json(ws, "meta")
+            ws.send_text(json.dumps({"type": "ping", "t": 1}))
+            for _ in range(20):
+                message = ws.receive()
+                self.assertIsNone(message.get("bytes"), "a screen frame was sent")
+                if message.get("text") and json.loads(message["text"])["type"] == "pong":
+                    break
 
     def test_view_only_blocks_files_and_power(self):
         with patch.object(server.state, "view_only", True), patch.object(power, "run_action") as run:

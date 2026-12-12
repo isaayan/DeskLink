@@ -42,7 +42,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.0.1"
+VERSION = "3.1.0"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -148,7 +148,7 @@ class ServerState:
         self.features.on_file_received = lambda path: self.emit("file", {"path": path})
         self.remote_settings = remote.RemoteSettings()
         self.save_settings: Callable[[], None] = lambda: None
-        self.approve_device: Optional[Callable[[str], Awaitable[bool]]] = None
+        self.approve_device: Optional[remote.Approver] = None
         self.agent: Optional[remote.RemoteAgent] = None
         self._monitors_cache = self._read_monitors()
 
@@ -181,7 +181,43 @@ class ServerState:
                 _input_executor.submit(session.release_buttons)
             session.post({"type": "meta", "view_only": enabled})
 
+    def device_connected(self, device_id: str) -> bool:
+        return any(s.info.get("device") == device_id for s in self.clients)
+
+    def set_unattended(self, device_id: str, level: str) -> bool:
+        """Let a paired phone connect without anyone saying yes here.
+
+        Only while that phone is connected right now: someone has the phone in hand
+        and is at this computer, so a stolen link or a guess cannot switch this on.
+        Turning it off works any time.
+        """
+        device = self.remote_settings.devices.get(device_id)
+        if device is None or level not in remote.UNATTENDED:
+            return False
+        if level != "off" and not self.device_connected(device_id):
+            return False
+        device["unattended"] = level
+        if level == "off" and self.agent:
+            self.agent.forget_approval(device_id)
+        return True
+
+    def set_access(self, device_id: str, access: str) -> bool:
+        """Limit a paired phone to files, or give it the screen back."""
+        device = self.remote_settings.devices.get(device_id)
+        if device is None or access not in remote.ACCESS:
+            return False
+        device["access"] = access
+        if access == "files":
+            if device.get("unattended") == "all":
+                device["unattended"] = "files"
+            for session in list(self.clients):
+                if session.info.get("device") == device_id and session.info.get("mode") != "files":
+                    session.kick(remote.CLOSE_REVOKED)
+        return True
+
     def disconnect_device(self, device_id: str) -> None:
+        if self.agent:
+            self.agent.forget_approval(device_id)
         for session in list(self.clients):
             if session.info.get("device") == device_id:
                 session.kick(remote.CLOSE_REVOKED)
@@ -632,11 +668,12 @@ class WebSocketTransport:
 
 
 @app.websocket("/ws")
-async def websocket_endpoint(ws: WebSocket, pin: str = Query(default="")):
+async def websocket_endpoint(ws: WebSocket, pin: str = Query(default=""), mode: str = Query(default="")):
     if not await _accept_if_authorized(ws, pin.strip()):
         return
     device = ws.client.host if ws.client else ""
-    code = await run_client(WebSocketTransport(ws), {"kind": "local", "name": device, "device": ""})
+    info = {"kind": "local", "name": device, "device": "", "mode": "files" if mode == "files" else "screen"}
+    code = await run_client(WebSocketTransport(ws), info)
     if code is not None:
         try:
             await ws.close(code=code)
@@ -648,6 +685,8 @@ async def run_client(transport, info: Dict[str, str]) -> Optional[int]:
     """Serve one phone until it leaves. Returns a close code if we sent it away."""
     session = ClientSession(asyncio.get_running_loop())
     session.info = dict(info)
+    session.info.setdefault("mode", "screen")
+    session.transfers = features.SessionFiles(files_only=session.info["mode"] == "files")
     state.clients.add(session)
     state.notify()
     state.emit("connected", session.info)
@@ -670,8 +709,13 @@ async def run_client(transport, info: Dict[str, str]) -> Optional[int]:
 def _session_meta(session: ClientSession) -> Dict[str, Any]:
     settings = state.remote_settings
     wake = state.features.wake_info
+    files_only = session.info.get("mode") == "files"
+    device = settings.devices.get(session.info.get("device", ""), {})
     return {
-        "features": ["files", "power", "wake"],
+        "features": ["files", "wake"] if files_only else ["files", "power", "wake"],
+        "mode": session.info.get("mode", "screen"),
+        "access": device.get("access", "all"),
+        "unattended": device.get("unattended", "off"),
         "connection": session.info.get("kind", "local"),
         "pc_id": settings.pc_id if settings.enabled else "",
         "relay": settings.relay if settings.enabled else "",
@@ -694,6 +738,27 @@ async def _run_session(transport, session: ClientSession) -> None:
             await transport.send_bytes(data)
 
     session.send_text = safe_send_text
+
+    if session.info.get("mode") == "files":
+        await safe_send_text(json.dumps({
+            "type": "meta",
+            "view_only": state.view_only,
+            "hostname": socket.gethostname(),
+            **_session_meta(session),
+        }))
+        runner = asyncio.create_task(features.run_files_only(
+            transport.receive, state.features, session.transfers,
+            safe_send_text, safe_send_bytes, session.tasks,
+        ))
+        closed = asyncio.create_task(session.closed.wait())
+        try:
+            await asyncio.wait([runner, closed], return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in (runner, closed):
+                task.cancel()
+            # The phone leaving ends the runner with an error; that is the normal way out.
+            await asyncio.gather(runner, closed, return_exceptions=True)
+        return
 
     await safe_send_text(
         json.dumps(

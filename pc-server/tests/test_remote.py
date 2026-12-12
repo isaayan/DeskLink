@@ -65,8 +65,16 @@ class SigningTests(unittest.TestCase):
         raw = settings.to_config()
         raw["devices"]["bad id!"] = {"secret": "x" * 40}
         raw["devices"]["shortsecret"] = {"secret": "x"}
+        raw["devices"]["junklevels"] = {"secret": "y" * 40, "access": "root", "unattended": "always"}
         loaded = remote.RemoteSettings.from_config(json.loads(json.dumps(raw)))
-        self.assertEqual(loaded.to_config()["devices"], settings.devices)
+        expected = dict(settings.devices["abcdefgh12"], access="all", unattended="off")
+        self.assertEqual(loaded.to_config()["devices"]["abcdefgh12"], expected)
+        self.assertEqual(set(loaded.devices), {"abcdefgh12", "junklevels"})
+        junk = loaded.devices["junklevels"]
+        self.assertEqual((junk["access"], junk["unattended"]), ("all", "off"))
+        # Asking before each connection is on unless it was turned off.
+        self.assertTrue(loaded.ask_to_connect)
+        self.assertFalse(remote.RemoteSettings.from_config({"ask_to_connect": False}).ask_to_connect)
         self.assertEqual((loaded.pc_id, loaded.key, loaded.enabled), (settings.pc_id, settings.key, True))
         self.assertFalse(remote.RemoteSettings.from_config({"pc_id": "012345678"}).pc_id.startswith("0"))
 
@@ -152,6 +160,66 @@ class SafetyTests(unittest.TestCase):
         return None
 
 
+class ApprovalRuleTests(unittest.TestCase):
+    """When does someone at the computer have to say yes?"""
+
+    def setUp(self):
+        self.settings = remote.RemoteSettings()
+        self.settings.devices["phone"] = {"name": "P", "secret": "s", "access": "all", "unattended": "off"}
+
+        async def approve(request):
+            return True
+
+        self.agent = remote.RemoteAgent(self.settings, SafetyTests._never, approve=approve)
+
+    def test_every_connection_asks_by_default(self):
+        self.assertTrue(self.agent._must_ask(None, "screen"))
+        self.assertTrue(self.agent._must_ask("phone", "screen"))
+        self.assertTrue(self.agent._must_ask("phone", "files"))
+
+    def test_unattended_files_covers_files_only(self):
+        self.settings.devices["phone"]["unattended"] = "files"
+        self.assertFalse(self.agent._must_ask("phone", "files"))
+        self.assertTrue(self.agent._must_ask("phone", "screen"))
+        self.assertTrue(self.agent._must_ask(None, "files"))  # Pairing always asks.
+
+    def test_unattended_all_covers_both(self):
+        self.settings.devices["phone"]["unattended"] = "all"
+        self.assertFalse(self.agent._must_ask("phone", "screen"))
+        self.assertFalse(self.agent._must_ask("phone", "files"))
+
+    def test_a_dropped_connection_comes_back_without_asking_for_a_short_while(self):
+        self.agent._approved["phone"] = ("files", time.monotonic())
+        self.assertFalse(self.agent._must_ask("phone", "files"))
+        self.assertTrue(self.agent._must_ask("phone", "screen"))  # Files approval is not screen approval.
+        self.agent._approved["phone"] = ("screen", time.monotonic() - remote.RECONNECT_GRACE - 1)
+        self.assertTrue(self.agent._must_ask("phone", "screen"))
+        self.agent._approved["phone"] = ("screen", time.monotonic())
+        self.agent.forget_approval("phone")
+        self.assertTrue(self.agent._must_ask("phone", "screen"))
+
+    def test_turning_asking_off_or_having_nobody_to_ask_lets_phones_in(self):
+        self.settings.ask_to_connect = False
+        self.assertFalse(self.agent._must_ask("phone", "screen"))
+        self.settings.ask_to_connect = True
+        self.agent.approve = None
+        self.assertFalse(self.agent._must_ask("phone", "screen"))
+
+    def test_files_mode_is_part_of_the_signature(self):
+        files_parts = remote.offer_parts("pc", "n", "fp", "files")
+        screen_parts = remote.offer_parts("pc", "n", "fp", "screen")
+        self.assertEqual(screen_parts, ("offer", "pc", "n", "fp"))
+        sig = remote.sign("k", *files_parts)
+        self.assertTrue(remote.signature_matches("k", sig, *files_parts))
+        self.assertFalse(remote.signature_matches("k", sig, *screen_parts))
+
+    def test_access_levels(self):
+        self.assertTrue(remote.mode_allowed("screen", "all"))
+        self.assertTrue(remote.mode_allowed("files", "files"))
+        self.assertFalse(remote.mode_allowed("screen", "files"))
+        self.assertFalse(remote.mode_allowed("files", "off"))
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -203,7 +271,7 @@ class EndToEndTests(unittest.TestCase):
     def count_save(self):
         self.saved += 1
 
-    async def phone(self, key, device=None, payload=b""):
+    async def phone(self, key, device=None, payload=b"", mode="screen"):
         from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription
 
         url = f"ws://127.0.0.1:{self.port}/ws/phone/{self.settings.pc_id}"
@@ -225,12 +293,15 @@ class EndToEndTests(unittest.TestCase):
             nonce = secrets.token_urlsafe(16)
             offer_sdp = peer.localDescription.sdp
             offer_print = remote.sdp_fingerprints(offer_sdp)
-            sig = remote.sign(key, "offer", self.settings.pc_id, nonce, offer_print)
+            sig = remote.sign(key, *remote.offer_parts(self.settings.pc_id, nonce, offer_print, mode))
             await relay.send(json.dumps({
                 "type": "offer", "sdp": offer_sdp, "nonce": nonce, "sig": sig,
-                "device": device, "name": "Test phone",
+                "device": device, "name": "Test phone", "mode": mode,
             }))
             answer = json.loads(await asyncio.wait_for(relay.recv(), 20))
+            waited = answer["type"] == "waiting"
+            if waited:
+                answer = json.loads(await asyncio.wait_for(relay.recv(), 20))
             if answer["type"] != "answer":
                 await remote.close_peer(peer)
                 return answer
@@ -240,7 +311,7 @@ class EndToEndTests(unittest.TestCase):
             ))
             await peer.setRemoteDescription(RTCSessionDescription(answer["sdp"], "answer"))
             await asyncio.wait_for(opened, 20)
-            result = {"type": "connected"}
+            result = {"type": "connected", "waited": waited}
             if device is None:
                 result["paired"] = json.loads(await asyncio.wait_for(inbox.get(), 10))
             channel.send("hello")
@@ -304,6 +375,74 @@ class EndToEndTests(unittest.TestCase):
 
         asyncio.run(scenario())
         self.assertEqual([s["kind"] for s in self.sessions], ["remote", "remote"])
+
+    def test_approval_access_and_trusted_phones(self):
+        answers = []
+
+        async def approve(request):
+            answers.append(request)
+            return request["name"] == "Test phone" and len(answers) != 2
+
+        async def scenario():
+            agent = remote.RemoteAgent(self.settings, self.echo_session, approve=approve)
+            agent.start(asyncio.get_running_loop())
+            for _ in range(100):
+                if agent.status == "online":
+                    break
+                await asyncio.sleep(0.05)
+
+            first = await self.phone(self.settings.key, mode="files")
+            self.assertTrue(first["waited"])
+            device, secret = first["paired"]["device"], first["paired"]["secret"]
+            self.assertEqual(answers[-1], {"name": "Test phone", "mode": "files", "pairing": True})
+            # Approved for files only, so it is paired for files only.
+            self.assertEqual(self.settings.devices[device]["access"], "files")
+            self.settings.devices[device]["access"] = "all"
+
+            # Someone at the computer says no.
+            agent.forget_approval(device)
+            refused = await self.phone(secret, device=device)
+            self.assertEqual((refused["type"], refused["reason"]), ("denied", "rejected"))
+
+            # A files-only phone cannot open the screen, and nobody is asked about it.
+            self.settings.devices[device]["access"] = "files"
+            asked = len(answers)
+            blocked = await self.phone(secret, device=device, mode="screen")
+            self.assertEqual(blocked["reason"], "files_only")
+            self.assertEqual(len(answers), asked)
+
+            # Trusted for files: connects with nobody asked.
+            agent.forget_approval(device)
+            self.settings.devices[device]["unattended"] = "files"
+            trusted = await self.phone(secret, device=device, mode="files")
+            self.assertEqual((trusted["echo"], trusted["waited"]), ("echo:hello", False))
+            self.assertEqual(len(answers), asked)
+
+            # A screen signature does not open a files request and the other way round.
+            self.settings.devices[device]["access"] = "all"
+            from aiortc import RTCPeerConnection
+            url = f"ws://127.0.0.1:{self.port}/ws/phone/{self.settings.pc_id}"
+            async with websockets.connect(url) as relay:
+                await relay.recv()
+                peer = RTCPeerConnection()
+                peer.createDataChannel("x")
+                await peer.setLocalDescription(await peer.createOffer())
+                nonce = secrets.token_urlsafe(16)
+                fp = remote.sdp_fingerprints(peer.localDescription.sdp)
+                sig = remote.sign(secret, *remote.offer_parts(self.settings.pc_id, nonce, fp, "files"))
+                await relay.send(json.dumps({
+                    "type": "offer", "sdp": peer.localDescription.sdp, "nonce": nonce, "sig": sig,
+                    "device": device, "name": "Test phone", "mode": "screen",
+                }))
+                reply = json.loads(await asyncio.wait_for(relay.recv(), 10))
+                self.assertEqual((reply["type"], reply["reason"]), ("denied", "key"))
+                await remote.close_peer(peer)
+            self.settings.enabled = False
+            agent.restart()
+            await asyncio.sleep(0.2)
+
+        asyncio.run(scenario())
+        self.assertEqual([s["mode"] for s in self.sessions], ["files", "files"])
 
     def test_another_computer_cannot_take_over_an_id(self):
         async def scenario():

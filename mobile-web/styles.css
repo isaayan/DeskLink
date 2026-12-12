@@ -1798,3 +1798,111 @@ input:focus-visible {
   font-size: 20px;
   cursor: pointer;
 }
+
+/* ----- Files only ----- */
+.btn-secondary {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.btn-secondary:hover {
+  background: var(--bg-hover);
+}
+
+.link-btn {
+  margin: 12px auto 0;
+  display: block;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.files-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.files-only-label {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.files-limit {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.files-sheet {
+  position: relative;
+}
+
+.files-drop-hint {
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent-border);
+  border-radius: 18px;
+  background: var(--bg-glass-strong);
+  color: var(--accent-text);
+  font-weight: 600;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* The file browser is the whole page on a files-only connection. */
+body.files-only-mode #filesModal {
+  align-items: stretch;
+  justify-content: center;
+  background: var(--bg-canvas);
+  backdrop-filter: none;
+}
+
+body.files-only-mode .files-sheet {
+  max-width: 760px;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+  border-top: none;
+  border-bottom: none;
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
+
+body.files-only-mode .files-sheet .sheet-handle {
+  display: none;
+}
+
+@media (min-width: 800px) {
+  body.files-only-mode .files-sheet {
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
+    margin: 24px 0;
+    border-radius: 22px;
+    border: 1px solid var(--border-subtle);
+  }
+}

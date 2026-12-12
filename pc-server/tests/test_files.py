@@ -92,6 +92,72 @@ class FileServiceTest(unittest.TestCase):
         self.assertEqual(final.read_bytes(), b"abcd")
         self.assertEqual((self.inbox / "photo.jpg").read_bytes(), b"old")
 
+    def code_of(self, call, *args, **kwargs):
+        with self.assertRaises(files.FileAccessError) as caught:
+            call(*args, **kwargs)
+        return caught.exception.code
+
+    def test_browsing_can_be_switched_off_while_uploads_still_work(self):
+        self.service.allow_browse = False
+        self.assertEqual(self.service.public_roots(), [])
+        self.assertEqual(self.code_of(self.service.list_dir, "shared", ""), "browse_off")
+        self.assertEqual(self.code_of(self.service.search, "notes"), "browse_off")
+        self.assertEqual(self.code_of(self.service.recent), "browse_off")
+        self.assertEqual(self.code_of(self.service.open_for_reading, "shared", "notes.txt"), "browse_off")
+        upload = self.service.start_upload("a.txt", 1)
+        self.service.write_chunk(upload, b"a")
+        self.assertEqual(self.service.finish_upload(upload).parent, self.inbox)
+
+    def test_uploads_can_be_switched_off(self):
+        self.service.allow_upload = False
+        self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1), "upload_off")
+        self.assertFalse(self.service.permissions()["upload"])
+
+    def test_size_limit_is_chosen_on_the_computer(self):
+        self.service.max_bytes = files.SIZE_LIMITS[0]
+        self.assertEqual(self.code_of(self.service.start_upload, "big.bin", files.SIZE_LIMITS[0] + 1), "too_large")
+        self.assertEqual(self.service.permissions()["max_bytes"], files.SIZE_LIMITS[0])
+
+    def test_risky_files_can_be_blocked(self):
+        self.service.block_risky = True
+        for name in ("setup.EXE", "run.ps1", "a.tar.bat", "x.lnk"):
+            self.assertEqual(self.code_of(self.service.start_upload, name, 1), "blocked_type", name)
+        self.service.start_upload("photo.jpg", 1)
+        self.service.block_risky = False
+        self.service.start_upload("setup.exe", 1)
+
+    def test_phone_saves_into_a_folder_only_when_allowed(self):
+        self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, "shared", "Reports"), "read_only")
+        self.service.roots[0]["write"] = True
+        self.assertTrue(self.service.public_roots()[0]["write"])
+        upload = self.service.start_upload("a.txt", 1, "shared", "Reports")
+        self.service.write_chunk(upload, b"a")
+        self.assertEqual(self.service.finish_upload(upload), self.shared / "Reports" / "a.txt")
+        self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, "shared", "../../secret"), "bad_path")
+        self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, "shared", "notes.txt"), "not_folder")
+        self.service.allow_upload = False
+        self.assertFalse(self.service.public_roots()[0]["write"])
+
+    def test_file_settings_survive_a_round_trip_and_drop_junk(self):
+        self.service.roots[0]["write"] = True
+        self.service.allow_browse = False
+        self.service.block_risky = True
+        self.service.max_bytes = files.SIZE_LIMITS[1]
+        saved = json.loads(json.dumps(self.service.to_config()))
+        again = files.FileService()
+        again.apply_config(saved)
+        self.assertEqual(again.roots[0]["write"], True)
+        self.assertEqual((again.allow_browse, again.allow_upload, again.block_risky), (False, True, True))
+        self.assertEqual(again.max_bytes, files.SIZE_LIMITS[1])
+        self.assertEqual(again.inbox, self.inbox.resolve())
+        junk = files.FileService()
+        junk.apply_config({"browse": "no", "upload": 0, "max_bytes": 10**15, "inbox": 5, "roots": "x"})
+        self.assertEqual((junk.allow_browse, junk.allow_upload), (True, True))
+        self.assertIn(junk.max_bytes, files.SIZE_LIMITS)
+        junk.apply_config({"max_bytes": float(files.SIZE_LIMITS[0]), "inbox": "\\\\server\\share"})
+        self.assertIs(type(junk.max_bytes), int)
+        self.assertEqual(junk.inbox, files.inbox_dir())
+
     def test_upload_rejects_extra_bytes_and_cleans_up(self):
         upload = self.service.start_upload("a.txt", 2)
         with self.assertRaises(files.FileAccessError):

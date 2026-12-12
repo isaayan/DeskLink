@@ -27,7 +27,8 @@
 | | |
 | --- | --- |
 | **From anywhere** | Connect over mobile data or any Wi-Fi with an encrypted direct link. Pair once with a QR code or link; no need to be on the same network first. |
-| **Files** | Get files you left on the computer, search them, and send files from your phone. |
+| **Files** | Get files you left on the computer, search them, and send files from your phone, or from another computer. Connect for files only, without the screen. You choose which folders are shared, what the phone may do and how big a file can be. |
+| **You say yes** | Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
 | **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
 | **Touch or touchpad** | Tap the screen directly, or use your phone as a laptop touchpad. Pinch to zoom up to 5x. |
 | **Keyboard and shortcuts** | Type, copy and paste, switch tabs and windows, control volume and media. |

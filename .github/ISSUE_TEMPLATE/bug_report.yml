@@ -1,29 +1,29 @@
-name: Hata bildirimi / Bug report
-description: Çalışmayan bir şeyi bildir / Report something that does not work
+name: Bug report
+description: Report something that does not work
 labels: [bug]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Ne oldu, ne bekliyordun? / What happened and what did you expect?
-      description: PIN'ini veya herkese açık IP adresini yazma. / Do not include your PIN or public IP address.
+      label: What happened, and what did you expect?
+      description: Do not include your PIN, connection link or public IP address.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Nasıl tekrarlanır? / Steps to reproduce
+      label: Steps to reproduce
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: Bilgisayar ve telefon / Computer and phone
+      label: Computer and phone
       placeholder: Windows 11, Android 15 (Chrome)
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: DeskLink sürümü / DeskLink version
-      placeholder: 3.0.1
+      label: DeskLink version
+      placeholder: 3.1.0

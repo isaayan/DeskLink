@@ -18,7 +18,6 @@ import qrcode
 import uvicorn
 from PIL import Image, ImageTk
 
-import files
 import remote
 import security
 import server
@@ -281,7 +280,7 @@ class DeskLinkGUI:
         self.panels = Panels(self)
         server.state.save_settings = lambda: self.root.after(0, self.panels._save)
         server.state.on_event = lambda event, info: self.root.after(0, lambda: self.panels.on_event(event, info))
-        server.state.approve_device = lambda name: self.panels.approve(asyncio.get_running_loop(), name)
+        server.state.approve_device = lambda request: self.panels.approve(asyncio.get_running_loop(), request)
 
         self.local_ip = server.get_local_ip()
         self.uvicorn_server = None
@@ -311,12 +310,9 @@ class DeskLinkGUI:
 
     def _load_feature_settings(self):
         server.state.remote_settings = remote.RemoteSettings.from_config(self.cfg.get("remote"))
-        file_settings = self.cfg.get("files") if isinstance(self.cfg.get("files"), dict) else {}
-        roots = files.clean_roots(file_settings.get("roots"))
-        server.state.files.roots = roots if "roots" in file_settings else files.default_roots()
-        server.state.files.enabled = file_settings.get("enabled") is not False
+        server.state.files.apply_config(self.cfg.get("files"))
         self.cfg["remote"] = server.state.remote_settings.to_config()
-        self.cfg["files"] = {"enabled": server.state.files.enabled, "roots": server.state.files.roots}
+        self.cfg["files"] = server.state.files.to_config()
         self.save()
 
     def save(self) -> bool:

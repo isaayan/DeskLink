@@ -50,9 +50,11 @@ def unpack(data: bytes):
 class SessionFiles:
     """Transfers belonging to one connected phone."""
 
-    def __init__(self) -> None:
+    def __init__(self, files_only: bool = False) -> None:
         self.downloads: Dict[int, asyncio.Task] = {}
         self.uploads: Dict[int, files.Upload] = {}
+        # A files-only connection can move files (and wake another computer), nothing else.
+        self.files_only = files_only
 
     def close(self, service: files.FileService) -> None:
         for task in self.downloads.values():
@@ -91,6 +93,10 @@ class Features:
         if self.view_only():
             await reply({"type": "fs_error", "op": kind, "code": "view_only", "id": msg.get("id")})
             return True
+        # Files-only connections may still ask this computer to wake another one at home.
+        if transfers.files_only and kind == "power":
+            await reply({"type": "power_error", "action": msg.get("action"), "code": "files_only"})
+            return True
         try:
             await self._dispatch(kind, msg, transfers, reply, send, send_bytes)
         except files.FileAccessError as exc:
@@ -104,7 +110,10 @@ class Features:
 
     async def _dispatch(self, kind, msg, transfers, reply, send, send_bytes) -> None:
         if kind == "fs_roots":
-            await reply({"type": "fs_roots", "enabled": self.files.enabled, "roots": self.files.public_roots()})
+            await reply({
+                "type": "fs_roots", "enabled": self.files.enabled, "roots": self.files.public_roots(),
+                **self.files.permissions(),
+            })
         elif kind == "fs_list":
             listing = await self._run(self.files.list_dir, msg.get("root"), msg.get("path", ""))
             await reply({"type": "fs_list", **listing})
@@ -201,7 +210,9 @@ class Features:
             raise files.FileAccessError("bad_id")
         if len(transfers.uploads) >= MAX_UPLOADS:
             raise files.FileAccessError("busy")
-        upload = await self._run(self.files.start_upload, msg.get("name"), msg.get("size"))
+        upload = await self._run(
+            self.files.start_upload, msg.get("name"), msg.get("size"), msg.get("root"), msg.get("path"),
+        )
         transfers.uploads[ident] = upload
         await reply({"type": "fs_put_ready", "id": ident})
 
@@ -224,11 +235,48 @@ class Features:
         if upload is None:
             raise files.FileAccessError("bad_id")
         final = await self._run(self.files.finish_upload, upload)
-        await reply({"type": "fs_saved", "id": ident, "name": final.name})
+        await reply({"type": "fs_saved", "id": ident, "name": final.name, "folder": final.parent.name})
         try:
             self.on_file_received(str(final))
         except Exception:
             pass
+
+
+async def run_files_only(
+    receive: Callable[[], Awaitable[Any]],
+    features: "Features",
+    transfers: SessionFiles,
+    send: Send,
+    send_bytes: SendBytes,
+    tasks: set,
+) -> None:
+    """Serve a files-only connection: no screen, mouse, keys or power, only files and wake.
+
+    Returns when the phone leaves (receive raises).
+    """
+    while True:
+        kind, raw = await receive()
+        if kind == "bytes":
+            await features.receive_chunk(raw, transfers, send)
+            continue
+        try:
+            msg = json.loads(raw)
+        except (ValueError, RecursionError):
+            continue
+        if not isinstance(msg, dict):
+            continue
+        if msg.get("type") == "ping":
+            await send(json.dumps({"type": "pong", "t": msg.get("t")}))
+            continue
+        if not owns(msg):
+            continue  # Screen and input commands do nothing here.
+        handled = features.handle(msg, transfers, send, send_bytes)
+        if must_wait(msg):
+            await handled
+        else:
+            task = asyncio.create_task(handled)
+            tasks.add(task)
+            task.add_done_callback(tasks.discard)
 
 
 def owns(msg: Dict[str, Any]) -> bool:

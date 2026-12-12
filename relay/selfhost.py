@@ -97,9 +97,11 @@ def phone_offer(message: dict):
     if device is not None and not text(device, 64):
         return None
     name = message.get("name") if text(message.get("name"), 80) else ""
+    # "files" asks for a files-only connection; the phone signs it, so it cannot be changed here.
+    mode = "files" if message.get("mode") == "files" else "screen"
     return {
         "type": "offer", "sdp": message["sdp"], "nonce": message["nonce"],
-        "sig": message["sig"], "device": device, "name": name,
+        "sig": message["sig"], "device": device, "name": name, "mode": mode,
     }
 
 

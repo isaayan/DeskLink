@@ -90,7 +90,9 @@ function phoneOffer(message) {
   const device = message.device === null || message.device === undefined ? null : message.device;
   if (device !== null && !text(device, 64)) return null;
   const name = text(message.name, 80) ? message.name : "";
-  return { type: "offer", sdp: message.sdp, nonce: message.nonce, sig: message.sig, device, name };
+  // "files" asks for a files-only connection; the phone signs it, so it cannot be changed here.
+  const mode = message.mode === "files" ? "files" : "screen";
+  return { type: "offer", sdp: message.sdp, nonce: message.nonce, sig: message.sig, device, name, mode };
 }
 
 export default {

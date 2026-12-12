@@ -106,6 +106,7 @@
   let currentHost = "";
   let currentPin = "";
   let currentRemote = null; // saved computer when connecting from anywhere
+  let currentMode = "screen"; // "files" connects for file transfer only, without the screen
   let pcName = "";
   let lastPingMs = null;
 
@@ -821,8 +822,9 @@
   }
 
   // ===== Connection & Unlimited Auto-Reconnect =====
-  function connect(host, pin) {
+  function connect(host, pin, mode = "screen") {
     clearError();
+    currentMode = mode === "files" ? "files" : "screen";
     const cleanHost = normalizeHost(host);
     if (!cleanHost) {
       showError(translations[currentLanguage].hostRequired);
@@ -841,10 +843,11 @@
     openSocket(true);
   }
 
-  function connectRemote(target) {
+  function connectRemote(target, mode = "screen") {
     clearError();
     if (!window.DeskLinkRemote) return;
     currentRemote = target;
+    currentMode = mode === "files" ? "files" : "screen";
     intentionalClose = false;
     openSocket(true);
   }
@@ -872,11 +875,16 @@
       location.protocol === "https:" && location.hostname !== "localhost"
         ? "wss:"
         : "ws:";
-    const url = `${proto}//${currentHost}/ws?pin=${encodeURIComponent(currentPin)}`;
+    const modeQuery = currentMode === "files" ? "&mode=files" : "";
+    const url = `${proto}//${currentHost}/ws?pin=${encodeURIComponent(currentPin)}${modeQuery}`;
     let socket;
     try {
       socket = currentRemote
-        ? new window.DeskLinkRemote.RemoteSocket(currentRemote, { onPaired: remotePaired })
+        ? new window.DeskLinkRemote.RemoteSocket(currentRemote, {
+          onPaired: remotePaired,
+          mode: currentMode,
+          onWaiting: (seconds) => features() && features().notice(features().t("waitingApproval", { s: seconds }), null, null, seconds * 1000),
+        })
         : new WebSocket(url);
     } catch {
       connectBtn.disabled = false;
@@ -886,10 +894,11 @@
     }
     socket.binaryType = "blob";
     ws = socket;
+    let socketOpened = false;
     // A wrong address can otherwise stay "connecting" for minutes
     const connectTimeout = setTimeout(() => {
       if (socket.readyState === WebSocket.CONNECTING) socket.close();
-    }, currentRemote ? 40000 : 8000);
+    }, currentRemote ? 130000 : 8000);
 
     socket.onopen = () => {
       clearTimeout(connectTimeout);
@@ -897,8 +906,20 @@
         socket.close();
         return;
       }
+      socketOpened = true;
       connectBtn.disabled = false;
       connectLabel.textContent = translations[currentLanguage].connect;
+      if (currentMode === "files") {
+        // Files only: no screen, just the file browser on its own page.
+        connectScreen.classList.add("hidden");
+        keepPhoneAwake();
+        if (features()) features().openFilesOnly();
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) sendCmd({ type: "ping", t: Date.now() });
+        }, 5000);
+        return;
+      }
       connectScreen.classList.add("hidden");
       remoteScreen.classList.remove("hidden");
       applyLanguage(currentLanguage);
@@ -1020,7 +1041,7 @@
         return;
       }
       const remoteRefusal = {
-        4404: "offline", 4401: "badKey", 4003: "revoked", 4402: "rejected", 4409: "full",
+        4404: "offline", 4401: "badKey", 4003: "revoked", 4402: "rejected", 4403: "filesOnlyDevice", 4409: "full",
         4429: "busy", 4500: "failed", 4501: "insecurePage",
       }[ev.code];
       if (currentRemote && remoteRefusal && (isInitial || ev.code !== 4500) && features()) {
@@ -1035,7 +1056,7 @@
         return;
       }
 
-      if (isInitial && remoteScreen.classList.contains("hidden")) {
+      if (isInitial && !socketOpened) {
         showError(translations[currentLanguage].unreachable);
         return;
       }
@@ -1052,6 +1073,7 @@
   }
 
   function showConnectScreen() {
+    if (features()) features().closeFilesOnly();
     remoteScreen.classList.add("hidden");
     connectScreen.classList.remove("hidden");
     urlModal.classList.add("hidden");
@@ -1710,6 +1732,12 @@
     lang: () => currentLanguage,
     showError,
     connectRemote,
+    connectLocal: (mode) => connect(hostInput.value, pinInput.value, mode),
+    disconnect: () => {
+      intentionalClose = true;
+      if (ws) ws.close();
+    },
+    mode: () => currentMode,
     isHostedApp: () => isHostedApp,
   };
   if (window.DeskLinkFeatures) window.DeskLinkFeatures.init(window.DeskLinkApp);
