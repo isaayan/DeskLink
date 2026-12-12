@@ -15,6 +15,8 @@ const MAX_MESSAGE = 64 * 1024;
 const MAX_PHONES = 16;
 const MAX_PHONES_PER_IP = 4;
 const MAX_WAITING_PCS = 3;
+const PC_REGISTER_MS = 10 * 1000; // a computer registers at once; idle sockets are dropped
+const PHONE_STALE_MS = 3 * 60 * 1000; // a phone leaves once connected; older ones make room
 const ICE_REQUESTS_PER_MINUTE = 30;
 const TURN_TTL = 4 * 3600; // seconds a TURN login stays valid
 const TURN_REUSE = 3600 * 1000; // hand the same login out for an hour
@@ -124,20 +126,29 @@ export class Room extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.rates = new Map();
+    this.dropped = new WeakSet();
   }
 
   async fetch(request) {
     const role = new URL(request.url).pathname.split("/")[2];
     const ip = request.headers.get("CF-Connecting-IP") || "";
     if (role === "phone") {
+      // Sockets someone opened and left idle must not keep real phones out.
+      if (this.sockets("phone").length >= MAX_PHONES) this.dropOldest("phone", PHONE_STALE_MS);
       const phones = this.sockets("phone");
       const fromHere = phones.filter((ws) => ws.deserializeAttachment()?.ip === ip).length;
       if (phones.length >= MAX_PHONES || fromHere >= MAX_PHONES_PER_IP) {
         return new Response("busy", { status: 429 });
       }
     } else {
-      const waiting = this.sockets("pc").filter((ws) => !ws.deserializeAttachment()?.registered);
-      if (waiting.length >= MAX_WAITING_PCS) return new Response("busy", { status: 429 });
+      // A real computer registers at once. Idle sockets that never do are dropped,
+      // and a newcomer always gets its turn, so nobody can keep the computer offline.
+      const now = Date.now();
+      for (const ws of this.waitingPcs()) {
+        if (now - (ws.deserializeAttachment()?.at || 0) > PC_REGISTER_MS) this.drop(ws);
+      }
+      if (this.waitingPcs().length >= MAX_WAITING_PCS) this.dropOldest("pc", 0);
+      if (this.waitingPcs().length >= MAX_WAITING_PCS) return new Response("busy", { status: 429 });
     }
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
@@ -152,7 +163,29 @@ export class Room extends DurableObject {
   }
 
   sockets(tag) {
-    return this.ctx.getWebSockets(tag);
+    // Sockets this room has closed stay listed until the other end answers: skip them.
+    return this.ctx.getWebSockets(tag).filter((ws) => !this.dropped.has(ws));
+  }
+
+  waitingPcs() {
+    return this.sockets("pc").filter((ws) => !ws.deserializeAttachment()?.registered);
+  }
+
+  drop(ws) {
+    this.dropped.add(ws);
+    try {
+      ws.close(1008, "idle");
+    } catch {}
+  }
+
+  // Close the oldest socket of this kind that is older than minAge and not a registered computer.
+  dropOldest(tag, minAge) {
+    const now = Date.now();
+    const candidates = (tag === "pc" ? this.waitingPcs() : this.sockets(tag))
+      .map((ws) => ({ ws, at: ws.deserializeAttachment()?.at || 0 }))
+      .filter((c) => now - c.at > minAge)
+      .sort((a, b) => a.at - b.at);
+    if (candidates.length) this.drop(candidates[0].ws);
   }
 
   pc() {
@@ -175,6 +208,7 @@ export class Room extends DurableObject {
   }
 
   async webSocketMessage(ws, raw) {
+    if (this.dropped.has(ws)) return;
     if (typeof raw !== "string" || raw.length > MAX_MESSAGE || !this.allowed(ws)) return;
     let message;
     try {
