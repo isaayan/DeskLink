@@ -347,6 +347,25 @@
     </div>
   </div>
 
+  <div id="pairModal" class="modal-backdrop sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pairTitle">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 id="pairTitle" data-f="pairTitle">Bu bilgisayarla eşleşilsin mi?</h3>
+      </div>
+      <dl class="pair-facts">
+        <div><dt data-f="pairPcId">Bilgisayar kimliği</dt><dd id="pairPcIdValue" class="pair-id"></dd></div>
+        <div><dt data-f="pairRelay">Sunucu</dt><dd id="pairRelayValue"></dd></div>
+      </dl>
+      <p class="modal-help" data-f="pairCheck"></p>
+      <p id="pairOtherRelay" class="pair-warning hidden" data-f="pairOtherRelay"></p>
+      <div class="pair-actions">
+        <button id="pairNoBtn" class="seg-btn" type="button" data-f="pairNo">Vazgeç</button>
+        <button id="pairYesBtn" class="btn-primary" type="button" data-f="pairYes">Eşleş ve bağlan</button>
+      </div>
+    </div>
+  </div>
+
   <div id="dlNotice" class="dl-notice hidden" role="status" aria-live="polite"></div>
 
   <!-- SETTINGS & MEDIA SHEET / DRAWER -->

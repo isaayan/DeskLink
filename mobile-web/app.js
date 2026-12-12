@@ -1736,8 +1736,8 @@
   // If opened from QR code (served by PC server with ?pin=XXXX), auto-connect immediately!
   if (isServedFromServer && queryPin) {
     connect(location.host, queryPin);
-  } else if (pairing) {
-    const known = window.DeskLinkRemote.loadComputers().find((pc) => pc.pc_id === pairing.pc_id && pc.device);
-    connectRemote(known ? { ...known, relay: pairing.relay } : pairing);
+  } else if (pairing && window.DeskLinkFeatures) {
+    // Known computers connect at once; a new one is shown first so the user can check it.
+    window.DeskLinkFeatures.startPairing(pairing);
   }
 })();

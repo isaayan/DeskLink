@@ -42,7 +42,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
