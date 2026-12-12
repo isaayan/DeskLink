@@ -40,6 +40,7 @@ TEXT: Dict[str, Dict[str, str]] = {
             "dosyaları indirebilirsin."
         ),
         "open_web_app": "Web uygulamasını aç",
+        "opens_in_browser": "Web uygulaması tarayıcında açılır.",
         "size_100": "100 MB",
         "size_1g": "1 GB",
         "size_4g": "4 GB (en fazla)",
@@ -70,6 +71,7 @@ TEXT: Dict[str, Dict[str, str]] = {
             "computer's files."
         ),
         "open_web_app": "Open the web app",
+        "opens_in_browser": "The web app opens in your browser.",
         "size_100": "100 MB",
         "size_1g": "1 GB",
         "size_4g": "4 GB (most)",
@@ -94,15 +96,11 @@ class FilesWindow:
         return self.p.t(key, **values)
 
     def open(self) -> None:
-        window = self.p._window("files", 540, 720)
-        self._fill(window.body)
+        self.p.gui.show_page("files")
 
     def refresh(self) -> None:
-        window = self.p.windows.get("files")
-        if window is not None and window.winfo_exists():
-            for child in window.body.winfo_children():
-                child.destroy()
-            self._fill(window.body)
+        if self.p.gui.current_page == "files":
+            self.p.gui.show_page("files")
 
     def _check(self, parent, text, value: bool, command, padx=14, pady=(0, 6), enabled=True):
         var = tk.BooleanVar(value=value)
@@ -110,16 +108,16 @@ class FilesWindow:
             parent, text=text, variable=var, command=lambda: command(var.get()),
             font=(self.p.font, 9), fg=self.p.colors["text"], bg=parent["bg"],
             selectcolor=self.p.colors["elevated"], activebackground=parent["bg"],
-            activeforeground=self.p.colors["text"], anchor="w", justify="left", wraplength=440,
+            activeforeground=self.p.colors["text"], anchor="w", justify="left", wraplength=560,
             state="normal" if enabled else "disabled",
         )
         box.pack(fill="x", padx=padx, pady=pady)
         return box
 
-    def _fill(self, body) -> None:
+    def fill(self, body) -> None:
         p, service = self.p, server.state.files
-        p._label(body, self.t("files"), 16, True, pady=(18, 4))
-        p._label(body, self.t("files_intro"), 9, color="muted", pady=(0, 12))
+        p._label(body, self.t("files"), 16, True)
+        p._label(body, self.t("files_intro"), 10, color="muted", pady=(0, 14))
         card = p._card(body)
         row = tk.Frame(card, bg=card["bg"])
         row.pack(fill="x", padx=14, pady=12)
@@ -135,7 +133,7 @@ class FilesWindow:
             return
 
         actions = tk.Frame(body, bg=p.colors["bg"])
-        actions.pack(fill="x", padx=20, pady=(0, 12))
+        actions.pack(fill="x", padx=36, pady=(0, 12))
         p._button(actions, self.t("send_to_phone"), self._send_to_phone, primary=True)
         p._button(actions, self.t("open_inbox"), self._open_inbox)
 
@@ -158,7 +156,7 @@ class FilesWindow:
         p._label(card, self.t("inbox"), 9, color="muted", padx=14, pady=(6, 2))
         line = tk.Frame(card, bg=card["bg"])
         line.pack(fill="x", padx=14, pady=(0, 12))
-        tk.Label(line, text=str(service.inbox), font=("Consolas", 9), fg=p.colors["text"], bg="#0B101B",
+        tk.Label(line, text=str(service.inbox), font=("Consolas", 9), fg=p.colors["text"], bg=p.colors["field"],
                  padx=6, pady=3, anchor="w").pack(side="left", fill="x", expand=True)
         p._button(line, self.t("change"), self._choose_inbox, side="left", padx=(6, 0))
         if service.inbox != files.inbox_dir():
@@ -185,8 +183,9 @@ class FilesWindow:
         p._label(body, self.t("pc_to_pc"), 11, True, pady=(4, 2))
         p._label(body, self.t("pc_to_pc_text"), 9, color="muted", pady=(0, 6))
         line = tk.Frame(body, bg=p.colors["bg"])
-        line.pack(fill="x", padx=20, pady=(0, 20))
+        line.pack(fill="x", padx=36, pady=(0, 24))
         p._button(line, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL))
+        p._label(body, self.t("opens_in_browser"), 9, color="muted", pady=(0, 24))
 
     def _size_var(self, value: int) -> tk.IntVar:
         # Kept on the instance so Tk does not drop it while the window is open.
@@ -213,7 +212,7 @@ class FilesWindow:
         self._apply()
 
     def _choose_inbox(self) -> None:
-        folder = filedialog.askdirectory(parent=self.p.windows.get("files"))
+        folder = filedialog.askdirectory(parent=self.p.root)
         if folder:
             server.state.files.inbox = Path(folder).resolve()
             self._apply()
@@ -223,7 +222,7 @@ class FilesWindow:
         self._apply()
 
     def _add_root(self) -> None:
-        folder = filedialog.askdirectory(parent=self.p.windows.get("files"))
+        folder = filedialog.askdirectory(parent=self.p.root)
         if not folder:
             return
         path = str(Path(folder).resolve())
@@ -245,7 +244,7 @@ class FilesWindow:
         open_path(str(inbox))
 
     def _send_to_phone(self) -> None:
-        parent = self.p.windows.get("files")
+        parent = self.p.root
         if not server.state.clients:
             messagebox.showinfo(self.t("files"), self.t("no_phone"), parent=parent)
             return

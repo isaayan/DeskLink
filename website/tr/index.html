@@ -28,7 +28,7 @@
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="icon" href="../icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DeskLink","url":"https://isaayan.github.io/DeskLink/tr/","description":"Ücretsiz ve açık kaynaklı uzaktan masaüstü ve dosya aktarımı. Windows, macOS veya Linux bilgisayarını telefonundan ya da başka bir bilgisayardan kontrol et, dosya ve klasörleri iki yönde gönder: kendi Wi-Fi ağında ya da her yerden.","inLanguage":"tr","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, iOS (tarayıcı)","downloadUrl":"https://github.com/isaayan/DeskLink/releases/latest","image":"https://isaayan.github.io/DeskLink/images/social.png","screenshot":"https://isaayan.github.io/DeskLink/images/remote-tr.png","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"isaayan","url":"https://github.com/isaayan"},"sameAs":["https://github.com/isaayan/DeskLink"],"softwareVersion":"3.1.1","applicationSubCategory":"Uzaktan masaüstü","featureList":["Bilgisayarını telefondan ya da başka bir bilgisayardan kontrol et","Telefon ile bilgisayar arasında iki yönde dosya ve klasör gönder","Ekran olmadan yalnızca dosya bağlantısı","Aynı Wi-Fi'da da her yerden de uçtan uca şifreleme; PIN ağa hiç gönderilmez","Bilgisayarda onaylanan, şifreli her yerden erişim","Cihaz başına izin: tam kontrol, yalnızca izleme ya da yalnızca dosyalar","Touchpad, klavye, sunum kumandası ve medya tuşları","Wake-on-LAN, kilitle, uyut, yeniden başlat ve kapat"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DeskLink","url":"https://isaayan.github.io/DeskLink/tr/","description":"Ücretsiz ve açık kaynaklı uzaktan masaüstü ve dosya aktarımı. Windows, macOS veya Linux bilgisayarını telefonundan ya da başka bir bilgisayardan kontrol et, dosya ve klasörleri iki yönde gönder: kendi Wi-Fi ağında ya da her yerden.","inLanguage":"tr","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, iOS (tarayıcı)","downloadUrl":"https://github.com/isaayan/DeskLink/releases/latest","image":"https://isaayan.github.io/DeskLink/images/social.png","screenshot":"https://isaayan.github.io/DeskLink/images/remote-tr.png","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"isaayan","url":"https://github.com/isaayan"},"sameAs":["https://github.com/isaayan/DeskLink"],"softwareVersion":"3.1.1","applicationSubCategory":"Uzaktan masaüstü","featureList":["Bilgisayarını telefondan ya da başka bir bilgisayardan kontrol et","Telefon ile bilgisayar arasında iki yönde dosya ve klasör gönder","Ekran olmadan yalnızca dosya bağlantısı","Aynı Wi-Fi'da da her yerden de uçtan uca şifreleme; PIN ağa hiç gönderilmez","Bilgisayarda onaylanan, şifreli her yerden erişim","Cihaz başına izin: tam kontrol, yalnızca izleme ya da yalnızca dosyalar","Touchpad, klavye, sunum kumandası ve medya tuşları","Wake-on-LAN, kilitle, uyut, yeniden başlat ve kapat","Şifreli aktarma sunucusuyla sıkı ağlarda da çalışır","Ekran durunca net görüntü, iki parmakla yakınlaştırma"]}</script>
   <link rel="preload" href="../fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -71,6 +71,7 @@
             <button type="button" data-try="paint" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e2557b"/><path d="M15 44C20 4 34 64 49 20" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Resim çiz</button>
             <button type="button" data-try="notes" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#e8a317"/><path d="M15 21h34M15 33h34M15 45h21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Not yaz</button>
             <button type="button" data-try="music" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#1f9d8f"/><path d="M25 45V17l20-3v27M25 45a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM45 41a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>Müzik çal</button>
+            <button type="button" data-try="files" aria-pressed="false"><svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#141a42"/><path d="M14 22a4 4 0 0 1 4-4h10l5 5h13a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4Z" fill="none" stroke="#7be0d8" stroke-width="5" stroke-linejoin="round"/></svg>Dosya gönder</button>
           </div>
           <div class="monitor"><span class="corner">Örnek bilgisayar</span><canvas id="pc" width="1280" height="720" role="img" aria-label="Örnek bilgisayar. Örnek telefonda yaptıklarını gösterir."></canvas></div>
         </div>
@@ -84,8 +85,8 @@
       <div class="wrap">
         <h2>Üç adımda bağlan</h2>
         <ol class="steps">
-          <li><h3>DeskLink’i aç</h3><p>Bilgisayarında başlat. Ekranda bir QR kod ve PIN görünür.</p></li>
-          <li><h3>QR kodu okut</h3><p>Aynı Wi-Fi ağındayken telefon kamerasını kullan. DeskLink tarayıcında açılır, kurulum gerekmez.</p></li>
+          <li><h3>DeskLink’i aç</h3><p>Bilgisayarında başlat. Penceresinde her bağlanma yolu için bir QR kod görünür.</p></li>
+          <li><h3>QR kodu okut</h3><p>Telefonun bilgisayarla aynı Wi-Fi'daysa Aynı Wi-Fi'ı, mobil verideyse ya da başka bir yerdeyse Her yerden'i seç. Pencere hangi Wi-Fi'a bağlanman gerektiğini de yazar. DeskLink tarayıcında açılır, kurulum gerekmez.</p></li>
           <li><h3>Kontrolü al</h3><p>Dokun, sürükle, kaydır ve yaz. Ekranın telefonunda canlı.</p></li>
         </ol>
       </div>
@@ -140,7 +141,7 @@
         <h2>Evden uzaktayken de</h2>
         <p class="lead">Her yerden erişimi aç ve telefonunu bir kez QR kodla eşleştir. Sonra mobil veriden ya da herhangi bir Wi-Fi'dan, şifreli ve doğrudan bir bağlantıyla bağlanır.</p>
         <div class="list">
-          <div><h3>Her yerden</h3><p>Önce aynı ağda olman gerekmez. Aradaki sunucu yalnızca iki cihazı tanıştırır; ekranını, tuşlarını ve dosyalarını göremez.</p></div>
+          <div><h3>Her yerden</h3><p>Önce aynı ağda olman gerekmez; sıkı şirket ve mobil ağlarda da çalışır. Aradaki sunucular yalnızca şifreli veriyi taşır; ekranını, tuşlarını ve dosyalarını göremez.</p></div>
           <div><h3>İki yönde dosya</h3><p>Masaüstünde unuttuğun raporu bul, dosyaları adıyla ara, fotoğrafları ya da bütün bir klasörü bilgisayara gönder. Dosya başına 4 GB'a kadar.</p></div>
           <div><h3>Onay sende</h3><p>Her yerden gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar evde kimse yokken de bağlanabilir: yalnızca dosyalar için ya da her şey için.</p></div>
           <div><h3>Güç ve uzaktan açma</h3><p>Kilitle, uyut, yeniden başlat ya da kapat; vazgeçmek için 15 saniyen olur. Wake-on-LAN ile yeniden aç; DeskLink bilgisayarının hangi ayarlara ihtiyacı olduğunu kontrol eder.</p></div>
@@ -170,6 +171,8 @@
           <div><h3>Kontrol sende</h3><p>Bilgisayardan yalnızca izlemeye geç, bir telefonu kaldır ya da herkesin bağlantısını kes.</p></div>
           <div><h3>Birden fazla ekran</h3><p>Bilgisayarına bağlı ekranlar arasında geçiş yap.</p></div>
           <div><h3>Üç dil</h3><p>Türkçe, İngilizce ve Almanca; açık veya koyu görünüm.</p></div>
+          <div><h3>Durunca net</h3><p>Görüntü hareket varken akıcı kalır, hareket durunca hemen netleşir. İki parmakla yakınlaştır ve kaydırarak gez.</p></div>
+          <div><h3>Tek ve sade pencere</h3><p>Bilgisayarda her şey tek pencerede: nasıl bağlanacağın, eşleşmiş telefonlar, paylaşılan dosyalar, uzaktan açma ve ayarlar.</p></div>
         </div>
       </div>
     </section>

@@ -9,11 +9,10 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from tkinter import font as tkfont, ttk, messagebox
+from tkinter import messagebox
 from typing import Optional
 from urllib.request import urlopen
 
-import qrcode
 import uvicorn
 from PIL import Image, ImageTk
 
@@ -21,6 +20,8 @@ import files
 import remote
 import security
 import server
+import desktop_ui
+from desktop_home import Home
 from desktop_panels import Panels
 
 
@@ -284,10 +285,13 @@ class DeskLinkGUI:
             self.language = "tr"
 
         root.title("DeskLink")
-        root.geometry("560x820")
-        root.minsize(520, 740)
-        root.configure(bg="#080B14")
-        self.font_family = tkfont.nametofont("TkDefaultFont").actual("family")
+        root.geometry("960x700")
+        root.minsize(860, 600)
+        root.configure(bg=desktop_ui.COLORS["bg"])
+        desktop_ui.load_fonts(RESOURCE_DIR / "assets" / "fonts")
+        self.fonts = desktop_ui.pick_families(root)
+        self.font_family = self.fonts["text"]
+        self.colors = desktop_ui.COLORS
 
         self._set_window_icon()
         server.state.pin = str(self.cfg["pin"])
@@ -297,6 +301,7 @@ class DeskLinkGUI:
         server.state.max_width = int(self.cfg.get("max_width", 1280))
         self._load_feature_settings()
         self.panels = Panels(self)
+        self.home = Home(self)
         server.state.save_settings = lambda: self.root.after(0, self.panels._save)
         server.state.on_event = lambda event, info: self.root.after(0, lambda: self.panels.on_event(event, info))
         server.state.approve_device = lambda request: self.panels.approve(asyncio.get_running_loop(), request)
@@ -304,27 +309,20 @@ class DeskLinkGUI:
         self.local_ip = server.get_local_ip()
         self.uvicorn_server = None
         self.server_thread = None
-        self.qr_photo = None
         self.closing = False
         self.started_at = time.monotonic()
         self.notice_until = 0.0
+        self.current_page = "connect"
+        self.page = None
+        self.view_only_button = None
+        self.preset_buttons = {}
+        self._last_count = len(server.state.clients)
 
-        self.colors = {
-            "bg": "#080B14",
-            "surface": "#101522",
-            "elevated": "#171E2D",
-            "border": "#283149",
-            "text": "#F5F7FF",
-            "muted": "#A8B1C4",
-            "accent": "#666DF4",
-            "accent_hover": "#8187FF",
-            "success": "#39C9A0",
-            "danger": "#F07078",
-        }
         self._build_ui()
         server.state.on_status_change = self._schedule_status_refresh
         self._start_server()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.root.bind_all("<MouseWheel>", lambda e: self.page and self.page.scroll(e))
         self.root.after(500, self._poll_status)
 
     def _load_feature_settings(self):
@@ -338,49 +336,20 @@ class DeskLinkGUI:
         return save_config(self.cfg)
 
     def refresh_feature_row(self):
-        if getattr(self, "remote_status_var", None) is not None:
-            self.remote_status_var.set(self._remote_summary())
         status = server.state.agent.status if server.state.agent else "off"
-        # A new link (after a phone pairs) also redraws the QR code.
-        state = (status, server.state.remote_settings.key, len(server.state.remote_settings.devices))
+        # A new link (after a phone pairs) also redraws the code on the Connect page.
+        state = (status, server.state.remote_settings.enabled, server.state.remote_settings.key,
+                 len(server.state.remote_settings.devices))
         if state != getattr(self, "_last_remote_status", None):
             self._last_remote_status = state
             self.panels.refresh_remote()
-
-    def _remote_summary(self) -> str:
-        if not server.state.remote_settings.enabled:
-            return f"{self.panels.t('remote')}: {self.panels.t('status_off')}"
-        return f"{self.panels.t('remote')}: {self.panels.status_text()}"
-
-    def _build_feature_row(self, container):
-        card = tk.Frame(
-            container, bg=self.colors["surface"], highlightbackground=self.colors["border"],
-            highlightthickness=1,
-        )
-        card.pack(fill="x", padx=28, pady=(0, 12))
-        row = tk.Frame(card, bg=self.colors["surface"])
-        row.pack(fill="x", padx=16, pady=(14, 8))
-        for key, command in (
-            ("remote", self.panels.open_remote),
-            ("files", self.panels.open_files),
-            ("wake", self.panels.open_wake),
-            ("other_pc", self.panels.open_web_app),
-        ):
-            tk.Button(
-                row, text=self.panels.t(key), command=command,
-                font=(self.font_family, 9, "bold"), fg=self.colors["text"], bg=self.colors["elevated"],
-                activebackground="#222B3D", activeforeground="#FFFFFF", relief="flat",
-                padx=10, pady=6, cursor="hand2",
-            ).pack(side="left", padx=(0, 6), fill="x", expand=True)
-        self.remote_status_var = tk.StringVar(value=self._remote_summary())
-        tk.Label(
-            card, textvariable=self.remote_status_var, font=(self.font_family, 9),
-            fg=self.colors["muted"], bg=self.colors["surface"], anchor="w",
-        ).pack(fill="x", padx=16, pady=(0, 12))
+            if self.current_page == "connect":
+                self.show_page("connect")
 
     def _set_window_icon(self):
-        icon = Image.open(ICON_PATH).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
-        self.window_icon = ImageTk.PhotoImage(icon)
+        icon = Image.open(ICON_PATH).convert("RGBA")
+        self.window_icon = ImageTk.PhotoImage(icon.resize((64, 64), Image.Resampling.LANCZOS))
+        self.brand_icon = ImageTk.PhotoImage(icon.resize((34, 34), Image.Resampling.LANCZOS))
         self.root.iconphoto(True, self.window_icon)
         if sys.platform == "win32":
             self.root.iconbitmap(str(ICON_BITMAP_PATH))
@@ -392,242 +361,60 @@ class DeskLinkGUI:
 
         user32 = ctypes.WinDLL("user32", use_last_error=True)
         user32.LoadImageW.argtypes = (
-            ctypes.c_void_p,
-            ctypes.c_wchar_p,
-            ctypes.c_uint,
-            ctypes.c_int,
-            ctypes.c_int,
-            ctypes.c_uint,
+            ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint,
         )
         user32.LoadImageW.restype = ctypes.c_void_p
-        user32.SendMessageW.argtypes = (
-            ctypes.c_void_p,
-            ctypes.c_uint,
-            ctypes.c_size_t,
-            ctypes.c_void_p,
-        )
+        user32.SendMessageW.argtypes = (ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p)
         user32.SendMessageW.restype = ctypes.c_ssize_t
-
-        image_icon = 1
-        load_from_file = 0x0010
-        icon_handle = user32.LoadImageW(
-            None, str(ICON_BITMAP_PATH), image_icon, 0, 0, load_from_file
-        )
+        image_icon, load_from_file = 1, 0x0010
+        icon_handle = user32.LoadImageW(None, str(ICON_BITMAP_PATH), image_icon, 0, 0, load_from_file)
         if not icon_handle:
             raise ctypes.WinError(ctypes.get_last_error())
-
         frame_id = self.root.tk.call("wm", "frame", self.root._w)
         window_handle = int(str(frame_id), 0)
         wm_seticon = 0x0080
         for icon_size in (0, 1):
-            user32.SendMessageW(
-                window_handle,
-                wm_seticon,
-                icon_size,
-                icon_handle,
-            )
+            user32.SendMessageW(window_handle, wm_seticon, icon_size, icon_handle)
         self._native_icon_handle = icon_handle
+        self._dark_title_bar(window_handle)
+
+    def _dark_title_bar(self, window_handle: int):
+        import ctypes
+
+        try:
+            value = ctypes.c_int(1)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(window_handle, 20, ctypes.byref(value), ctypes.sizeof(value))
+        except OSError:
+            pass  # Older Windows keeps its light title bar.
 
     def _build_ui(self):
-        style = ttk.Style(self.root)
-        if "clam" in style.theme_names():
-            style.theme_use("clam")
-        style.configure(
-            "DeskLink.TCombobox",
-            fieldbackground=self.colors["elevated"],
-            background=self.colors["elevated"],
-            foreground=self.colors["text"],
-            bordercolor=self.colors["border"],
-            lightcolor=self.colors["border"],
-            darkcolor=self.colors["border"],
-            arrowcolor=self.colors["muted"],
-            relief="flat",
-            padding=(10, 7),
-            font=(self.font_family, 9, "bold"),
-        )
-        style.map(
-            "DeskLink.TCombobox",
-            fieldbackground=[("readonly", self.colors["elevated"]), ("focus", self.colors["elevated"])],
-            background=[("readonly", self.colors["elevated"]), ("active", self.colors["border"])],
-            foreground=[("readonly", self.colors["text"])],
-            arrowcolor=[("active", self.colors["text"])],
-            bordercolor=[("focus", self.colors["accent"])],
-        )
-        self.root.option_add("*TCombobox*Listbox.background", self.colors["elevated"])
-        self.root.option_add("*TCombobox*Listbox.foreground", self.colors["text"])
-        self.root.option_add("*TCombobox*Listbox.selectBackground", self.colors["accent"])
-        self.root.option_add("*TCombobox*Listbox.selectForeground", "#FFFFFF")
-
-        container = tk.Frame(self.root, bg=self.colors["bg"])
-        container.pack(fill="both", expand=True)
-
-        header = tk.Frame(container, bg=self.colors["bg"])
-        header.pack(fill="x", padx=28, pady=(22, 12))
-
-        icon = tk.Canvas(header, width=48, height=48, bg=self.colors["bg"], highlightthickness=0)
-        icon.pack(side="left")
-        brand_image = Image.open(ICON_PATH)
-        self.brand_icon = ImageTk.PhotoImage(brand_image.resize((48, 48), Image.Resampling.LANCZOS))
-        icon.create_image(24, 24, image=self.brand_icon)
-
-        title_box = tk.Frame(header, bg=self.colors["bg"])
-        title_box.pack(side="left", padx=(12, 0), pady=2)
-        self.title_label = tk.Label(
-            title_box, text=LANGUAGES[self.language]["title"],
-            font=(self.font_family, 23, "bold"), fg=self.colors["text"], bg=self.colors["bg"],
-        )
-        self.title_label.pack(anchor="w")
-        self.status_label = tk.Label(
-            title_box, text=f"● {LANGUAGES[self.language]['status_starting']}",
-            font=(self.font_family, 9, "bold"), fg="#E9B960", bg=self.colors["bg"],
-        )
-        self.status_label.pack(anchor="w", pady=(2, 0))
-
-        language_var = tk.StringVar(value=self.language.upper())
-        lang_menu = ttk.Combobox(
-            header, textvariable=language_var, values=["TR", "EN", "DE"],
-            state="readonly", width=5, style="DeskLink.TCombobox",
-        )
-        lang_menu.pack(side="right")
-        lang_menu.bind("<<ComboboxSelected>>", lambda e: self._set_language(language_var.get().lower()))
-
-        self.subtitle_label = tk.Label(
-            container, text=LANGUAGES[self.language]["subtitle"],
-            font=(self.font_family, 10), fg=self.colors["muted"], bg=self.colors["bg"],
-        )
-        self.subtitle_label.pack(anchor="w", padx=28, pady=(0, 14))
-
-        qr_card = tk.Frame(
-            container, bg=self.colors["surface"], highlightbackground=self.colors["border"],
-            highlightthickness=1,
-        )
-        qr_card.pack(fill="x", padx=28, pady=(0, 12))
-
-        self.connect_label = tk.Label(
-            qr_card, text=LANGUAGES[self.language]["connect"],
-            font=(self.font_family, 11, "bold"), fg=self.colors["text"], bg=self.colors["surface"],
-        )
-        self.connect_label.pack(pady=(14, 8))
-
-        self.qr_label = tk.Label(qr_card, bg="#FFFFFF", bd=5, relief="flat")
-        self.qr_label.pack(pady=(0, 8))
-
-        url_row = tk.Frame(qr_card, bg=self.colors["surface"])
-        url_row.pack(fill="x", padx=16, pady=(4, 14))
-
-        self.url_var = tk.StringVar()
-        tk.Label(
-            url_row, textvariable=self.url_var, font=("Consolas", 11, "bold"),
-            fg="#C1C5FF", bg="#0B101B", padx=12, pady=8,
-        ).pack(side="left", fill="x", expand=True)
-
-        self.copy_button = tk.Button(
-            url_row, text=LANGUAGES[self.language]["copy"], command=self._copy_url,
-            font=(self.font_family, 9, "bold"), fg="#FFFFFF", bg=self.colors["accent"],
-            activebackground=self.colors["accent_hover"], activeforeground="#FFFFFF",
-            relief="flat", padx=12, pady=7, cursor="hand2",
-        )
-        self.copy_button.pack(side="right", padx=(8, 0))
-
-        settings_card = tk.Frame(
-            container, bg=self.colors["surface"], highlightbackground=self.colors["border"],
-            highlightthickness=1,
-        )
-        settings_card.pack(fill="x", padx=28, pady=(0, 12))
-
-        pin_row = tk.Frame(settings_card, bg=self.colors["surface"])
-        pin_row.pack(fill="x", padx=16, pady=(14, 10))
-
-        self.pin_label = tk.Label(
-            pin_row, text=LANGUAGES[self.language]["pin"], font=(self.font_family, 10, "bold"),
-            fg=self.colors["text"], bg=self.colors["surface"],
-        )
-        self.pin_label.pack(side="left")
-        self.pin_var = tk.StringVar(value=server.state.pin)
-        pin_entry = tk.Entry(
-            pin_row, textvariable=self.pin_var, font=("Consolas", 13, "bold"),
-            width=9, justify="center", bg="#0B101B", fg=self.colors["text"],
-            insertbackground=self.colors["text"], relief="flat", bd=0,
-        )
-        pin_entry.pack(side="left", padx=10, ipady=6)
-
-        self.save_button = tk.Button(
-            pin_row, text=LANGUAGES[self.language]["save"], command=self._update_pin,
-            font=(self.font_family, 9, "bold"), fg="#FFFFFF", bg=self.colors["accent"],
-            activebackground=self.colors["accent_hover"], relief="flat", padx=10, pady=5, cursor="hand2",
-        )
-        self.save_button.pack(side="left")
-        self.random_button = tk.Button(
-            pin_row, text=LANGUAGES[self.language]["random"], command=self._random_pin,
-            font=(self.font_family, 9), fg=self.colors["muted"], bg=self.colors["elevated"],
-            activebackground="#222B3D", relief="flat", padx=8, pady=5, cursor="hand2",
-        )
-        self.random_button.pack(side="right")
-
-        divider = tk.Frame(settings_card, bg=self.colors["border"], height=1)
-        divider.pack(fill="x", padx=16, pady=(2, 8))
-
-        quality_row = tk.Frame(settings_card, bg=self.colors["surface"])
-        quality_row.pack(fill="x", padx=16, pady=(2, 14))
-        self.quality_label = tk.Label(
-            quality_row, text=LANGUAGES[self.language]["quality"],
-            font=(self.font_family, 10, "bold"), fg=self.colors["text"], bg=self.colors["surface"],
-        )
-        self.quality_label.pack(side="left")
-        self.preset_buttons = {}
-        presets = [
-            ("fast", 45, 30, 1024),
-            ("balanced", 62, 24, 1280),
-            ("sharp", 80, 20, 1600),
-        ]
-        for key, quality, fps, width in reversed(presets):
-            label_key = f"quality_{key}"
-            btn = tk.Button(
-                quality_row, text=LANGUAGES[self.language][label_key],
-                command=lambda q=quality, f=fps, w=width: self._set_preset(q, f, w),
-                font=(self.font_family, 9, "bold"), fg=self.colors["text"],
-                bg=self.colors["elevated"], activebackground="#222B3D", relief="flat",
-                padx=9, pady=5, cursor="hand2",
-            )
-            btn.pack(side="right", padx=3)
-            self.preset_buttons[key] = btn
-
-        control_row = tk.Frame(settings_card, bg=self.colors["surface"])
-        control_row.pack(fill="x", padx=16, pady=(0, 14))
-        self.view_only_button = tk.Button(
-            control_row, command=self._toggle_view_only,
-            font=(self.font_family, 9, "bold"), fg="#FFFFFF",
-            activebackground="#222B3D", activeforeground="#FFFFFF",
-            relief="flat", padx=10, pady=5, cursor="hand2",
-        )
-        self.view_only_button.pack(side="left")
-        self.kick_button = tk.Button(
-            control_row, text=LANGUAGES[self.language]["kick"],
-            command=server.state.disconnect_all,
-            font=(self.font_family, 9), fg=self.colors["muted"], bg=self.colors["elevated"],
-            activebackground="#222B3D", relief="flat", padx=10, pady=5, cursor="hand2",
-        )
-        self.kick_button.pack(side="right")
-        self._refresh_view_only()
-        self._build_feature_row(container)
-
-        footer = tk.Frame(container, bg=self.colors["bg"])
-        footer.pack(fill="x", padx=28, pady=(2, 16))
-        self.clients_var = tk.StringVar(value=f"{LANGUAGES[self.language]['connected']}: 0")
-        tk.Label(
-            footer, textvariable=self.clients_var, font=(self.font_family, 9),
-            fg=self.colors["muted"], bg=self.colors["bg"],
-        ).pack(side="left")
-        self.network_var = tk.StringVar(
-            value=self._network_text()
-        )
-        tk.Label(
-            footer, textvariable=self.network_var, font=("Consolas", 9),
-            fg="#737F95", bg=self.colors["bg"],
-        ).pack(side="right")
-
-        self._refresh_qr()
+        shell = tk.Frame(self.root, bg=self.colors["bg"])
+        shell.pack(fill="both", expand=True)
+        self.home.build_sidebar(shell)
+        self.page_host = tk.Frame(shell, bg=self.colors["bg"])
+        self.page_host.pack(side="left", fill="both", expand=True)
+        self.show_page(self.current_page)
         self._refresh_status()
+
+    def show_page(self, key: str):
+        """Show one page inside the window; returns it so its body can be filled."""
+        self.current_page = key
+        for child in self.page_host.winfo_children():
+            child.destroy()
+        self.view_only_button = None
+        self.preset_buttons = {}
+        self._last_count = len(server.state.clients)
+        self.page = desktop_ui.ScrollPage(self.page_host, key)
+        self.home.mark_nav(key)
+        builders = {
+            "connect": self.home.build_connect,
+            "settings": self.home.build_settings,
+            "remote": self.panels.fill_remote,
+            "files": self.panels.files_window.fill,
+            "wake": self.panels.fill_wake,
+        }
+        builders[key](self.page.body)
+        return self.page
 
     def _set_language(self, language: str):
         if language not in LANGUAGES:
@@ -647,25 +434,9 @@ class DeskLinkGUI:
         # After "#" the PIN stays on the phone: browsers never send that part over the network.
         return f"http://{self.local_ip}:{server.state.port}/#pin={server.state.pin}"
 
-    def _refresh_qr(self):
-        url = self._connection_url()
-        self.url_var.set(f"{self.local_ip}:{server.state.port}")
-        qr = qrcode.QRCode(version=1, box_size=5, border=2)
-        qr.add_data(url)
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="#101522", back_color="#FFFFFF").resize((190, 190))
-        self.qr_photo = ImageTk.PhotoImage(img)
-        self.qr_label.configure(image=self.qr_photo)
-
-    def _network_text(self) -> str:
-        label = LANGUAGES[self.language]["local_network"]
-        return f"{label}: {self.local_ip}:{server.state.port}"
-
     def _show_notice(self, key: str):
         self.notice_until = time.monotonic() + 1.8
-        self.status_label.configure(
-            text=f"✓ {LANGUAGES[self.language][key]}", fg=self.colors["success"]
-        )
+        self.status_label.configure(text=f"✓ {LANGUAGES[self.language][key]}", fg=self.colors["navy"])
         self.root.after(1900, self._refresh_status)
 
     def _toggle_view_only(self):
@@ -673,11 +444,14 @@ class DeskLinkGUI:
         self._refresh_view_only()
 
     def _refresh_view_only(self):
+        if self.view_only_button is None or not self.view_only_button.winfo_exists():
+            return
         active = server.state.view_only
         self.view_only_button.configure(
-            text=("✓ " if active else "") + LANGUAGES[self.language]["view_only"],
+            text=("✓ " if active else "") + self.home.t("view_only"),
             bg=self.colors["accent"] if active else self.colors["elevated"],
         )
+        desktop_ui.hover(self.view_only_button, self.view_only_button["bg"], self.colors["hover"])
 
     def _copy_url(self):
         try:
@@ -713,7 +487,6 @@ class DeskLinkGUI:
                 LANGUAGES[self.language]["pin_save_error"],
             )
             return
-        self._refresh_qr()
         if new_pin != previous_pin:
             # Phones that knew the old PIN must sign in again.
             server.state.disconnect_all(server.CLOSE_BAD_PIN)
@@ -725,10 +498,7 @@ class DeskLinkGUI:
 
     def _set_preset(self, quality: int, fps: int, max_width: int):
         previous = (server.state.quality, server.state.fps, server.state.max_width)
-        previous_config = {
-            key: self.cfg.get(key)
-            for key in ("quality", "fps", "max_width")
-        }
+        previous_config = {key: self.cfg.get(key) for key in ("quality", "fps", "max_width")}
         server.state.quality = quality
         server.state.fps = fps
         server.state.max_width = max_width
@@ -748,16 +518,14 @@ class DeskLinkGUI:
         self._refresh_status()
 
     def _highlight_preset(self):
+        qualities = {"fast": 45, "balanced": 62, "sharp": 80}
         for key, btn in self.preset_buttons.items():
-            active = (
-                (key == "fast" and server.state.quality == 45)
-                or (key == "balanced" and server.state.quality == 62)
-                or (key == "sharp" and server.state.quality == 80)
-            )
-            btn.configure(
-                bg=self.colors["accent"] if active else self.colors["elevated"],
-                fg="#FFFFFF",
-            )
+            if not btn.winfo_exists():
+                continue
+            active = server.state.quality == qualities[key]
+            normal = self.colors["accent"] if active else self.colors["elevated"]
+            btn.configure(bg=normal, fg="#FFFFFF")
+            desktop_ui.hover(btn, normal, self.colors["accent_hover"] if active else self.colors["hover"])
 
     def _schedule_status_refresh(self):
         try:
@@ -768,7 +536,11 @@ class DeskLinkGUI:
     def _refresh_status(self):
         count = len(server.state.clients)
         self._highlight_preset()
-        self.clients_var.set(f"{LANGUAGES[self.language]['connected']}: {count}")
+        self.clients_var.set(self.home.t("devices_now", count=count))
+        if self.current_page == "connect" and count != getattr(self, "_last_count", None):
+            self._last_count = count
+            self.show_page("connect")
+        self._last_count = count
         self.refresh_feature_row()
         self._check_server_status()
 
@@ -795,24 +567,16 @@ class DeskLinkGUI:
 
     def _set_server_status(self, online: bool, local_ip: str):
         if local_ip != self.local_ip:
-            # The computer joined another network, so the old QR code is useless.
+            # The computer joined another network, so the old code is useless.
             self.local_ip = local_ip
-            self._refresh_qr()
-            self.network_var.set(self._network_text())
+            if self.current_page == "connect":
+                self.show_page("connect")
         if time.monotonic() < self.notice_until:
             return
         if not online and time.monotonic() - self.started_at < 10:
             return  # Still starting.
-        if online:
-            self.status_label.configure(
-                text=f"● {LANGUAGES[self.language]['status_online']}",
-                fg=self.colors["success"],
-            )
-        else:
-            self.status_label.configure(
-                text=f"● {LANGUAGES[self.language]['status_error']}",
-                fg=self.colors["danger"],
-            )
+        key, color = ("status_online", "#0B6B5E") if online else ("status_error", "#A1203A")
+        self.status_label.configure(text=f"● {self.home.t(key)}", fg=color)
 
     def _start_server(self):
         self.uvicorn_server = uvicorn.Server(create_server_config())

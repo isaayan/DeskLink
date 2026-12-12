@@ -43,6 +43,8 @@
     }
 
     send(text) {
+      // File pieces travel as bytes; the pretend computer only needs the messages around them.
+      if (typeof text !== "string") return;
       // The client sends its settings from onopen, just before the link exists.
       if (this.link) this.link.receive(JSON.parse(text));
       else setTimeout(() => this.link?.receive(JSON.parse(text)));
@@ -57,7 +59,8 @@
   }
   window.WebSocket = DemoSocket;
   // The real app encrypts same-network traffic; the demo has no computer to talk to.
-  window.DeskLinkSecure = { SecureSocket: DemoSocket };
+  // The real app keeps only a key made from the PIN; any stand-in will do here.
+  window.DeskLinkSecure = { SecureSocket: DemoSocket, pinKey: (pin) => `demo-${String(pin).length}` };
 
   window.addEventListener("load", () => {
     const viewport = document.getElementById("viewport");

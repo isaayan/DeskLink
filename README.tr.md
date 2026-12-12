@@ -62,16 +62,17 @@
 
 1. DeskLink'i [Releases](https://github.com/isaayan/DeskLink/releases/latest) sayfasından indir veya [kaynaktan çalıştır](#kaynaktan-çalıştırma).
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
-3. Aynı Wi-Fi ağındayken QR kodu telefonunla okut.
-4. Her yerden bağlanmak için **Her yerden erişim**'e tıkla ve oradaki QR kodu okut. Bilgisayar her bağlantı için onayını ister. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
-5. Sadece dosya mı lazım? **Bağlan** yerine **Dosyalar** ile bağlan. Başka bir bilgisayardan **Başka bilgisayara bağlan**'a tıkla ya da [web uygulamasını](https://isaayan.github.io/DeskLink/app/) herhangi bir tarayıcıda aç.
+3. **Bağlan** sayfasında telefonun nerede olduğunu seç ve o QR kodu okut:
+   - **Aynı Wi-Fi**, telefon bilgisayarın Wi-Fi'ındayken çalışır. Pencere ağın adını da yazar.
+   - **Her yerden**, mobil veride, başka bir Wi-Fi'da ya da evde çalışır. Bir kez açman yeter; bilgisayar her bağlantı için onayını ister. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
+4. Sadece dosya mı lazım? Telefonda **Bağlan** yerine **Dosyalar** ile bağlan. Başka bir bilgisayardan **Ayarlar > Başka bir bilgisayara bağlan**'ı ya da [web uygulamasını](https://isaayan.github.io/DeskLink/app/) herhangi bir tarayıcıda aç.
 
 Bilgisayarda her cihazın kendi ayarları var: tam kontrol, yalnızca izleme ya da yalnızca dosyalar; ve kimse yokken bağlanıp bağlanamayacağı. Dosya ayarlarında paylaşılan klasörleri, gelen dosyaların yerini, boyut sınırını ve programların reddedilip reddedilmeyeceğini seçersin. Sınırlar için [Dosyalar](docs/REMOTE_ACCESS.tr.md#dosyalar) bölümüne bak.
 
 İndirmeler henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir. Gizliliği ve kaldırmayı da anlatan [kod imzalama politikamızı](docs/CODE_SIGNING.tr.md) oku.
 
 > [!IMPORTANT]
-> Aynı Wi-Fi'daki bağlantı şifreli değildir. Bunu yalnızca güvendiğin Wi-Fi ağında kullan ve `8765` portunu internete açma. Dışarıdan bağlanmak için uçtan uca şifreli olan **Her yerden erişim**'i kullan.
+> Aynı Wi-Fi'da telefonun açtığı sayfa düz `http` ile gelir; o ağı kontrol eden biri sayfayı değiştirebilir. Bağlantının kendisi şifrelidir, ama güvenmediğin Wi-Fi'larda uygulamayı ya da **Her yerden**'i kullan. `8765` portunu internete açma.
 
 ## Kaynaktan çalıştırma
 

@@ -6,16 +6,16 @@ DeskLink lets you reach your computer when your phone is on mobile data or anoth
 
 ## Turn it on
 
-1. On the computer, open DeskLink and click **Access from anywhere**.
+1. On the computer, open DeskLink and click **Anywhere** in the side bar.
 2. Switch it on. After a moment the status says **Ready for phones**.
-3. Scan the QR code with your phone, or send yourself the link. Both look like
+3. On the **Connect** page, pick **Anywhere** and scan the QR code with your phone, or send yourself the link. Both look like
    `https://isaayan.github.io/DeskLink/app/#r=123456789.ABCD…`.
 4. The phone pairs once and remembers the computer. After that, open
    `isaayan.github.io/DeskLink/app/` (or the Android app), go to **Anywhere** and tap **Connect**.
 
 Each link pairs **one** phone. As soon as a phone pairs, the computer makes a new link, so an old screenshot or message is useless. Until it is used, keep the link private, the way you would a house key. If it leaks, click **New key**: the old link stops working, and phones you already paired keep working. Up to 20 phones can be paired.
 
-Before a phone pairs with a computer it has not seen, it shows that computer's **Computer id** and the server it goes through, and asks first. Check that the id matches the one in **Access from anywhere** on your own computer. If someone else sent you the link, cancel: what you type and the files you send would go to their computer. A link that uses a server other than DeskLink's own gets an extra warning.
+Before a phone pairs with a computer it has not seen, it shows that computer's **Computer id** and the server it goes through, and asks first. Check that the id matches the one on the **Anywhere** page on your own computer. If someone else sent you the link, cancel: what you type and the files you send would go to their computer. A link that uses a server other than DeskLink's own gets an extra warning.
 
 Under **Paired phones** you can see every phone and remove one. A removed phone is disconnected at once and cannot come back without a new link.
 
