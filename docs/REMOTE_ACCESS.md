@@ -15,6 +15,8 @@ DeskLink 3.0 lets you reach your computer when your phone is on mobile data or a
 
 Each link pairs **one** phone. As soon as a phone pairs, the computer makes a new link, so an old screenshot or message is useless. Until it is used, keep the link private, the way you would a house key. If it leaks, click **New key**: the old link stops working, and phones you already paired keep working. Up to 20 phones can be paired.
 
+Before a phone pairs with a computer it has not seen, it shows that computer's **Computer id** and the server it goes through, and asks first. Check that the id matches the one in **Access from anywhere** on your own computer. If someone else sent you the link, cancel: what you type and the files you send would go to their computer. A link that uses a server other than DeskLink's own gets an extra warning.
+
 Under **Paired phones** you can see every phone and remove one. A removed phone is disconnected at once and cannot come back without a new link.
 
 If you'd rather confirm each new phone, tick **Ask on this computer before a new phone pairs**. The computer then shows a prompt, and a phone nobody approves within a minute is turned away.

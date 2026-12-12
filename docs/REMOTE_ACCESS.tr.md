@@ -14,6 +14,8 @@ DeskLink 3.0 ile telefonun mobil veride ya da başka bir Wi-Fi'dayken de bilgisa
 
 Her link **tek bir** telefonu eşleştirir. Bir telefon eşleşir eşleşmez bilgisayar yeni bir link üretir; eski bir ekran görüntüsü ya da mesaj işe yaramaz. Kullanılana kadar linki ev anahtarı gibi sakla. Başkasının eline geçerse **Yeni anahtar**'a tıkla: eski link çalışmaz olur, daha önce eşleşmiş telefonlar çalışmaya devam eder. En fazla 20 telefon eşleştirilebilir.
 
+Telefon daha önce görmediği bir bilgisayarla eşleşmeden önce o bilgisayarın **Bilgisayar kimliği**'ni ve hangi sunucudan geçeceğini gösterip sorar. Kimliğin kendi bilgisayarındaki **Her yerden erişim** penceresindekiyle aynı olduğuna bak. Linki başka biri gönderdiyse vazgeç: yazdıkların ve gönderdiğin dosyalar onun bilgisayarına gider. DeskLink'in kendi sunucusu yerine başka bir sunucu kullanan link için ayrıca uyarı çıkar.
+
 **Eşleşmiş telefonlar** listesinde her telefonu görür, istediğini kaldırırsın. Kaldırılan telefonun bağlantısı hemen kesilir ve yeni link olmadan geri gelemez.
 
 Her yeni telefonu tek tek onaylamak istersen **Yeni telefon eşleşirken bu bilgisayarda onay iste** kutusunu işaretle. Bilgisayar bir soru penceresi açar; bir dakika içinde onaylanmayan telefon geri çevrilir.

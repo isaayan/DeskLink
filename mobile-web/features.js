@@ -12,6 +12,13 @@
       addConnect: "Eşleş ve bağlan",
       badCode: "Bu link ya da kod geçersiz. Bilgisayardaki Her yerden erişim penceresinden linki yeniden kopyala.",
       connectBtn: "Bağlan",
+      pairTitle: "Bu bilgisayarla eşleşilsin mi?",
+      pairPcId: "Bilgisayar kimliği",
+      pairRelay: "Sunucu",
+      pairCheck: "Bu kimlik, kendi bilgisayarındaki DeskLink'in Her yerden erişim penceresindekiyle aynı mı? Linki başka birinden aldıysan eşleşme: yazdıkların ve gönderdiğin dosyalar o kişinin bilgisayarına gider.",
+      pairOtherRelay: "Bu link DeskLink'in kendi sunucusunu değil başka bir sunucuyu kullanıyor. Kendin kurmadıysan eşleşme.",
+      pairYes: "Eşleş ve bağlan",
+      pairNo: "Vazgeç",
       wakeBtn: "Uyandır",
       removeBtn: "Kaldır",
       removeConfirm: "{name} bu telefondan kaldırılsın mı?",
@@ -96,6 +103,13 @@
       addConnect: "Pair and connect",
       badCode: "This link or code is not valid. Copy the link again from Access from anywhere on your computer.",
       connectBtn: "Connect",
+      pairTitle: "Pair with this computer?",
+      pairPcId: "Computer id",
+      pairRelay: "Server",
+      pairCheck: "Is this the same id shown in Access from anywhere in DeskLink on your own computer? If someone else gave you the link, don't pair: what you type and the files you send would go to their computer.",
+      pairOtherRelay: "This link uses a server other than DeskLink's own. Don't pair unless you set it up yourself.",
+      pairYes: "Pair and connect",
+      pairNo: "Cancel",
       wakeBtn: "Wake",
       removeBtn: "Remove",
       removeConfirm: "Remove {name} from this phone?",
@@ -846,7 +860,19 @@
         return;
       }
       $("codeInput").value = "";
-      app.connectRemote(parsed);
+      startPairing(parsed);
+    });
+    $("pairNoBtn").addEventListener("click", closePairing);
+    $("pairYesBtn").addEventListener("click", () => {
+      const target = pendingPairing;
+      closePairing();
+      if (target) app.connectRemote(target);
+    });
+    $("pairModal").addEventListener("click", (e) => {
+      if (e.target === $("pairModal")) closePairing();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && pendingPairing) closePairing();
     });
     $("filesBtn").addEventListener("click", openFiles);
     $("powerBtn").addEventListener("click", openPower);
@@ -887,6 +913,39 @@
     setTab(tab);
   }
 
+  // ----- Pairing confirmation -----
+  // A link can come from anyone. Before pairing with a computer this phone does not
+  // know yet, show which computer and server it leads to and let the user decide.
+  let pendingPairing = null;
+
+  function knownComputer(target) {
+    return DeskLinkRemote.loadComputers().find((pc) => pc.pc_id === target.pc_id && pc.device);
+  }
+
+  function startPairing(target) {
+    const known = knownComputer(target);
+    if (known) {
+      app.connectRemote({ ...known, relay: target.relay });
+      return;
+    }
+    pendingPairing = target;
+    $("pairPcIdValue").textContent = target.pc_id.replace(/(\d{3})(?=\d)/g, "$1 ");
+    let host = target.relay;
+    try {
+      host = new URL(target.relay).host;
+    } catch {}
+    $("pairRelayValue").textContent = host;
+    const ownRelay = target.relay === DeskLinkRemote.DEFAULT_RELAY;
+    $("pairOtherRelay").classList.toggle("hidden", ownRelay);
+    $("pairModal").classList.remove("hidden");
+    $("pairYesBtn").focus();
+  }
+
+  function closePairing() {
+    pendingPairing = null;
+    $("pairModal").classList.add("hidden");
+  }
+
   function init(api) {
     if (app) return;
     app = api;
@@ -894,6 +953,8 @@
     applyLanguage();
   }
 
-  window.DeskLinkFeatures = { init, onMessage, onBinary, onDisconnected, applyLanguage, notice, t, setTab };
+  window.DeskLinkFeatures = {
+    init, onMessage, onBinary, onDisconnected, applyLanguage, notice, t, setTab, startPairing,
+  };
   if (window.DeskLinkApp) init(window.DeskLinkApp);
 })();
