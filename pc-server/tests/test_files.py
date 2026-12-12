@@ -106,7 +106,7 @@ class FileServiceTest(unittest.TestCase):
         self.assertEqual(self.code_of(self.service.open_for_reading, "shared", "notes.txt"), "browse_off")
         upload = self.service.start_upload("a.txt", 1)
         self.service.write_chunk(upload, b"a")
-        self.assertEqual(self.service.finish_upload(upload).parent, self.inbox)
+        self.assertEqual(self.service.finish_upload(upload).parent.resolve(), self.inbox.resolve())
 
     def test_uploads_can_be_switched_off(self):
         self.service.allow_upload = False
@@ -132,7 +132,7 @@ class FileServiceTest(unittest.TestCase):
         self.assertTrue(self.service.public_roots()[0]["write"])
         upload = self.service.start_upload("a.txt", 1, "shared", "Reports")
         self.service.write_chunk(upload, b"a")
-        self.assertEqual(self.service.finish_upload(upload), self.shared / "Reports" / "a.txt")
+        self.assertEqual(self.service.finish_upload(upload).resolve(), (self.shared / "Reports" / "a.txt").resolve())
         self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, "shared", "../../secret"), "bad_path")
         self.assertEqual(self.code_of(self.service.start_upload, "a.txt", 1, "shared", "notes.txt"), "not_folder")
         self.service.allow_upload = False
@@ -149,7 +149,7 @@ class FileServiceTest(unittest.TestCase):
         self.assertEqual(again.roots[0]["write"], True)
         self.assertEqual((again.allow_browse, again.allow_upload, again.block_risky), (False, True, True))
         self.assertEqual(again.max_bytes, files.SIZE_LIMITS[1])
-        self.assertEqual(again.inbox, self.inbox.resolve())
+        self.assertEqual(again.inbox.resolve(), self.inbox.resolve())
         junk = files.FileService()
         junk.apply_config({"browse": "no", "upload": 0, "max_bytes": 10**15, "inbox": 5, "roots": "x"})
         self.assertEqual((junk.allow_browse, junk.allow_upload), (True, True))
