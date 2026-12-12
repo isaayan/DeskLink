@@ -1,6 +1,6 @@
 <h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
-<p align="center"><b>See and control your computer from your phone, on your own Wi-Fi or from anywhere.</b><br>Free and open source. No account, no subscription, no time limit.</p>
+<p align="center"><b>Control your computer from your phone or another computer, and send files both ways, on your own Wi-Fi or from anywhere.</b><br>Free and open source. No account, no subscription, no time limit.</p>
 
 <p align="center"><b>English</b> &nbsp;|&nbsp; <a href="README.tr.md">Türkçe</a></p>
 
@@ -63,7 +63,10 @@
 1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases/latest), or [run it from source](#run-from-source).
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
 3. Scan the QR code with your phone, on the same Wi-Fi.
-4. To connect from anywhere, click **Access from anywhere** and scan that QR code instead. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
+4. To connect from anywhere, click **Access from anywhere** and scan that QR code instead. The computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
+5. Only need files? Connect with **Files** instead of **Connect**. From another computer, click **Connect to another computer**, or open the [web app](https://isaayan.github.io/DeskLink/app/) in any browser.
+
+Each device gets its own settings on the computer: full control, watch only or files only, and whether it may connect while nobody is there. The file settings choose the shared folders, where received files go, the size limit and whether programs are refused. See [Files](docs/REMOTE_ACCESS.md#files) for the limits.
 
 Downloads are not signed yet, so Windows and macOS may warn you on first launch. Read our [code signing policy](docs/CODE_SIGNING.md), which also covers privacy and how to uninstall.
 
