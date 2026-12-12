@@ -23,8 +23,11 @@ from typing import Any, Awaitable, Callable, Dict, Optional, Set, Tuple
 # Import input_controller before mss so the Windows backend can initialize DPI
 # awareness before mss queries monitor geometry.
 import clipboard
+import features
+import files
 import input_controller as ic
 import mss
+import remote
 import security
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Query
 from fastapi.responses import FileResponse, JSONResponse
@@ -39,7 +42,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "2.1.1"
+VERSION = "3.0.0"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -80,6 +83,9 @@ class ClientSession:
         self.close_code: Optional[int] = None
         self.held_buttons: Set[str] = set()
         self.send_text: Optional[Callable[[str], Awaitable[None]]] = None
+        self.info: Dict[str, str] = {"kind": "local", "name": "", "device": ""}
+        self.transfers = features.SessionFiles()
+        self.tasks: Set[asyncio.Task] = set()
 
     def track_button(self, msg: Dict[str, Any]) -> None:
         if msg.get("type") == "mouse_down":
@@ -135,6 +141,15 @@ class ServerState:
         self.clients: Set[ClientSession] = set()
         self.view_only: bool = False  # Phones can watch but not control
         self.on_status_change: Optional[Callable[[], None]] = None
+        # "connected", "disconnected" or "file", plus details; called from the server thread.
+        self.on_event: Optional[Callable[[str, Dict[str, str]], None]] = None
+        self.files = files.FileService()
+        self.features = features.Features(self.files, lambda: self.view_only)
+        self.features.on_file_received = lambda path: self.emit("file", {"path": path})
+        self.remote_settings = remote.RemoteSettings()
+        self.save_settings: Callable[[], None] = lambda: None
+        self.approve_device: Optional[Callable[[str], Awaitable[bool]]] = None
+        self.agent: Optional[remote.RemoteAgent] = None
         self._monitors_cache = self._read_monitors()
 
     def _read_monitors(self):
@@ -165,6 +180,25 @@ class ServerState:
             if enabled:
                 _input_executor.submit(session.release_buttons)
             session.post({"type": "meta", "view_only": enabled})
+
+    def disconnect_device(self, device_id: str) -> None:
+        for session in list(self.clients):
+            if session.info.get("device") == device_id:
+                session.kick(remote.CLOSE_REVOKED)
+
+    def offer_file(self, path: str) -> Dict[str, Any]:
+        """Make a file available to every connected phone. Any thread."""
+        offer = self.files.offer(Path(path))
+        for session in list(self.clients):
+            session.post({"type": "fs_offer", "file": offer})
+        return offer
+
+    def emit(self, event: str, details: Dict[str, str]) -> None:
+        if self.on_event:
+            try:
+                self.on_event(event, details)
+            except Exception:
+                logger.exception("Event handler failed")
 
     def notify(self):
         if self.on_status_change:
@@ -574,41 +608,90 @@ async def _accept_if_authorized(ws: WebSocket, supplied_pin: str) -> bool:
     return False
 
 
+class WebSocketTransport:
+    """The local connection, in the same shape as remote.ChannelTransport."""
+
+    kind = "local"
+
+    def __init__(self, ws: WebSocket):
+        self.ws = ws
+
+    async def receive(self) -> Tuple[str, Any]:
+        message = await self.ws.receive()
+        if message.get("type") == "websocket.disconnect":
+            raise WebSocketDisconnect(message.get("code", 1000))
+        if message.get("text") is not None:
+            return "text", message["text"]
+        return "bytes", message.get("bytes") or b""
+
+    async def send_text(self, text: str) -> None:
+        await self.ws.send_text(text)
+
+    async def send_bytes(self, data: bytes) -> None:
+        await self.ws.send_bytes(data)
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket, pin: str = Query(default="")):
     if not await _accept_if_authorized(ws, pin.strip()):
         return
+    device = ws.client.host if ws.client else ""
+    code = await run_client(WebSocketTransport(ws), {"kind": "local", "name": device, "device": ""})
+    if code is not None:
+        try:
+            await ws.close(code=code)
+        except RuntimeError:
+            pass
+
+
+async def run_client(transport, info: Dict[str, str]) -> Optional[int]:
+    """Serve one phone until it leaves. Returns a close code if we sent it away."""
     session = ClientSession(asyncio.get_running_loop())
+    session.info = dict(info)
     state.clients.add(session)
     state.notify()
+    state.emit("connected", session.info)
     try:
-        await _run_session(ws, session)
-    except (WebSocketDisconnect, RuntimeError):
-        pass  # The phone left, or the socket closed while we were sending.
+        await _run_session(transport, session)
+    except (WebSocketDisconnect, remote.RemoteClosed, RuntimeError):
+        pass  # The phone left, or the connection closed while we were sending.
     finally:
         state.clients.discard(session)
+        for task in list(session.tasks):
+            task.cancel()
+        session.transfers.close(state.files)
         # Queued behind any command still running, so "up" always comes last.
         _input_executor.submit(session.release_buttons)
         state.notify()
-        if session.close_code is not None:
-            try:
-                await ws.close(code=session.close_code)
-            except RuntimeError:
-                pass
+        state.emit("disconnected", session.info)
+    return session.close_code
 
 
-async def _run_session(ws: WebSocket, session: ClientSession) -> None:
+def _session_meta(session: ClientSession) -> Dict[str, Any]:
+    settings = state.remote_settings
+    wake = state.features.wake_info
+    return {
+        "features": ["files", "power", "wake"],
+        "connection": session.info.get("kind", "local"),
+        "pc_id": settings.pc_id if settings.enabled else "",
+        "relay": settings.relay if settings.enabled else "",
+        "wake": {"mac": wake.get("mac", ""), "broadcast": wake.get("broadcast", "")},
+        "public_ip": state.agent.public_ip if state.agent else "",
+    }
+
+
+async def _run_session(transport, session: ClientSession) -> None:
     # Send initial metadata
     mons = state.get_monitors()
     send_lock = asyncio.Lock()
 
     async def safe_send_text(payload: str) -> None:
         async with send_lock:
-            await ws.send_text(payload)
+            await transport.send_text(payload)
 
     async def safe_send_bytes(data: bytes) -> None:
         async with send_lock:
-            await ws.send_bytes(data)
+            await transport.send_bytes(data)
 
     session.send_text = safe_send_text
 
@@ -632,6 +715,7 @@ async def _run_session(ws: WebSocket, session: ClientSession) -> None:
                 "fps": state.fps,
                 "max_width": state.max_width,
                 "draw_server_cursor": state.draw_server_cursor,
+                **_session_meta(session),
             }
         )
     )
@@ -709,12 +793,26 @@ async def _run_session(ws: WebSocket, session: ClientSession) -> None:
         loop = asyncio.get_running_loop()
         try:
             while not stop_event.is_set():
-                raw_text = await ws.receive_text()
+                kind, raw = await transport.receive()
+                if kind == "bytes":
+                    await state.features.receive_chunk(raw, session.transfers, safe_send_text)
+                    continue
                 try:
-                    msg = json.loads(raw_text)
+                    msg = json.loads(raw)
                 except (ValueError, RecursionError):
                     continue
                 if not isinstance(msg, dict):
+                    continue
+                if features.owns(msg):
+                    handled = state.features.handle(
+                        msg, session.transfers, safe_send_text, safe_send_bytes
+                    )
+                    if features.must_wait(msg):
+                        await handled  # Upload steps must stay in order.
+                    else:
+                        task = asyncio.create_task(handled)
+                        session.tasks.add(task)
+                        task.add_done_callback(session.tasks.discard)
                     continue
 
                 mtype = msg.get("type")
@@ -741,7 +839,7 @@ async def _run_session(ws: WebSocket, session: ClientSession) -> None:
                     if reply.get("type") == "cursor":
                         last_sent_cursor = ic.get_cursor_pos_opt()
                     await safe_send_text(json.dumps(reply))
-        except WebSocketDisconnect:
+        except (WebSocketDisconnect, remote.RemoteClosed):
             stop_event.set()
         except (PermissionError, RuntimeError) as exc:
             await safe_send_text(json.dumps(_input_error(exc)))
@@ -760,6 +858,37 @@ async def _run_session(ws: WebSocket, session: ClientSession) -> None:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+
+
+async def _remote_session(transport, info: Dict[str, str]) -> Optional[int]:
+    return await run_client(transport, info)
+
+
+def _load_wake_info() -> None:
+    import power
+
+    try:
+        state.features.wake_info = power.check_wake_readiness(get_local_ip())
+    except Exception:
+        logger.exception("Wake check failed")
+
+
+@app.on_event("startup")
+async def _start_background_work() -> None:
+    loop = asyncio.get_running_loop()
+    state.agent = remote.RemoteAgent(
+        state.remote_settings,
+        _remote_session,
+        save=lambda: state.save_settings(),
+        approve=lambda name: state.approve_device(name) if state.approve_device else _yes(),
+        on_change=state.notify,
+    )
+    state.agent.start(loop)
+    loop.run_in_executor(None, _load_wake_info)
+
+
+async def _yes() -> bool:
+    return True
 
 
 # Serve mobile-web UI so phone browser or PWA can also connect directly

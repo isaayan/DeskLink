@@ -26,7 +26,9 @@ Başkalarından gelen katkılar pull request olarak gelir ve [CODEOWNERS](../.gi
 
 Bu program, kullanıcı veya programı kuran ya da çalıştıran kişi özellikle istemedikçe başka ağ sistemlerine hiçbir bilgi göndermez.
 
-DeskLink ekranını ve girdilerini yalnızca bilgisayarın ile kendi ağındaki bağladığın telefonlar arasında taşır. Hesap, bulut hizmeti, analiz veya telemetri yoktur. Bir web adresini yalnızca sen telefonundan istediğinde açar.
+DeskLink ekranını, girdilerini ve dosyalarını yalnızca bilgisayarın ile bağladığın telefonlar arasında taşır. Hesap, analiz veya telemetri yoktur. Bir web adresini yalnızca sen telefonundan istediğinde açar.
+
+**Her yerden erişim**, sen açana kadar kapalıdır. Açıkken bilgisayar, telefonları onunla tanıştıran bir aracı sunucuya bağlı kalır. Aracı, bilgisayarın kimliğini ve IP adreslerini görür; uçtan uca şifreli giden ekranı, girdileri ve dosyaları asla görmez. Ayrıntılar [Her yerden erişim](REMOTE_ACCESS.tr.md#gizlilik) belgesinde.
 
 ## Kurulum ve kaldırma
 

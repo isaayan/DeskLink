@@ -105,6 +105,7 @@
   let pingTimer = null;
   let currentHost = "";
   let currentPin = "";
+  let currentRemote = null; // saved computer when connecting from anywhere
   let pcName = "";
   let lastPingMs = null;
 
@@ -138,8 +139,8 @@
   const translations = {
     tr: {
       appTitle: "DeskLink — Uzaktan Kontrol",
-      brandBadge: "Yerel Wi-Fi • Düşük Gecikme",
-      subtitle: "Bilgisayarını telefonundan sınırsız ve akıcı kontrol et. Zaman aşımı yok, tamamen yerel ağ üzerinden çalışır.",
+      brandBadge: "Wi-Fi veya her yerden • Şifreli",
+      subtitle: "Bilgisayarını telefonundan sınırsız ve akıcı kontrol et. Aynı Wi-Fi'da ya da başka bir ağdayken çalışır.",
       hostLabel: "Bilgisayar Adresi (IP:Port)",
       hostPlaceholder: "Örn: 192.168.1.35:8765",
       pinLabel: "Güvenlik PIN'i",
@@ -251,8 +252,8 @@
     },
     en: {
       appTitle: "DeskLink — Remote Control",
-      brandBadge: "Local Wi-Fi • Low Latency",
-      subtitle: "Control your computer smoothly from your phone with no limits. It works entirely over your local network.",
+      brandBadge: "Wi-Fi or anywhere • Encrypted",
+      subtitle: "Control your computer smoothly from your phone with no limits, on the same Wi-Fi or from another network.",
       hostLabel: "Computer Address (IP:Port)",
       hostPlaceholder: "e.g. 192.168.1.35:8765",
       pinLabel: "Security PIN",
@@ -364,8 +365,8 @@
     },
     de: {
       appTitle: "DeskLink — Fernsteuerung",
-      brandBadge: "Lokales WLAN • Niedrige Latenz",
-      subtitle: "Steuere deinen Computer ohne Limits bequem vom Handy. Alles läuft vollständig im lokalen Netzwerk.",
+      brandBadge: "WLAN oder überall • Verschlüsselt",
+      subtitle: "Steuere deinen Computer ohne Limits bequem vom Handy, im gleichen WLAN oder aus einem anderen Netz.",
       hostLabel: "Computer-Adresse (IP:Port)",
       hostPlaceholder: "z. B. 192.168.1.35:8765",
       pinLabel: "Sicherheits-PIN",
@@ -546,6 +547,14 @@
     }
   }
 
+  function sendBinary(bytes) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(bytes);
+  }
+
+  function features() {
+    return window.DeskLinkFeatures || null;
+  }
+
   function updateStatusLabel() {
     const msPart = lastPingMs !== null ? ` • ${lastPingMs}ms` : "";
     const name = pcName || translations[currentLanguage].connected;
@@ -597,6 +606,7 @@
     if (fullscreenBtn) fullscreenBtn.title = t.fullscreen;
     if (hudHideBtn) hudHideBtn.title = t.hideHud;
     if (disconnectBtn) disconnectBtn.title = t.disconnect;
+    if (features()) features().applyLanguage();
     if (statusText && statusDot.classList.contains("reconnecting")) {
       statusText.textContent = t.reconnecting;
     } else if (statusText && !remoteScreen.classList.contains("hidden")) {
@@ -820,6 +830,7 @@
     }
 
     currentHost = cleanHost;
+    currentRemote = null;
     currentPin = (pin || "").trim();
     writeStorage("desklink_host", currentHost);
     writeStorage("desklink_pin", currentPin);
@@ -828,6 +839,23 @@
     connectBtn.disabled = true;
     connectLabel.textContent = translations[currentLanguage].connecting;
     openSocket(true);
+  }
+
+  function connectRemote(target) {
+    clearError();
+    if (!window.DeskLinkRemote) return;
+    currentRemote = target;
+    intentionalClose = false;
+    openSocket(true);
+  }
+
+  function remotePaired(msg) {
+    const target = currentRemote || {};
+    window.DeskLinkRemote.updateComputer(msg.pc_id, {
+      device: msg.device, secret: msg.secret, relay: target.relay,
+    });
+    currentRemote = { ...target, device: msg.device, secret: msg.secret, key: undefined };
+    if (features()) features().notice(features().t("paired"));
   }
 
   function openSocket(isInitial = false) {
@@ -847,7 +875,9 @@
     const url = `${proto}//${currentHost}/ws?pin=${encodeURIComponent(currentPin)}`;
     let socket;
     try {
-      socket = new WebSocket(url);
+      socket = currentRemote
+        ? new window.DeskLinkRemote.RemoteSocket(currentRemote, { onPaired: remotePaired })
+        : new WebSocket(url);
     } catch {
       connectBtn.disabled = false;
       connectLabel.textContent = translations[currentLanguage].connect;
@@ -859,7 +889,7 @@
     // A wrong address can otherwise stay "connecting" for minutes
     const connectTimeout = setTimeout(() => {
       if (socket.readyState === WebSocket.CONNECTING) socket.close();
-    }, 8000);
+    }, currentRemote ? 40000 : 8000);
 
     socket.onopen = () => {
       clearTimeout(connectTimeout);
@@ -938,7 +968,9 @@
             updateStatusLabel();
             return;
           }
+          if (features() && msg.type !== "meta" && features().onMessage(msg)) return;
           if (msg.type === "meta") {
+            if (features()) features().onMessage(msg);
             if (typeof msg.view_only === "boolean") {
               viewOnlyBadge.classList.toggle("hidden", !msg.view_only);
             }
@@ -960,8 +992,13 @@
       }
 
       // Binary JPEG frame -> always keep only the freshest frame
-      pendingBlob = event.data;
-      processNextFrame();
+      const showFrame = (blob) => {
+        if (ws !== socket) return;
+        pendingBlob = blob;
+        processNextFrame();
+      };
+      if (features()) features().onBinary(event.data, showFrame);
+      else showFrame(event.data);
     };
 
     socket.onclose = (ev) => {
@@ -974,11 +1011,22 @@
       connectBtn.disabled = false;
       connectLabel.textContent = translations[currentLanguage].connect;
 
+      if (features()) features().onDisconnected();
       const refusal = { 4001: "invalidPin", 4002: "kicked", 4029: "locked" }[ev.code];
       if (refusal) {
         intentionalClose = true;
         showConnectScreen();
         showError(translations[currentLanguage][refusal].replace("{s}", ev.reason));
+        return;
+      }
+      const remoteRefusal = {
+        4404: "offline", 4401: "badKey", 4003: "revoked", 4402: "rejected", 4409: "full",
+        4429: "busy", 4500: "failed", 4501: "insecurePage",
+      }[ev.code];
+      if (currentRemote && remoteRefusal && (isInitial || ev.code !== 4500) && features()) {
+        intentionalClose = true;
+        showConnectScreen();
+        showError(features().t(remoteRefusal));
         return;
       }
 
@@ -1645,11 +1693,30 @@
     // Keep the PIN out of the address bar, browser history, and screenshots
     history.replaceState(null, "", location.pathname);
   }
+  // The web app on GitHub Pages can only connect from anywhere.
+  const isHostedApp = location.hostname.endsWith("github.io") && location.pathname.includes("/app");
   const isServedFromServer =
     location.protocol.startsWith("http") &&
     location.hostname &&
+    !isHostedApp &&
     location.hostname !== "localhost" &&
     location.hostname !== "127.0.0.1";
+
+  window.DeskLinkApp = {
+    send: sendCmd,
+    sendBinary,
+    bufferedAmount: () => (ws && ws.bufferedAmount) || 0,
+    isOpen: () => Boolean(ws && ws.readyState === WebSocket.OPEN),
+    lang: () => currentLanguage,
+    showError,
+    connectRemote,
+    isHostedApp: () => isHostedApp,
+  };
+  if (window.DeskLinkFeatures) window.DeskLinkFeatures.init(window.DeskLinkApp);
+
+  // Opened from a pairing link: the secret is after "#", so no server saw it.
+  const pairing = window.DeskLinkRemote ? window.DeskLinkRemote.parseCode(location.hash) : null;
+  if (location.hash.includes("r=")) history.replaceState(null, "", location.pathname + location.search);
 
   const savedHost = readStorage("desklink_host", "");
   const savedPin = readStorage("desklink_pin", "");
@@ -1669,5 +1736,8 @@
   // If opened from QR code (served by PC server with ?pin=XXXX), auto-connect immediately!
   if (isServedFromServer && queryPin) {
     connect(location.host, queryPin);
+  } else if (pairing) {
+    const known = window.DeskLinkRemote.loadComputers().find((pc) => pc.pc_id === pairing.pc_id && pc.device);
+    connectRemote(known ? { ...known, relay: pairing.relay } : pairing);
   }
 })();

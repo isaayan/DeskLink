@@ -53,3 +53,8 @@ Thumbs.db
 
 # Generated website
 _site/
+
+# Relay server: local tools, Cloudflare state, self-hosted id claims
+relay/node_modules/
+relay/.wrangler/
+relay/claims.json

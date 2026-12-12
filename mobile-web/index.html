@@ -58,6 +58,11 @@
     <symbol id="icon-backspace" viewBox="0 0 24 24"><path d="M9 5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7 7-7Z"/><path d="m12 9 6 6m0-6-6 6"/></symbol>
     <symbol id="icon-windows" viewBox="0 0 24 24"><path d="m3 5 8-1v7H3V5Zm10-1 8-1v8h-8V4ZM3 13h8v7l-8-1v-6Zm10 0h8v8l-8-1v-7Z"/></symbol>
     <symbol id="icon-clipboard" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5a3 3 0 0 1 6 0M9 12h6m-6 4h4"/></symbol>
+    <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+    <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></symbol>
+    <symbol id="icon-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
     <symbol id="icon-presentation" viewBox="0 0 24 24"><path d="M3 4h18M5 4v11h14V4M12 15v3m-4 3 4-3 4 3"/></symbol>
   </svg>
 
@@ -92,6 +97,12 @@
         Bilgisayarını telefonundan sınırsız ve akıcı kontrol et. Zaman aşımı yok, tamamen yerel ağ üzerinden çalışır.
       </p>
 
+      <div class="connect-tabs" role="tablist">
+        <button class="connect-tab active" type="button" role="tab" data-connect-tab="local" data-f="tabLocal">Aynı ağ</button>
+        <button class="connect-tab" type="button" role="tab" data-connect-tab="remote" data-f="tabRemote">Her yerden</button>
+      </div>
+
+      <div id="localPanel">
       <div class="field">
         <label for="hostInput" data-i18n="hostLabel">Bilgisayar Adresi (IP:Port)</label>
         <input id="hostInput" type="text" placeholder="Örn: 192.168.1.35:8765" data-i18n-placeholder="hostPlaceholder" autocomplete="off" spellcheck="false" />
@@ -109,11 +120,24 @@
       </div>
 
       <button id="connectBtn" class="btn-primary" type="button"><span data-i18n="connect">Bilgisayara Bağlan</span><svg class="ui-icon"><use href="#icon-arrow-right"/></svg></button>
+
+        <div class="tip-box">
+          <strong data-i18n="tip">İpucu:</strong> <span data-i18n="tipText">Bilgisayarda DeskLink penceresini açtıktan sonra IP ve PIN'i gir — otomatik kaydedilir.</span>
+        </div>
+      </div>
+
+      <div id="remotePanel" class="hidden">
+        <h2 class="panel-title" data-f="myComputers">Bilgisayarlarım</h2>
+        <div id="computerList" class="computer-list"></div>
+        <div class="field">
+          <label for="codeInput" data-f="addCode">Bağlantı linki veya kodu</label>
+          <input id="codeInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-f-placeholder="addCodePlaceholder" />
+        </div>
+        <button id="addCodeBtn" class="btn-primary" type="button"><span data-f="addConnect">Eşleş ve bağlan</span><svg class="ui-icon"><use href="#icon-arrow-right"/></svg></button>
+        <p class="remote-hint" data-f="remoteHint"></p>
+      </div>
       <div id="connectError" class="connect-error hidden" role="alert"></div>
 
-      <div class="tip-box">
-        <strong data-i18n="tip">İpucu:</strong> <span data-i18n="tipText">Bilgisayarda DeskLink penceresini açtıktan sonra IP ve PIN'i gir — otomatik kaydedilir.</span>
-      </div>
     </div>
   </div>
 
@@ -199,6 +223,8 @@
         <button id="dockMoreBtn" class="chip-btn primary-tool" type="button" aria-expanded="false" aria-controls="dockMoreTools"><svg class="ui-icon"><use href="#icon-menu"/></svg><span id="dockMoreLabel">Diğer</span></button>
       </div>
       <div id="dockMoreTools" class="dock-more hidden">
+        <button id="filesBtn" class="chip-btn hidden" type="button"><svg class="ui-icon"><use href="#icon-folder"/></svg><span data-f="files">Dosyalar</span></button>
+        <button id="powerBtn" class="chip-btn hidden" type="button"><svg class="ui-icon"><use href="#icon-power"/></svg><span data-f="power">Güç</span></button>
         <button id="clipboardBtn" class="chip-btn" type="button"><svg class="ui-icon"><use href="#icon-clipboard"/></svg><span data-i18n="clipboard">Pano</span></button>
         <button id="presenterBtn" class="chip-btn" type="button"><svg class="ui-icon"><use href="#icon-presentation"/></svg><span data-i18n="presenter">Sunum</span></button>
         <button class="chip-btn" type="button" data-hotkey="ctrl,w"><svg class="ui-icon"><use href="#icon-tab-close"/></svg><span data-i18n="closeTab">Sekme Kapat</span></button>
@@ -269,6 +295,59 @@
       <button class="seg-btn" type="button" data-key="escape" data-i18n="presenterEnd">Bitir</button>
     </div>
   </div>
+
+  <!-- FILES -->
+  <div id="filesModal" class="modal-backdrop sheet-backdrop hidden">
+    <div class="modal-card sheet-card files-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 data-f="files">Dosyalar</h3>
+        <button id="closeFilesModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="seg-row">
+        <button class="seg-btn active" type="button" data-files-tab="recent" data-f="recent">Son dosyalar</button>
+        <button class="seg-btn" type="button" data-files-tab="folders" data-f="folders">Klasörler</button>
+        <button class="seg-btn" type="button" data-files-tab="search" data-f="search">Ara</button>
+      </div>
+      <div id="filesSearchRow" class="files-search hidden">
+        <input id="filesSearchInput" type="search" autocomplete="off" data-f-placeholder="searchPlaceholder" />
+        <button id="filesSearchBtn" class="seg-btn" type="button" data-f="search">Ara</button>
+      </div>
+      <div id="filesPath" class="files-path hidden">
+        <button id="filesBackBtn" class="seg-btn" type="button"><svg class="ui-icon"><use href="#icon-arrow-left"/></svg><span data-f="back">Geri</span></button>
+        <span id="filesPathText"></span>
+      </div>
+      <div id="filesList" class="files-list"></div>
+      <div id="filesTransfers" class="files-transfers hidden"></div>
+      <button id="filesUploadBtn" class="btn-primary" type="button"><svg class="ui-icon"><use href="#icon-upload"/></svg><span data-f="upload">Bilgisayara gönder</span></button>
+      <input id="filesUploadInput" type="file" multiple hidden />
+    </div>
+  </div>
+
+  <!-- POWER -->
+  <div id="powerModal" class="modal-backdrop sheet-backdrop hidden">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 data-f="power">Güç</h3>
+        <button id="closePowerModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="power-grid">
+        <button class="seg-btn" type="button" data-power="lock" data-f="lock">Kilitle</button>
+        <button class="seg-btn" type="button" data-power="sleep" data-f="sleep">Uyut</button>
+        <button class="seg-btn" type="button" data-power="hibernate" data-f="hibernate">Hazırda beklet</button>
+        <button class="seg-btn" type="button" data-power="restart" data-f="restart">Yeniden başlat</button>
+        <button class="seg-btn danger-btn" type="button" data-power="shutdown" data-f="shutdown">Kapat</button>
+      </div>
+      <div id="wakeSection" class="hidden">
+        <h4 class="panel-title" data-f="wakeOthers">Başka bir bilgisayarı uyandır</h4>
+        <p class="modal-help" data-f="wakeOthersHelp"></p>
+        <div id="wakeList" class="power-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dlNotice" class="dl-notice hidden" role="status" aria-live="polite"></div>
 
   <!-- SETTINGS & MEDIA SHEET / DRAWER -->
   <div id="settingsModal" class="modal-backdrop sheet-backdrop hidden">
@@ -375,6 +454,20 @@
     </div>
   </div>
 
-  <script src="assets/app.js" onerror="var s=document.createElement('script');s.src='app.js';document.body.appendChild(s);"></script>
+  <script>
+    // Load in order. From the computer the files are under assets/; elsewhere next to this page.
+    (function () {
+      var files = ["transport.js", "features.js", "app.js"], base = "assets/";
+      function load(i) {
+        if (i >= files.length) return;
+        var script = document.createElement("script");
+        script.src = base + files[i];
+        script.onload = function () { load(i + 1); };
+        script.onerror = function () { if (base) { base = ""; load(i); } };
+        document.body.appendChild(script);
+      }
+      load(0);
+    })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,151 @@
+# Access from anywhere, files and waking your computer
+
+**English** | [Türkçe](REMOTE_ACCESS.tr.md)
+
+DeskLink 3.0 lets you reach your computer when your phone is on mobile data or another Wi-Fi. You don't need to be on the same network first, and you don't install anything extra on the phone: the website works, and so does the Android app.
+
+## Turn it on
+
+1. On the computer, open DeskLink and click **Access from anywhere**.
+2. Switch it on. After a moment the status says **Ready for phones**.
+3. Scan the QR code with your phone, or send yourself the link. Both look like
+   `https://isaayan.github.io/DeskLink/app/#r=123456789.ABCD…`.
+4. The phone pairs once and remembers the computer. After that, open
+   `isaayan.github.io/DeskLink/app/` (or the Android app), go to **Anywhere** and tap **Connect**.
+
+Each link pairs **one** phone. As soon as a phone pairs, the computer makes a new link, so an old screenshot or message is useless. Until it is used, keep the link private, the way you would a house key. If it leaks, click **New key**: the old link stops working, and phones you already paired keep working. Up to 20 phones can be paired.
+
+Under **Paired phones** you can see every phone and remove one. A removed phone is disconnected at once and cannot come back without a new link.
+
+If you'd rather confirm each new phone, tick **Ask on this computer before a new phone pairs**. The computer then shows a prompt, and a phone nobody approves within a minute is turned away.
+
+## How it works
+
+```
+phone ──── relay (meeting point) ──── computer
+  └──────── direct encrypted link ────────┘
+```
+
+1. The computer keeps a small connection open to a **relay**, a meeting point on the internet. It is registered under its 9-digit id.
+2. The phone asks the relay for that id. The two sides exchange a short description of how to reach each other.
+3. They then open a **direct, encrypted WebRTC link**. The screen, keyboard, mouse and files travel over this link. In most homes and on most mobile networks it does not pass through the relay at all.
+4. Once the link is open, the phone closes its relay connection.
+
+### What the relay can and cannot see
+
+The relay sees:
+
+- the computer's id
+- that a phone wants to connect, and when
+- the IP addresses of both sides
+
+It never sees the screen, keystrokes, clipboard or files. Everything after the handshake is encrypted with DTLS between your phone and your computer.
+
+The relay is not trusted, even to deliver the handshake honestly. Each side signs its part of the handshake with a secret that never goes to the relay:
+
+- the connection key from the link, the first time
+- a per-phone secret that the computer hands over the encrypted link once pairing works
+
+If the relay swapped in its own keys, the signatures would not match and the phone would refuse to connect. The key in the link sits after `#`, so browsers never send it to any server, including GitHub Pages.
+
+Only the first computer to register an id may use it, so nobody else can claim your id while your computer is offline.
+
+### When a direct link is not possible
+
+Some networks (strict company Wi-Fi, some mobile carriers using "symmetric NAT") block direct links. The link then needs a **TURN** server, which forwards the encrypted data without being able to read it.
+
+The free Cloudflare relay can offer TURN if its owner adds a Cloudflare Realtime TURN key (see [relay/README.md](../relay/README.md)). Without one, connecting from those few networks fails with "Could not connect".
+
+## Running your own relay
+
+The app uses the project's relay by default. You can run your own and type its address in **Access from anywhere → Relay server**. Phones paired with that computer use the same address automatically.
+
+| Option | Cost | Effort |
+| --- | --- | --- |
+| **Cloudflare Workers (recommended)** | Free plan: 100,000 requests a day. Each connection is a handful. | One command, see [relay/README.md](../relay/README.md) |
+| **Your own server** (`relay/selfhost.py`) | Any small VPS or home server | Needs HTTPS in front of it, for example Caddy |
+
+## Files
+
+Click **Files** on the computer to choose which folders the phone may open. By default these are Desktop, Documents and Downloads; folders moved to OneDrive are found too. You can add or remove any folder, or switch file access off completely.
+
+On the phone, open **Files** from the extra tools:
+
+- **Recent** shows the newest files in your shared folders, which is handy for "I left the report on my PC".
+- **Folders** lets you browse.
+- **Search** finds files by name.
+- **Send to computer** uploads from the phone. Uploads land in `Downloads\DeskLink` on the computer.
+
+On the computer, **Send a file to the phone** offers one file to every connected phone, which can then download it.
+
+Rules:
+
+- The phone can never leave the shared folders. `..`, links and drive letters are refused, and hidden and system files are not listed.
+- In **view-only** mode, files are switched off.
+- The Android app saves downloads to `Downloads/DeskLink`. In a browser they go wherever your browser saves files.
+- Uploads are limited to 4 GB each and stop if the disk would run out of space.
+
+This works on the same Wi-Fi and from anywhere.
+
+## Power
+
+The **Power** button on the phone can lock, sleep, hibernate, restart and shut down the computer. You confirm each one.
+
+Restart and shut down wait 15 seconds so you can tap **Cancel**. Remember that after a shutdown you can only get the computer back by waking it (below).
+
+## Waking a computer that is off or asleep
+
+This is the part that depends on your hardware, so DeskLink checks what it can and tells you. Open **Remote power on** on the computer to see a ✓, ✗ or ? next to each condition.
+
+### What must be true
+
+Waking uses **Wake-on-LAN**: a special "magic packet" that the network card listens for while the rest of the computer is off.
+
+| Condition | Why | How |
+| --- | --- | --- |
+| **Wired (Ethernet) connection** | Almost no Wi-Fi card can be woken from shutdown or hibernate. Some laptops wake from sleep over Wi-Fi ("Wake on Wireless LAN"), but it is rare and unreliable. | Plug in a cable. |
+| **Wake on Magic Packet enabled on the network card** | The card must keep listening. | Windows: Device Manager → Network adapters → your Ethernet card → Properties. Under **Advanced**, set *Wake on Magic Packet* to Enabled. Under **Power Management**, tick *Allow this device to wake the computer* and *Only allow a magic packet*. |
+| **Fast Startup off** (Windows) | With Fast Startup, "Shut down" is really a hibernate that often turns the network card off completely. | Control Panel → Power Options → *Choose what the power buttons do* → *Change settings that are currently unavailable* → untick **Turn on fast startup**. |
+| **Wake-on-LAN enabled in BIOS/UEFI** | On many desktops it is off by default. DeskLink cannot check this. | Restart, enter setup (usually Del, F2 or F10) and look for *Wake on LAN*, *Power On By PCI-E* or *Resume by LAN*. Turn *ErP / EuP Ready* **off** if you see it, because it cuts power to the network card. |
+| **The computer stays plugged in** | A laptop on battery, or a desktop on a switched-off power strip, cannot wake. | — |
+
+**Sleep** wakes most reliably. **Hibernate** and **shutdown** need everything in the table.
+
+### The options, and when each one works
+
+DeskLink tries the options that need no extra hardware first, and offers the rest.
+
+**1. Use sleep instead of shutdown.** Works with no setup on most computers, and is the most reliable. In the phone's power menu, use **Sleep**. A sleeping computer wakes from a magic packet on the same network.
+
+**2. Wake from the Android app on the same Wi-Fi.** No extra hardware. The app sends the packet straight onto your home network. Browsers cannot send these packets, so this needs the Android app. Tap **Wake** next to the computer in **Anywhere**.
+
+**3. Wake from the Android app over the internet.** No extra hardware, but you change a router setting.
+
+- Your router must forward a UDP port (for example 9) to the computer's local IP. The Remote power on window shows both the local IP and your public IP.
+- Some routers forget a sleeping computer after a few minutes, so give it a fixed (DHCP-reserved) address in the router.
+- This does **not** work if your internet provider puts you behind CGNAT (common on mobile broadband and some fibre lines). If the public IP shown by DeskLink is different from what your router shows as its WAN address, you are behind CGNAT.
+- Forwarding a port only lets magic packets in. It does not open DeskLink itself to the internet, and a magic packet can only switch the computer on.
+
+**4. Wake through another computer at home (a helper).** This works from anywhere and needs no router changes. It needs a second computer at home that stays on and runs DeskLink, such as another PC or an old laptop.
+
+- Turn on **Access from anywhere** on the helper too, and pair your phone with it.
+- When you tap **Wake** on the sleeping computer, the phone asks the helper to send the magic packet on your home network.
+- The helper and the sleeping computer must be on the same home network, and the sleeping computer still has to meet the conditions in the table.
+
+The phone tries these in order: the Android app on the local network, then your public IP, then any paired helper that is online. If none can reach the computer, it says so.
+
+## Troubleshooting
+
+| Message | What to do |
+| --- | --- |
+| The computer is not online right now | DeskLink isn't running, the computer is asleep, or *Access from anywhere* is off. |
+| The connection key did not match | Get a new link from the computer. The key may have been renewed. |
+| This phone was removed on the computer | Pair again with a new link. |
+| Could not connect | Check the phone's internet. If it keeps failing on one network, that network blocks direct links: a TURN key on the relay fixes this. |
+| This id is used by another computer (on the computer) | Click **New id** in *Access from anywhere*. Phones need the new link. |
+
+## Privacy
+
+- The project's relay stores only each computer's id with a hash of its claim secret. It keeps no logs of screens, files or keystrokes, because it never receives them.
+- Cloudflare, which hosts the relay, sees connection metadata such as IP addresses, as any web host does.
+- Settings, paired phones and keys stay in DeskLink's settings file on your computer and in your phone's browser storage.

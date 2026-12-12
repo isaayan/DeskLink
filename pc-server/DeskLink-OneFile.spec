@@ -12,7 +12,7 @@ datas = [
 binaries = []
 hiddenimports = []
 
-for package in ("uvicorn", "websockets", "mss", "qrcode"):
+for package in ("uvicorn", "websockets", "mss", "qrcode", "aiortc", "aioice", "av", "pylibsrtp", "google_crc32c"):
     package_datas, package_binaries, package_hiddenimports = collect_all(package)
     datas += package_datas
     binaries += package_binaries

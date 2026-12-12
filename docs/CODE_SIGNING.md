@@ -26,7 +26,9 @@ Contributions from anyone else come in as pull requests, and [CODEOWNERS](../.gi
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-DeskLink only sends your screen and input between your computer and the phones you connect on your own network. It has no account, no cloud service, no analytics and no telemetry. It opens a web address only when you ask it to from your phone.
+DeskLink only sends your screen, input and files between your computer and the phones you connect. It has no account, no analytics and no telemetry. It opens a web address only when you ask it to from your phone.
+
+**Access from anywhere** is off until you turn it on. While it is on, the computer stays connected to a relay server that introduces phones to it. The relay sees the computer's id and the IP addresses involved, never the screen, input or files, which travel encrypted end to end. Details are in [Access from anywhere](REMOTE_ACCESS.md#privacy).
 
 ## Install and uninstall
 
