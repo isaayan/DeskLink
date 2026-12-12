@@ -265,6 +265,28 @@ class EndpointTests(unittest.TestCase):
                     break
             self.assertEqual(message["type"], "websocket.close")
 
+    def test_a_bad_point_counts_as_a_wrong_pin(self):
+        for _ in range(3):
+            with suppress(CancelledError):
+                with self.client.websocket_connect("/ws") as ws:
+                    ws.send_text(server.json.dumps({"type": "spake", "t": "04" + "ff" * 64}))
+                    self.assertEqual(ws.receive()["code"], 4001)
+        with self.connect("/ws?pin=4321") as ws:
+            self.assertEqual(ws.receive()["code"], 4029)
+
+    def test_an_oversized_handshake_is_refused_without_work(self):
+        with suppress(CancelledError):
+            with self.client.websocket_connect("/ws") as ws:
+                ws.send_text("x" * 5000)
+                self.assertEqual(ws.receive()["code"], 1008)
+        with self.connect("/ws?pin=4321") as ws:  # Not counted against the right PIN
+            self.json_of(ws, "meta")
+
+    def test_a_right_pin_does_not_use_up_the_shared_budget(self):
+        for _ in range(25):
+            with self.connect("/ws?pin=4321") as ws:
+                self.json_of(ws, "meta")
+
     def test_a_handshake_left_unfinished_counts_as_a_wrong_pin(self):
         for _ in range(3):
             with suppress(CancelledError):

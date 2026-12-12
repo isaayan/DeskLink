@@ -732,8 +732,10 @@ def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 HANDSHAKE_SECONDS = 10
+HANDSHAKE_MESSAGE_LIMIT = 512
 MAX_HANDSHAKES = 8
-_handshakes = {"running": 0}
+MAX_HANDSHAKES_PER_DEVICE = 2
+_handshakes: Dict[str, int] = {}
 
 
 async def _accept_if_allowed(ws: WebSocket, outdated: bool) -> bool:
@@ -753,35 +755,54 @@ async def _accept_if_allowed(ws: WebSocket, outdated: bool) -> bool:
     return True
 
 
-def _pc_half(pin: str, theirs: str) -> Tuple[bytes, "securelink.Keys"]:
+def _pc_half(pin: str, theirs: bytes) -> Tuple[bytes, "securelink.Keys"]:
     spake = securelink.Spake(pin, phone=False)
-    return spake.message, spake.finish(bytes.fromhex(theirs))
+    return spake.message, spake.finish(theirs)
+
+
+async def _small_text(ws: WebSocket) -> str:
+    message = await asyncio.wait_for(ws.receive(), HANDSHAKE_SECONDS)
+    if message.get("type") == "websocket.disconnect":
+        raise WebSocketDisconnect(message.get("code", 1000))
+    text = message.get("text")
+    if not isinstance(text, str) or len(text) > HANDSHAKE_MESSAGE_LIMIT:
+        raise ValueError("not a handshake message")
+    return text
 
 
 async def _secure_handshake(ws: WebSocket) -> Optional["securelink.Channel"]:
     """The phone proves it knows the PIN without sending it, and both get a fresh key.
 
-    None if it failed; the socket is closed then. Every attempt that got as far as a
-    guess counts against the PIN guard, so PINs cannot be tried faster than by hand.
+    None if it failed; the socket is closed then. Each attempt is counted as a wrong
+    PIN before the computer answers and taken back only once the PIN is proven, so
+    guesses in parallel, junk, or walking away all count the same as a wrong PIN.
     """
-    if _handshakes["running"] >= MAX_HANDSHAKES:
+    device = ws.client.host if ws.client else "unknown"
+    running = sum(_handshakes.values())
+    if running >= MAX_HANDSHAKES or _handshakes.get(device, 0) >= MAX_HANDSHAKES_PER_DEVICE:
         await _close_quietly(ws, 1013)
         return None
-    device = ws.client.host if ws.client else "unknown"
-    _handshakes["running"] += 1
-    guessed = proven = False
+    _handshakes[device] = _handshakes.get(device, 0) + 1
+    counted = proven = False
     try:
-        hello = json.loads(await asyncio.wait_for(ws.receive_text(), HANDSHAKE_SECONDS))
+        hello = json.loads(await _small_text(ws))
         if not isinstance(hello, dict) or hello.get("type") != "spake":
             raise ValueError("not a handshake")
+        wait_seconds = pin_guard.retry_after(device)
+        if wait_seconds:
+            await ws.close(code=CLOSE_LOCKED, reason=str(wait_seconds))
+            return None
+        pin_guard.record_failure(device)
+        counted = True
+        theirs = bytes.fromhex(str(hello.get("t", "")))
+        securelink.decode(theirs)  # Cheap check before any curve math
         message, keys = await asyncio.get_running_loop().run_in_executor(
-            None, _pc_half, state.pin, str(hello.get("t", ""))
+            None, _pc_half, state.pin, theirs
         )
         await ws.send_text(json.dumps({
             "type": "spake", "s": message.hex(), "confirm": keys.pc_proof.hex(),
         }))
-        guessed = True
-        reply = json.loads(await asyncio.wait_for(ws.receive_text(), HANDSHAKE_SECONDS))
+        reply = json.loads(await _small_text(ws))
         supplied = str(reply.get("confirm", "")) if isinstance(reply, dict) else ""
         proven = hmac.compare_digest(
             supplied.encode("utf-8", "replace"), keys.phone_proof.hex().encode()
@@ -789,15 +810,13 @@ async def _secure_handshake(ws: WebSocket) -> Optional["securelink.Channel"]:
     except (WebSocketDisconnect, asyncio.TimeoutError, ValueError, TypeError, KeyError, RuntimeError):
         pass
     finally:
-        _handshakes["running"] -= 1
+        _handshakes[device] -= 1
+        if not _handshakes[device]:
+            del _handshakes[device]
     if proven:
-        pin_guard.record_success(device)
+        pin_guard.forgive(device)
         return securelink.Channel.for_pc(keys)
-    if guessed:
-        pin_guard.record_failure(device)
-        await _close_quietly(ws, CLOSE_BAD_PIN)
-    else:
-        await _close_quietly(ws, 1008)
+    await _close_quietly(ws, CLOSE_BAD_PIN if counted else 1008)
     return None
 
 

@@ -128,6 +128,12 @@ class PinGuard:
             lockout = 60 * 2 ** min(extra, 4)  # 1 to 16 minutes for everyone
             total.locked_until = now + min(lockout, 900)
 
+    def forgive(self, key: str) -> None:
+        """Take back a failure counted in advance, once the PIN turned out right."""
+        with self._lock:
+            self._all.failures = max(0, self._all.failures - 1)
+        self.record_success(key)
+
     def record_success(self, key: str) -> None:
         with self._lock:
             self._entries.pop(key, None)

@@ -428,16 +428,14 @@
     answer(msg) {
       if (!this.handshake || msg.type !== "spake") throw new Error("unexpected");
       const keys = this.handshake.finish(fromHex(msg.s));
-      this.socket.send(JSON.stringify({ type: "confirm", confirm: hex(keys.phoneProof) }));
       if (!sameBytes(fromHex(msg.confirm), keys.pcProof)) {
-        // Wrong PIN, or not the real computer. It closes with "wrong PIN" itself.
-        this.wrongPin = setTimeout(() => {
-          this.socket.close();
-          this.finish(4001, "Invalid PIN");
-        }, 3000);
-        this.closed = true;
+        // Wrong PIN, or something pretending to be the computer: tell it nothing, and
+        // stop as for a wrong PIN, so the app does not retry on its own.
+        this.socket.close();
+        this.finish(4001, "Invalid PIN");
         return;
       }
+      this.socket.send(JSON.stringify({ type: "confirm", confirm: hex(keys.phoneProof) }));
       this.channel = new Channel(keys.toPc, keys.toPhone);
       this.readyState = 1;
       if (this.onopen) this.onopen();
@@ -458,7 +456,6 @@
 
     finish(code, reason) {
       if (this.readyState === 3) return;
-      clearTimeout(this.wrongPin);
       this.closed = true;
       this.readyState = 3;
       if (this.onclose) this.onclose({ code, reason });

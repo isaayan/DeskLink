@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import secrets
+from functools import lru_cache
 from typing import Optional, Tuple
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
@@ -149,6 +150,14 @@ def _framed(*parts: bytes) -> bytes:
     return b"".join(len(part).to_bytes(4, "big") + part for part in parts)
 
 
+@lru_cache(maxsize=8)
+def _mask(w: int, phone_side: bool) -> Point:
+    """w*M or w*N. The same for every connection with this PIN, so worked out once."""
+    point = multiply(w, M if phone_side else N_POINT)
+    assert point is not None
+    return point
+
+
 class Keys:
     def __init__(self, material: bytes):
         parts = [material[i:i + 32] for i in range(0, 192, 32)]
@@ -164,18 +173,15 @@ class Spake:
         self.phone = phone
         self.w = pin_scalar(pin)
         self.secret = secrets.randbelow(N - 1) + 1
-        mask = multiply(self.w, M if phone else N_POINT)
         mine = multiply(self.secret, G)
-        assert mine is not None and mask is not None
-        sum_point = add(mine, mask)
+        assert mine is not None
+        sum_point = add(mine, _mask(self.w, phone))
         assert sum_point is not None
         self.message = encode(sum_point)
 
     def finish(self, theirs: bytes) -> Keys:
         their_point = decode(theirs)
-        mask = multiply(self.w, N_POINT if self.phone else M)
-        assert mask is not None
-        unmasked = add(their_point, negate(mask))
+        unmasked = add(their_point, negate(_mask(self.w, not self.phone)))
         shared = multiply(self.secret, unmasked) if unmasked else None
         if shared is None:
             raise ValueError("bad point")

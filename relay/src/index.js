@@ -101,8 +101,10 @@ function phoneOffer(message) {
 // is woken, so a flood of fake requests costs almost nothing and reaches no computer.
 async function overLimit(env, ip) {
   if (!env.LIMITER || !ip) return false;
+  // One IPv6 home or phone gets a whole /64, so count the block, not each address.
+  const key = ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
   try {
-    const { success } = await env.LIMITER.limit({ key: ip });
+    const { success } = await env.LIMITER.limit({ key });
     return !success;
   } catch {
     return false;
