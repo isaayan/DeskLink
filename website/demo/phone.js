@@ -56,6 +56,8 @@
     }
   }
   window.WebSocket = DemoSocket;
+  // The real app encrypts same-network traffic; the demo has no computer to talk to.
+  window.DeskLinkSecure = { SecureSocket: DemoSocket };
 
   window.addEventListener("load", () => {
     const viewport = document.getElementById("viewport");

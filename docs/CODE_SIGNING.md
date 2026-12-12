@@ -38,8 +38,8 @@ To remove it:
 
 1. Close DeskLink and delete the app you downloaded.
 2. Delete its settings, which hold your PIN and preferences:
-   - **Windows:** `config.json` next to `DeskLink.exe`, or the `%LOCALAPPDATA%\DeskLink` folder
+   - **Windows:** the `%LOCALAPPDATA%\DeskLink` folder (DeskLink 3.1 and older kept `config.json` next to `DeskLink.exe`; newer versions move it)
    - **macOS:** `~/Library/Application Support/DeskLink`
-   - **Linux:** `config.json` next to the app, or `~/.config/DeskLink`
+   - **Linux:** `~/.config/DeskLink`
 3. If you allowed DeskLink through the firewall, you can remove that rule in your firewall settings.
 4. On Android, uninstall the DeskLink app like any other app.

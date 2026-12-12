@@ -13,6 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 
 import security
 import server
+from secure_phone import secure_connect
 
 MONITOR = {"left": 0, "top": 0, "width": 1920, "height": 1080}
 
@@ -33,6 +34,74 @@ class EncodeTests(unittest.TestCase):
     def test_wide_screens_are_scaled_down(self):
         data = server.encode_jpeg(replace(make_grab(), max_width=4))
         self.assertEqual(server.Image.open(server.io.BytesIO(data)).size, (4, 2))
+
+    def test_sharp_picture_matches_what_the_phone_can_show(self):
+        grab = replace(make_grab(), max_width=2)
+        self.assertEqual(server.sharp_width(grab, 6), 6)
+        self.assertEqual(server.sharp_width(grab, 100), 8)  # Never wider than the screen
+        self.assertEqual(server.sharp_width(grab, 0), 2)  # Old phones: the normal width
+        data = server.encode_sharp(grab, 4)
+        self.assertEqual(server.Image.open(server.io.BytesIO(data)).size, (4, 2))
+
+    def test_detail_from_the_phone_is_bounded(self):
+        with patch.object(server.state, "detail", 0), patch.object(server.state, "notify"):
+            for sent, kept in ((2000, 2000), (99999, server.SHARP_MAX_WIDTH), (-5, 0), ("x", 0)):
+                server.state.detail = 0
+                server.handle_input_command({"type": "config", "detail": sent})
+                self.assertEqual(server.state.detail, kept)
+
+
+def screen(changed_pixels=0, width=100, height=100):
+    pixels = bytearray(width * height * 4)
+    for i in range(changed_pixels):
+        pixels[i * 4 * 31 + 1] = 200  # Pixels the sampler looks at
+    return server.Grab((width, height), "BGRX", bytes(pixels), (0, 0, width, height), None, 55, 1024)
+
+
+class FramePlanTests(unittest.TestCase):
+    def setUp(self):
+        self.now = 100.0
+        self.plan = server.FramePlan(clock=lambda: self.now)
+
+    def wait(self, seconds):
+        self.now += seconds
+
+    def test_calm_screen_gets_one_sharp_picture(self):
+        self.assertEqual(self.plan.decide(screen()), "fast")
+        self.assertEqual(self.plan.decide(screen()), "skip")
+        self.wait(0.4)
+        self.assertEqual(self.plan.decide(screen()), "sharp")
+        self.assertEqual(self.plan.decide(screen()), "skip")
+
+    def test_small_changes_keep_the_sharp_picture(self):
+        self.plan.decide(screen())
+        self.wait(0.4)
+        self.assertEqual(self.plan.decide(screen()), "sharp")
+        self.assertEqual(self.plan.decide(screen(changed_pixels=1)), "skip")
+        self.wait(3.1)
+        self.assertEqual(self.plan.decide(screen(changed_pixels=1)), "sharp")
+
+    def test_big_changes_and_input_are_smooth(self):
+        self.plan.decide(screen())
+        self.wait(0.4)
+        self.plan.decide(screen())
+        self.assertEqual(self.plan.decide(screen(changed_pixels=200)), "fast")
+        self.wait(0.4)
+        self.assertEqual(self.plan.decide(screen(changed_pixels=200)), "sharp")
+        self.plan.touched()
+        self.assertEqual(self.plan.decide(screen(changed_pixels=201)), "fast")
+
+    def test_zooming_asks_for_the_sharp_picture_again(self):
+        self.plan.decide(screen())
+        self.wait(0.4)
+        self.plan.decide(screen())
+        self.plan.redo_sharp()
+        self.assertEqual(self.plan.decide(screen()), "sharp")
+
+    def test_small_change_detection(self):
+        self.assertTrue(server.changed_little(screen(), screen(changed_pixels=1)))
+        self.assertFalse(server.changed_little(screen(), screen(changed_pixels=50)))
+        self.assertFalse(server.changed_little(screen(), screen(width=50)))
 
 
 class PinGuardTests(unittest.TestCase):
@@ -103,6 +172,20 @@ class HelperTests(unittest.TestCase):
         for origin in denied:
             self.assertFalse(security.origin_allowed(origin, "192.168.1.5:8765"), origin)
 
+    def test_a_rebound_domain_is_refused(self):
+        # evil.example pointed at this computer: the Host header still names evil.example.
+        self.assertFalse(security.origin_allowed("http://evil.example:8765", "evil.example:8765"))
+        self.assertTrue(security.origin_allowed("http://[fe80::1]:8765", "[fe80::1]:8765"))
+
+    def test_wrong_pins_from_many_addresses_add_up(self):
+        now = [0.0]
+        guard = security.PinGuard(max_failures=5, clock=lambda: now[0], all_failures=4)
+        for address in range(4):
+            guard.record_failure(f"10.0.0.{address}")
+        self.assertGreater(guard.retry_after("10.0.0.99"), 0)  # A fresh address waits too.
+        now[0] += 61
+        self.assertEqual(guard.retry_after("10.0.0.99"), 0)
+
 
 class EndpointTests(unittest.TestCase):
     def setUp(self):
@@ -120,10 +203,8 @@ class EndpointTests(unittest.TestCase):
 
     @contextmanager
     def connect(self, url, headers=None):
-        # Leaving the test client cancels the endpoint, which it reports as an error.
-        with suppress(CancelledError):
-            with self.client.websocket_connect(url, headers=headers or {}) as ws:
-                yield ws
+        with secure_connect(self.client, url, headers) as ws:
+            yield ws
 
     @staticmethod
     def json_of(ws, kind):
@@ -153,18 +234,78 @@ class EndpointTests(unittest.TestCase):
                 pass
 
     def test_non_ascii_pin_is_rejected_cleanly(self):
-        response = self.client.post("/api/auth", json={"pin": "şifre"})
-        self.assertEqual(response.status_code, 401)
+        with self.connect("/ws?pin=şifre") as ws:
+            self.assertEqual(ws.receive()["code"], 4001)
 
-    def test_auth_endpoint_is_rate_limited(self):
-        codes = [
-            self.client.post("/api/auth", json={"pin": "0"}).status_code for _ in range(4)
-        ]
-        self.assertEqual(codes, [401, 401, 401, 429])
+    def test_the_pin_can_no_longer_be_checked_in_plain_text(self):
+        self.assertEqual(self.client.post("/api/auth", json={"pin": "4321"}).status_code, 404)
+        with suppress(CancelledError):
+            with self.client.websocket_connect("/ws?pin=4321") as ws:
+                self.assertEqual(ws.receive()["code"], server.CLOSE_OUTDATED)
+
+    def test_everything_after_the_handshake_is_encrypted(self):
+        with self.connect("/ws?pin=4321") as ws:
+            ws.send_json({"type": "ping", "t": 5})
+            raw = ws.ws.receive()
+            while raw.get("text") is None and raw.get("bytes") is None:
+                raw = ws.ws.receive()
+            self.assertIsNone(raw.get("text"))
+            self.assertNotIn(b"meta", raw["bytes"])
+            self.assertNotIn(b"4321", raw["bytes"])
+
+    def test_a_tampered_message_ends_the_connection(self):
+        with self.connect("/ws?pin=4321") as ws:
+            self.json_of(ws, "meta")
+            packet = bytearray(ws.channel.seal(0, b'{"type":"ping","t":1}'))
+            packet[0] ^= 1
+            ws.ws.send_bytes(bytes(packet))
+            for _ in range(50):
+                message = ws.ws.receive()
+                if message["type"] == "websocket.close":
+                    break
+            self.assertEqual(message["type"], "websocket.close")
+
+    def test_a_bad_point_counts_as_a_wrong_pin(self):
+        for _ in range(3):
+            with suppress(CancelledError):
+                with self.client.websocket_connect("/ws") as ws:
+                    ws.send_text(server.json.dumps({"type": "spake", "t": "04" + "ff" * 64}))
+                    self.assertEqual(ws.receive()["code"], 4001)
+        with self.connect("/ws?pin=4321") as ws:
+            self.assertEqual(ws.receive()["code"], 4029)
+
+    def test_an_oversized_handshake_is_refused_without_work(self):
+        with suppress(CancelledError):
+            with self.client.websocket_connect("/ws") as ws:
+                ws.send_text("x" * 5000)
+                self.assertEqual(ws.receive()["code"], 1008)
+        with self.connect("/ws?pin=4321") as ws:  # Not counted against the right PIN
+            self.json_of(ws, "meta")
+
+    def test_a_right_pin_does_not_use_up_the_shared_budget(self):
+        for _ in range(25):
+            with self.connect("/ws?pin=4321") as ws:
+                self.json_of(ws, "meta")
+
+    def test_a_handshake_left_unfinished_counts_as_a_wrong_pin(self):
+        for _ in range(3):
+            with suppress(CancelledError):
+                with self.client.websocket_connect("/ws") as ws:
+                    spake = server.securelink.Spake("0000", phone=True)
+                    ws.send_text(server.json.dumps({"type": "spake", "t": spake.message.hex()}))
+                    ws.receive()
+        with self.connect("/ws?pin=4321") as ws:
+            self.assertEqual(ws.receive()["code"], 4029)
 
     def test_phones_check_for_a_newer_design(self):
         for path in ("/", "/assets/styles.css", "/assets/app.js"):
             self.assertEqual(self.client.get(path).headers.get("cache-control"), "no-cache")
+
+    def test_other_devices_learn_nothing_before_the_pin(self):
+        for path in ("/api/info", "/api/health"):
+            self.assertEqual(self.client.get(path).status_code, 404)
+        here = TestClient(server.app, client=("127.0.0.1", 50000))
+        self.assertTrue(here.get("/api/health").json()["ok"])
 
     def test_no_cross_origin_read_access(self):
         response = self.client.get("/api/info", headers={"origin": "https://evil.example"})
@@ -225,20 +366,24 @@ class EndpointTests(unittest.TestCase):
                     break
         self.assertEqual(message["code"], 4002)
 
-    def test_unchanged_screen_is_sent_only_once(self):
+    def test_unchanged_screen_is_sent_once_then_once_sharp(self):
         with self.connect("/ws?pin=4321") as ws:
-            frames = 0
+            frames = []
             for _ in range(5):
                 ws.send_json({"type": "ack"})
             server.time.sleep(0.4)
+            for _ in range(5):
+                ws.send_json({"type": "ack"})
+            server.time.sleep(0.6)
             ws.send_json({"type": "ping", "t": 1})
             while True:
                 message = ws.receive()
                 if message.get("bytes"):
-                    frames += 1
+                    frames.append(message["bytes"])
                 elif message.get("text") and "pong" in message["text"]:
                     break
-        self.assertEqual(frames, 1)
+        self.assertEqual(len(frames), 2)
+        self.assertNotEqual(frames[0], frames[1])  # The second one is the sharp picture
 
     def test_clipboard_round_trip(self):
         with patch.object(server.clipboard, "get_text", return_value="merhaba"), patch.object(

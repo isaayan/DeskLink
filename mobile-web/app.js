@@ -155,6 +155,7 @@
       connected: "Bağlı",
       reconnecting: "Yeniden bağlanıyor...",
       invalidPin: "PIN kodu yanlış! Bilgisayardaki PIN'i kontrol et.",
+      outdatedPage: "Bu sayfa eski. Sayfayı yenile ya da uygulamayı güncelle.",
       unreachable: "Bilgisayara ulaşılamadı. Aynı Wi-Fi'da olduğundan ve DeskLink sunucusunun açık olduğundan emin ol.",
       accessibilityRequired: "Mac'te Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik bölümünden DeskLink'e izin verip uygulamayı yeniden başlat.",
       inputUnavailable: "Masaüstü kontrol edilemiyor. Linux kullanıyorsan Xorg/X11 oturumunda çalıştır; Wayland şu an desteklenmiyor.",
@@ -268,6 +269,7 @@
       connected: "Connected",
       reconnecting: "Reconnecting...",
       invalidPin: "Incorrect PIN. Check the PIN shown on the computer.",
+      outdatedPage: "This page is out of date. Reload it or update the app.",
       unreachable: "Computer unavailable. Make sure both devices are on the same Wi-Fi and DeskLink is running.",
       accessibilityRequired: "On the Mac, allow DeskLink under System Settings > Privacy & Security > Accessibility, then restart DeskLink.",
       inputUnavailable: "Desktop input is unavailable. On Linux, run DeskLink in an Xorg/X11 session; Wayland is not currently supported.",
@@ -381,6 +383,7 @@
       connected: "Verbunden",
       reconnecting: "Erneut verbinden...",
       invalidPin: "Falsche PIN. Prüfe die auf dem Computer angezeigte PIN.",
+      outdatedPage: "Diese Seite ist veraltet. Lade sie neu oder aktualisiere die App.",
       unreachable: "Computer nicht erreichbar. Beide Geräte müssen im selben WLAN sein und DeskLink muss laufen.",
       accessibilityRequired: "Erlaube DeskLink auf dem Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen und starte DeskLink neu.",
       inputUnavailable: "Die Desktop-Steuerung ist nicht verfügbar. Verwende DeskLink unter Linux in einer Xorg/X11-Sitzung; Wayland wird derzeit nicht unterstützt.",
@@ -719,19 +722,50 @@
     zoomBtn.textContent = `${Number(zoomLevel.toFixed(2))}x`;
     zoomBtn.classList.toggle("active", zoomLevel > 1);
     updateCursorPosition();
+    scheduleDetail();
   }
 
-  // Zoom while keeping the point under the fingers in place
-  function zoomAt(newZoom, clientX, clientY) {
-    const rect = screenCanvas.getBoundingClientRect();
-    const focusX = clientX - (rect.left + rect.width / 2 - panX);
-    const focusY = clientY - (rect.top + rect.height / 2 - panY);
+  // Zoom around where the pinch began, and move the picture with the fingers
+  function pinchTo(newZoom, midX, midY) {
     const next = Math.max(1, Math.min(MAX_ZOOM, newZoom));
-    const ratio = next / zoomLevel;
-    panX = focusX - (focusX - panX) * ratio;
-    panY = focusY - (focusY - panY) * ratio;
+    const ratio = next / pinchStartZoom;
+    const focusX = pinchMidX - pinchBaseX;
+    const focusY = pinchMidY - pinchBaseY;
+    panX = focusX - (focusX - pinchStartPanX) * ratio + (midX - pinchMidX);
+    panY = focusY - (focusY - pinchStartPanY) * ratio + (midY - pinchMidY);
     zoomLevel = next;
     updateTransform();
+  }
+
+  // Touchpad mode: when zoomed in, the picture follows the pointer near the edges
+  function keepCursorInView() {
+    if (zoomLevel <= 1) return;
+    const pt = getCursorViewportPoint();
+    if (!pt) return;
+    const margin = Math.min(48, viewport.clientWidth / 6);
+    const w = viewport.clientWidth;
+    const h = viewport.clientHeight;
+    const shiftX = pt.x < margin ? margin - pt.x : pt.x > w - margin ? w - margin - pt.x : 0;
+    const shiftY = pt.y < margin ? margin - pt.y : pt.y > h - margin ? h - margin - pt.y : 0;
+    if (!shiftX && !shiftY) return;
+    panX += shiftX;
+    panY += shiftY;
+    updateTransform();
+  }
+
+  // Tell the computer how many pixels the phone can show, so a still screen is sent sharp
+  let lastDetail = 0;
+  let detailTimer = null;
+  function scheduleDetail() {
+    clearTimeout(detailTimer);
+    detailTimer = setTimeout(() => {
+      const width = screenCanvas.clientWidth;
+      if (!width) return;
+      const detail = Math.round(width * (window.devicePixelRatio || 1) * zoomLevel);
+      if (Math.abs(detail - lastDetail) < 64) return;
+      lastDetail = detail;
+      sendCmd({ type: "config", detail });
+    }, 250);
   }
 
   function fitCanvasToViewport() {
@@ -875,8 +909,8 @@
       location.protocol === "https:" && location.hostname !== "localhost"
         ? "wss:"
         : "ws:";
-    const modeQuery = currentMode === "files" ? "&mode=files" : "";
-    const url = `${proto}//${currentHost}/ws?pin=${encodeURIComponent(currentPin)}${modeQuery}`;
+    // The PIN is never sent: SecureSocket proves it and encrypts everything (securelink.js).
+    const url = `${proto}//${currentHost}/ws${currentMode === "files" ? "?mode=files" : ""}`;
     let socket;
     try {
       socket = currentRemote
@@ -885,7 +919,7 @@
           mode: currentMode,
           onWaiting: (seconds) => features() && features().notice(features().t("waitingApproval", { s: seconds }), null, null, seconds * 1000),
         })
-        : new WebSocket(url);
+        : new window.DeskLinkSecure.SecureSocket(url, currentPin);
     } catch {
       connectBtn.disabled = false;
       connectLabel.textContent = translations[currentLanguage].connect;
@@ -1000,6 +1034,10 @@
           if (features() && msg.type !== "meta" && features().onMessage(msg)) return;
           if (msg.type === "meta") {
             if (features()) features().onMessage(msg);
+            if (Array.isArray(msg.monitors)) {
+              lastDetail = 0; // A new session: say again how sharp the picture can be.
+              scheduleDetail();
+            }
             if (waitedForApproval && Array.isArray(msg.monitors)) {
               // Settings sent while the computer was still asking were not read.
               waitedForApproval = false;
@@ -1047,7 +1085,7 @@
       connectLabel.textContent = translations[currentLanguage].connect;
 
       if (features()) features().onDisconnected();
-      const refusal = { 4001: "invalidPin", 4002: "kicked", 4029: "locked" }[ev.code];
+      const refusal = { 4001: "invalidPin", 4002: "kicked", 4029: "locked", 4426: "outdatedPage" }[ev.code];
       if (refusal) {
         intentionalClose = true;
         showConnectScreen();
@@ -1174,6 +1212,13 @@
   let twoFingerStartTime = 0;
   let pinchStartDist = 0;
   let pinchStartZoom = 1;
+  // Where the pinch began, so the picture follows the fingers while zooming
+  let pinchStartPanX = 0;
+  let pinchStartPanY = 0;
+  let pinchMidX = 0;
+  let pinchMidY = 0;
+  let pinchBaseX = 0;
+  let pinchBaseY = 0;
   let lastTapPoint = null;
 
   viewport.addEventListener("touchstart", (e) => {
@@ -1220,6 +1265,13 @@
       twoFingerStartTime = Date.now();
       pinchStartDist = Math.hypot(pts[0].clientX - pts[1].clientX, pts[0].clientY - pts[1].clientY);
       pinchStartZoom = zoomLevel;
+      pinchStartPanX = panX;
+      pinchStartPanY = panY;
+      pinchMidX = twoFingerStartX;
+      pinchMidY = twoFingerStartY;
+      const rect = screenCanvas.getBoundingClientRect();
+      pinchBaseX = rect.left + rect.width / 2 - panX;
+      pinchBaseY = rect.top + rect.height / 2 - panY;
     }
   }, { passive: false });
 
@@ -1253,6 +1305,7 @@
           cursorNormX = clamp01(cursorNormX + relDx / refW);
           cursorNormY = clamp01(cursorNormY + relDy / refH);
           updateCursorPosition();
+          keepCursorInView();
         }
       } else {
         // Direct touch mode
@@ -1302,7 +1355,7 @@
       }
 
       if (twoFingerKind === "pinch") {
-        zoomAt(pinchStartZoom * (dist / Math.max(1, pinchStartDist)), midX, midY);
+        pinchTo(pinchStartZoom * (dist / Math.max(1, pinchStartDist)), midX, midY);
       } else if (twoFingerKind === "scroll" && (Math.abs(dy) > 6 || Math.abs(dx) > 6)) {
         // Content follows the fingers, so horizontal scrolling is inverted
         sendCmd({ type: "scroll", dy: Math.round(dy * 2.4), dx: Math.round(-dx * 1.8) });
@@ -1726,7 +1779,8 @@
   applyCursorPreferences();
 
   const params = new URLSearchParams(location.search);
-  const queryPin = params.get("pin");
+  // The QR code puts the PIN after "#", which the browser never sends over the network.
+  const queryPin = new URLSearchParams(location.hash.slice(1)).get("pin") || params.get("pin");
   if (queryPin) {
     // Keep the PIN out of the address bar, browser history, and screenshots
     history.replaceState(null, "", location.pathname);

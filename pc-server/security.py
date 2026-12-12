@@ -1,7 +1,9 @@
 """PIN checks, brute-force protection, and browser origin rules."""
 
+import ipaddress
 import math
 import secrets
+import socket
 import threading
 import time
 from dataclasses import dataclass
@@ -40,7 +42,22 @@ def origin_allowed(origin: Optional[str], host: Optional[str]) -> bool:
         return False
     if not parts.scheme or not hostname:
         return False
-    return hostname in _APP_ORIGIN_HOSTS or parts.netloc == host
+    return hostname in _APP_ORIGIN_HOSTS or (parts.netloc == host and _own_address(hostname))
+
+
+def _own_address(hostname: str) -> bool:
+    """The page must be served by this computer under an address or its own name.
+
+    A page on someone else's domain that is pointed at this computer later (DNS
+    rebinding) carries that domain as its host, so it is refused.
+    """
+    try:
+        ipaddress.ip_address(hostname)
+        return True
+    except ValueError:
+        pass
+    name = socket.gethostname().casefold()
+    return hostname.casefold() in {"localhost", name, name + ".local"}
 
 
 @dataclass
@@ -61,6 +78,8 @@ class PinGuard:
         base_lockout: float = 30,
         max_lockout: float = 3600,
         clock: Callable[[], float] = time.monotonic,
+        all_failures: int = 20,
+        all_window: float = 600,
     ):
         self._max_failures = max_failures
         self._base_lockout = base_lockout
@@ -68,14 +87,17 @@ class PinGuard:
         self._clock = clock
         self._entries: Dict[str, _Entry] = {}
         self._lock = threading.Lock()
+        # Wrong PINs from everywhere together, so many addresses cannot add up guesses.
+        self._all = _Entry()
+        self._all_failures = all_failures
+        self._all_window = all_window
 
     def retry_after(self, key: str) -> int:
         """Seconds until this device may try again; 0 when it may try now."""
         with self._lock:
             entry = self._entries.get(key)
-            if entry is None:
-                return 0
-            remaining = entry.locked_until - self._clock()
+            until = max(entry.locked_until if entry else 0.0, self._all.locked_until)
+            remaining = until - self._clock()
             return math.ceil(remaining) if remaining > 0 else 0
 
     def record_failure(self, key: str) -> None:
@@ -93,6 +115,24 @@ class PinGuard:
             if extra >= 0:
                 lockout = self._base_lockout * 2 ** min(extra, 16)
                 entry.locked_until = now + min(lockout, self._max_lockout)
+            self._count_everywhere(now)
+
+    def _count_everywhere(self, now: float) -> None:
+        total = self._all
+        if now - total.last_seen > self._all_window:
+            total.failures = 0
+        total.failures += 1
+        total.last_seen = now
+        extra = total.failures - self._all_failures
+        if extra >= 0:
+            lockout = 60 * 2 ** min(extra, 4)  # 1 to 16 minutes for everyone
+            total.locked_until = now + min(lockout, 900)
+
+    def forgive(self, key: str) -> None:
+        """Take back a failure counted in advance, once the PIN turned out right."""
+        with self._lock:
+            self._all.failures = max(0, self._all.failures - 1)
+        self.record_success(key)
 
     def record_success(self, key: str) -> None:
         with self._lock:

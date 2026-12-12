@@ -10,3 +10,10 @@ class_name = "Room"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
+
+# At most 60 requests a minute from one address (connecting, reconnecting, ICE).
+# Mobile networks put many people behind one address, so this stays generous.
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }

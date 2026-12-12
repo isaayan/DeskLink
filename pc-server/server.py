@@ -6,6 +6,7 @@ for Android app and mobile web clients over local Wi-Fi.
 
 import asyncio
 import hashlib
+import hmac
 import io
 import json
 import logging
@@ -30,10 +31,11 @@ import input_controller as ic
 import mss
 import remote
 import security
+import securelink
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from PIL import Image, ImageDraw, ImageGrab
+from PIL import Image, ImageChops, ImageDraw, ImageGrab
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 MOBILE_WEB_DIR = (
@@ -43,7 +45,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.1.0"
+VERSION = "3.1.1"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -53,6 +55,7 @@ _new_screen_capture = getattr(mss, "MSS", None) or mss.mss
 CLOSE_BAD_PIN = 4001
 CLOSE_KICKED = 4002
 CLOSE_LOCKED = 4029
+CLOSE_OUTDATED = 4426  # An old page that still sends the PIN in plain text
 
 
 def get_local_ip() -> str:
@@ -138,6 +141,7 @@ class ServerState:
         self.quality: int = 55        # JPEG quality 25..95
         self.fps: int = 30            # Target FPS 5..45
         self.max_width: int = 1024    # Max frame width for ultra-low-latency Wi-Fi streaming
+        self.detail: int = 0          # Pixels the phone can show across; a still screen is sent this sharp
         self.draw_server_cursor: bool = True  # Draw cursor directly into JPEG frames
         self.clients: Set[ClientSession] = set()
         self.view_only: bool = False  # Phones can watch but not control
@@ -431,6 +435,97 @@ def encode_jpeg(grab: Grab) -> bytes:
     return _last_encoded[1]
 
 
+SHARP_MAX_WIDTH = 3840
+SHARP_QUALITY = 85
+SHARP_AFTER = 0.25   # Seconds of calm before the sharp picture
+SHARP_REFRESH = 0.5  # While only small things move (a clock, a spinner), refresh this often
+SMALL_CHANGE = 0.004  # Share of the screen that may change and still count as calm
+
+
+def sharp_width(grab: Grab, detail: int) -> int:
+    """How wide the sharp picture is: what the phone can show, never more than the screen."""
+    return max(grab.max_width, min(grab.size[0], detail, SHARP_MAX_WIDTH))
+
+
+def changed_little(old: Grab, new: Grab) -> bool:
+    """Did only a small part of the screen change, like a clock or a spinner?"""
+    if old.size != new.size or old.mode != new.mode:
+        return False
+    step = len(old.mode) * 31  # Every 31st pixel, green channel
+    a, b = old.pixels[1::step], new.pixels[1::step]
+    count = min(len(a), len(b))
+    if not count:
+        return False
+    diff = ImageChops.difference(
+        Image.frombytes("L", (count, 1), a[:count]), Image.frombytes("L", (count, 1), b[:count])
+    )
+    changed = diff.point(lambda v: 255 if v > 16 else 0).histogram()[255]
+    return changed / count <= SMALL_CHANGE
+
+
+class FramePlan:
+    """Choose, frame by frame, between a fast picture, a sharp one, or nothing.
+
+    While things move, fast pictures keep it smooth. Once the screen is calm, one sharp
+    picture follows. Small changes then refresh it now and then instead of blurring it.
+    """
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self.clock = clock
+        self.shown: Optional[Grab] = None
+        self.changed_at = clock()
+        self.input_at = float("-inf")
+        self.sharp_sent = True
+        self.sharp_at = float("-inf")
+
+    def touched(self) -> None:
+        """The phone sent input: keep it smooth for a moment."""
+        self.input_at = self.clock()
+
+    def redo_sharp(self) -> None:
+        self.sharp_sent = False
+
+    def decide(self, grab: Grab, small: Callable[[Grab, Grab], bool] = changed_little) -> str:
+        now = self.clock()
+        calm = now - self.changed_at >= SHARP_AFTER
+        if self.shown is not None and grab == self.shown:
+            return self._sharp(now) if calm and not self.sharp_sent else "skip"
+        little = (
+            self.shown is not None
+            and now - self.input_at >= SHARP_AFTER
+            and (grab.cursor, grab.quality, grab.max_width)
+            == (self.shown.cursor, self.shown.quality, self.shown.max_width)
+            and small(self.shown, grab)
+        )
+        if little and calm:
+            if self.sharp_sent and now - self.sharp_at < SHARP_REFRESH:
+                return "skip"
+            self.shown = grab
+            return self._sharp(now)
+        self.shown = grab
+        self.sharp_sent = False
+        if not little:
+            self.changed_at = now
+        return "fast"
+
+    def _sharp(self, now: float) -> str:
+        self.sharp_sent = True
+        self.sharp_at = now
+        return "sharp"
+
+
+def encode_sharp(grab: Grab, width: int) -> bytes:
+    """A high-quality picture with full colour detail, for a screen that holds still."""
+    img = Image.frombytes("RGB", grab.size, grab.pixels, "raw", grab.mode)
+    if img.width > width:
+        new_height = max(1, int(img.height * width / img.width))
+        img = img.resize((width, new_height), Image.Resampling.LANCZOS)
+    _draw_cursor(img, grab)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=SHARP_QUALITY, subsampling=0, optimize=False)
+    return buf.getvalue()
+
+
 def _input_error(exc: Exception) -> Dict[str, Any]:
     denied = isinstance(exc, PermissionError)
     return {
@@ -439,8 +534,15 @@ def _input_error(exc: Exception) -> Dict[str, Any]:
     }
 
 
+def _from_this_computer(request: Request) -> bool:
+    return bool(request.client) and request.client.host in ("127.0.0.1", "::1")
+
+
 @app.get("/api/info")
-async def api_info():
+async def api_info(request: Request):
+    # Only DeskLink itself asks this; other devices learn nothing before the PIN.
+    if not _from_this_computer(request):
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
     mons = state.get_monitors()
     # mss monitors[0] is "all monitors combined", 1..N are individual displays
     display_list = [
@@ -466,25 +568,10 @@ async def api_info():
     }
 
 
-@app.post("/api/auth")
-async def api_auth(payload: Dict[str, Any], request: Request):
-    device = request.client.host if request.client else "unknown"
-    wait_seconds = pin_guard.retry_after(device)
-    if wait_seconds:
-        return JSONResponse(
-            status_code=429,
-            content={"ok": False, "error": "Çok fazla deneme", "retry_after": wait_seconds},
-            headers={"Retry-After": str(wait_seconds)},
-        )
-    if security.pin_matches(str(payload.get("pin", "")).strip(), state.pin):
-        pin_guard.record_success(device)
-        return {"ok": True}
-    pin_guard.record_failure(device)
-    return JSONResponse(status_code=401, content={"ok": False, "error": "Yanlış PIN"})
-
-
 @app.get("/api/health")
-async def api_health():
+async def api_health(request: Request):
+    if not _from_this_computer(request):
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
     return {"ok": True, "name": socket.gethostname(), "clients": len(state.clients)}
 
 
@@ -617,6 +704,11 @@ def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                     setattr(state, attribute, max(low, min(high, value)))
                 except (TypeError, ValueError, OverflowError):
                     pass
+        if "detail" in msg:
+            try:
+                state.detail = max(0, min(SHARP_MAX_WIDTH, int(float(msg["detail"]))))
+            except (TypeError, ValueError, OverflowError):
+                pass
         if isinstance(msg.get("draw_server_cursor"), bool):
             state.draw_server_cursor = bool(msg["draw_server_cursor"])
         if "monitor" in msg:
@@ -639,23 +731,93 @@ def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return None
 
 
-async def _accept_if_authorized(ws: WebSocket, supplied_pin: str) -> bool:
+HANDSHAKE_SECONDS = 10
+HANDSHAKE_MESSAGE_LIMIT = 512
+MAX_HANDSHAKES = 8
+MAX_HANDSHAKES_PER_DEVICE = 2
+_handshakes: Dict[str, int] = {}
+
+
+async def _accept_if_allowed(ws: WebSocket, outdated: bool) -> bool:
     if not security.origin_allowed(ws.headers.get("origin"), ws.headers.get("host")):
         await ws.close(code=1008)
         return False
     await ws.accept()
+    if outdated:
+        # The PIN must never travel in the address again: send the page off to reload.
+        await ws.close(code=CLOSE_OUTDATED, reason="outdated")
+        return False
     device = ws.client.host if ws.client else "unknown"
     wait_seconds = pin_guard.retry_after(device)
     if wait_seconds:
         await ws.close(code=CLOSE_LOCKED, reason=str(wait_seconds))
         return False
-    if security.pin_matches(supplied_pin, state.pin):
-        pin_guard.record_success(device)
-        return True
-    if supplied_pin:
+    return True
+
+
+def _pc_half(pin: str, theirs: bytes) -> Tuple[bytes, "securelink.Keys"]:
+    spake = securelink.Spake(pin, phone=False)
+    return spake.message, spake.finish(theirs)
+
+
+async def _small_text(ws: WebSocket) -> str:
+    message = await asyncio.wait_for(ws.receive(), HANDSHAKE_SECONDS)
+    if message.get("type") == "websocket.disconnect":
+        raise WebSocketDisconnect(message.get("code", 1000))
+    text = message.get("text")
+    if not isinstance(text, str) or len(text) > HANDSHAKE_MESSAGE_LIMIT:
+        raise ValueError("not a handshake message")
+    return text
+
+
+async def _secure_handshake(ws: WebSocket) -> Optional["securelink.Channel"]:
+    """The phone proves it knows the PIN without sending it, and both get a fresh key.
+
+    None if it failed; the socket is closed then. Each attempt is counted as a wrong
+    PIN before the computer answers and taken back only once the PIN is proven, so
+    guesses in parallel, junk, or walking away all count the same as a wrong PIN.
+    """
+    device = ws.client.host if ws.client else "unknown"
+    running = sum(_handshakes.values())
+    if running >= MAX_HANDSHAKES or _handshakes.get(device, 0) >= MAX_HANDSHAKES_PER_DEVICE:
+        await _close_quietly(ws, 1013)
+        return None
+    _handshakes[device] = _handshakes.get(device, 0) + 1
+    counted = proven = False
+    try:
+        hello = json.loads(await _small_text(ws))
+        if not isinstance(hello, dict) or hello.get("type") != "spake":
+            raise ValueError("not a handshake")
+        wait_seconds = pin_guard.retry_after(device)
+        if wait_seconds:
+            await ws.close(code=CLOSE_LOCKED, reason=str(wait_seconds))
+            return None
         pin_guard.record_failure(device)
-    await ws.close(code=CLOSE_BAD_PIN, reason="Invalid PIN")
-    return False
+        counted = True
+        theirs = bytes.fromhex(str(hello.get("t", "")))
+        securelink.decode(theirs)  # Cheap check before any curve math
+        message, keys = await asyncio.get_running_loop().run_in_executor(
+            None, _pc_half, state.pin, theirs
+        )
+        await ws.send_text(json.dumps({
+            "type": "spake", "s": message.hex(), "confirm": keys.pc_proof.hex(),
+        }))
+        reply = json.loads(await _small_text(ws))
+        supplied = str(reply.get("confirm", "")) if isinstance(reply, dict) else ""
+        proven = hmac.compare_digest(
+            supplied.encode("utf-8", "replace"), keys.phone_proof.hex().encode()
+        )
+    except (WebSocketDisconnect, asyncio.TimeoutError, ValueError, TypeError, KeyError, RuntimeError):
+        pass
+    finally:
+        _handshakes[device] -= 1
+        if not _handshakes[device]:
+            del _handshakes[device]
+    if proven:
+        pin_guard.forgive(device)
+        return securelink.Channel.for_pc(keys)
+    await _close_quietly(ws, CLOSE_BAD_PIN if counted else 1008)
+    return None
 
 
 class WebSocketTransport:
@@ -681,15 +843,56 @@ class WebSocketTransport:
         await self.ws.send_bytes(data)
 
 
+class SecureTransport(WebSocketTransport):
+    """The same connection, with everything encrypted and numbered (see securelink)."""
+
+    def __init__(self, ws: WebSocket, channel: "securelink.Channel"):
+        super().__init__(ws)
+        self.channel = channel
+        self.tampered = False
+        self._sending = asyncio.Lock()
+
+    async def receive(self) -> Tuple[str, Any]:
+        kind, data = await super().receive()
+        try:
+            if kind != "bytes":
+                raise ValueError("plain text")
+            sealed_kind, payload = self.channel.open(data)
+        except ValueError:
+            # Not sent by the phone that proved the PIN: end the connection.
+            self.tampered = True
+            raise WebSocketDisconnect(1008)
+        if sealed_kind == securelink.TEXT:
+            return "text", payload.decode("utf-8", "replace")
+        return "bytes", payload
+
+    async def send_text(self, text: str) -> None:
+        await self._send(securelink.TEXT, text.encode("utf-8"))
+
+    async def send_bytes(self, data: bytes) -> None:
+        await self._send(securelink.BYTES, bytes(data))
+
+    async def _send(self, kind: int, payload: bytes) -> None:
+        # Numbers must leave in order, so sealing and sending happen as one step.
+        async with self._sending:
+            await self.ws.send_bytes(self.channel.seal(kind, payload))
+
+
 @app.websocket("/ws")
-async def websocket_endpoint(ws: WebSocket, pin: str = Query(default=""), mode: str = Query(default="")):
-    if not await _accept_if_authorized(ws, pin.strip()):
+async def websocket_endpoint(ws: WebSocket, pin: Optional[str] = Query(default=None), mode: str = Query(default="")):
+    if not await _accept_if_allowed(ws, outdated=pin is not None):
         return
+    channel = await _secure_handshake(ws)
+    if channel is None:
+        return
+    transport = SecureTransport(ws, channel)
     device = ws.client.host if ws.client else ""
     info = {"kind": "local", "name": device, "device": "", "mode": "files" if mode == "files" else "screen"}
-    if not await _local_approval(ws, device, info["mode"]):
+    if not await _local_approval(ws, transport, device, info["mode"]):
         return
-    code = await run_client(WebSocketTransport(ws), info)
+    code = await run_client(transport, info)
+    if transport.tampered:
+        code = 1008
     if code is not None:
         try:
             await ws.close(code=code)
@@ -710,15 +913,13 @@ def _browser_tag(ws: WebSocket) -> str:
     return hashlib.sha256(agent.encode("utf-8", "replace")).hexdigest()[:16]
 
 
-async def _until_gone(ws: WebSocket) -> None:
+async def _until_gone(transport: "WebSocketTransport") -> None:
     """Returns when the waiting phone leaves, so it cannot hold the question open."""
     while True:
-        message = await ws.receive()
-        if message.get("type") == "websocket.disconnect":
-            return
+        await transport.receive()  # Raises once it is gone; messages meanwhile are dropped.
 
 
-async def _local_approval(ws: WebSocket, address: str, mode: str) -> bool:
+async def _local_approval(ws: WebSocket, transport: "WebSocketTransport", address: str, mode: str) -> bool:
     """With "ask for same-network phones" on, someone here must say yes first."""
     if not state.remote_settings.ask_local or state.approve_device is None:
         return True
@@ -744,14 +945,14 @@ async def _local_approval(ws: WebSocket, address: str, mode: str) -> bool:
     async with lock:
         asking = gone = None
         try:
-            await ws.send_text(json.dumps({"type": "waiting", "seconds": remote.APPROVAL_SECONDS}))
+            await transport.send_text(json.dumps({"type": "waiting", "seconds": remote.APPROVAL_SECONDS}))
             asking = asyncio.ensure_future(asyncio.wait_for(
                 state.approve_device({
                     "name": address, "mode": mode, "pairing": False, "access": "all", "local": True,
                 }),
                 timeout=remote.APPROVAL_SECONDS,
             ))
-            gone = asyncio.ensure_future(_until_gone(ws))
+            gone = asyncio.ensure_future(_until_gone(transport))
             await asyncio.wait([asking, gone], return_when=asyncio.FIRST_COMPLETED)
             allowed = asking.done() and not asking.cancelled() and asking.exception() is None and asking.result()
         except (WebSocketDisconnect, RuntimeError):
@@ -896,10 +1097,11 @@ async def _run_session(transport, session: ClientSession) -> None:
     ack_event = asyncio.Event()
     ack_event.set()  # Allow first frame immediately
 
+    plan = FramePlan()
+
     async def stream_frames():
         nonlocal last_sent_cursor
         loop = asyncio.get_running_loop()
-        last_frame: Optional[bytes] = None
         next_grab: Optional[asyncio.Future] = None
         behind = False
         while not stop_event.is_set():
@@ -923,15 +1125,18 @@ async def _run_session(transport, session: ClientSession) -> None:
                 # Too slow for the target rate: grab the next frame while encoding.
                 next_grab = loop.run_in_executor(_grab_executor, grab_screen)
             try:
-                frame_bytes = await loop.run_in_executor(
-                    _encode_executor, encode_jpeg, grab
-                )
-                # The capture returns the same object while the screen is unchanged.
-                if frame_bytes is last_frame:
-                    ack_event.set()
+                action = await loop.run_in_executor(_encode_executor, plan.decide, grab)
+                if action == "fast":
+                    await safe_send_bytes(
+                        await loop.run_in_executor(_encode_executor, encode_jpeg, grab)
+                    )
+                elif action == "sharp":
+                    width = sharp_width(grab, state.detail)
+                    await safe_send_bytes(
+                        await loop.run_in_executor(_encode_executor, encode_sharp, grab, width)
+                    )
                 else:
-                    last_frame = frame_bytes
-                    await safe_send_bytes(frame_bytes)
+                    ack_event.set()
                 # Stream cursor position whenever it changes (including physical mouse moves)
                 cur_pos = ic.get_cursor_pos_opt()
                 if cur_pos is not None and cur_pos != last_sent_cursor:
@@ -994,7 +1199,14 @@ async def _run_session(transport, session: ClientSession) -> None:
                     if mtype != "config":
                         continue  # Watching: no mouse, keys or clipboard.
                     if not state.view_only:
-                        msg.pop("monitor", None)  # The screen shown here is not its to pick.
+                        # A watch-only phone shares the picture with others: it may only
+                        # say how sharp it can show it, not change the screen or quality.
+                        msg = {k: v for k, v in msg.items() if k in ("type", "detail")}
+                if mtype == "config":
+                    if "detail" in msg:
+                        plan.redo_sharp()  # The phone zoomed: send the sharp picture again.
+                else:
+                    plan.touched()
                 try:
                     session.track_button(msg)
                     reply = await loop.run_in_executor(

@@ -74,11 +74,29 @@ class DesktopConfigTests(unittest.TestCase):
             self.assertFalse(desktop_app.port_is_free(port))
             self.assertNotEqual(desktop_app.find_free_port(port), port)
 
-    def test_unwritable_app_folder_falls_back_to_user_folder(self):
-        with patch.object(desktop_app.tempfile, "TemporaryFile", side_effect=PermissionError):
-            path = desktop_app.resolve_config_path()
+    def test_settings_never_live_next_to_the_app(self):
+        path = desktop_app.resolve_config_path()
         self.assertNotEqual(path.parent, desktop_app.APP_DIR)
         self.assertEqual(path.parent.name, "DeskLink")
+
+    def test_settings_next_to_the_app_are_moved_away(self):
+        temporary_directory = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary_directory.cleanup)
+        base = Path(temporary_directory.name)
+        old, new = base / "Downloads" / "config.json", base / "AppData" / "DeskLink" / "config.json"
+        old.parent.mkdir()
+        old.write_text('{"pin": "482913"}', encoding="utf-8")
+        desktop_app.move_legacy_config(old, new)
+        self.assertFalse(old.exists())
+        self.assertEqual(json.loads(new.read_text(encoding="utf-8")), {"pin": "482913"})
+        if sys.platform != "win32":
+            self.assertEqual(new.stat().st_mode & 0o777, 0o600)
+
+    def test_settings_are_hidden_from_phones(self):
+        import files
+
+        self.assertTrue(files.is_protected(desktop_app.CONFIG_PATH))
+        self.assertTrue(files.is_protected(desktop_app.LEGACY_CONFIG_PATH))
 
 
 if __name__ == "__main__":

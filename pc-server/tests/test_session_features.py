@@ -20,6 +20,7 @@ import files  # noqa: E402
 import power  # noqa: E402
 import security  # noqa: E402
 import server  # noqa: E402
+from secure_phone import secure_connect  # noqa: E402
 from test_server_security import MONITOR, make_grab  # noqa: E402
 
 
@@ -54,7 +55,7 @@ class SessionFeatureTests(unittest.TestCase):
     @contextmanager
     def connect(self):
         with suppress(CancelledError, FutureCancelled):
-            with self.client.websocket_connect("/ws?pin=4321") as ws:
+            with secure_connect(self.client, "/ws?pin=4321") as ws:
                 yield ws
 
     @staticmethod
@@ -141,7 +142,7 @@ class SessionFeatureTests(unittest.TestCase):
     @contextmanager
     def connect_files_only(self):
         with suppress(CancelledError, FutureCancelled):
-            with self.client.websocket_connect("/ws?pin=4321&mode=files") as ws:
+            with secure_connect(self.client, "/ws?pin=4321&mode=files") as ws:
                 yield ws
 
     def test_files_only_connection_moves_files_but_nothing_else(self):
@@ -178,7 +179,7 @@ class SessionFeatureTests(unittest.TestCase):
 
     def test_a_watching_phone_sees_but_cannot_touch(self):
         with patch.object(server.state, "watching", return_value=True), \
-                patch.object(server, "handle_input_command") as handle, \
+                patch.object(server, "handle_input_command", return_value=None) as handle, \
                 patch.object(power, "run_action") as run:
             with self.connect() as ws:
                 meta = self.next_json(ws, "meta")
@@ -190,7 +191,10 @@ class SessionFeatureTests(unittest.TestCase):
                 self.assertEqual(self.next_json(ws, "power_error")["code"], "watch_only")
                 ws.send_text(json.dumps({"type": "fs_roots"}))
                 self.assertEqual(self.next_json(ws, "fs_roots")["roots"][0]["id"], "shared")
-        handle.assert_not_called()
+                ws.send_text(json.dumps({"type": "config", "quality": 20, "monitor": 1, "detail": 900}))
+                ws.send_text(json.dumps({"type": "fs_roots"}))
+                self.next_json(ws, "fs_roots")
+        handle.assert_called_once_with({"type": "config", "detail": 900})
         run.assert_not_called()
 
     def test_same_network_phones_can_be_asked_about(self):
