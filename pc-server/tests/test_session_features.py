@@ -76,9 +76,23 @@ class SessionFeatureTests(unittest.TestCase):
     def test_meta_announces_the_new_features(self):
         with self.connect() as ws:
             meta = self.next_json(ws, "meta")
-        self.assertEqual(meta["features"], ["files", "power", "wake"])
+        self.assertEqual(meta["features"], ["files", "power", "wake", "stats"])
         self.assertEqual(meta["connection"], "local")
         self.assertIn("connected", self.received)
+
+    def test_phone_can_read_how_busy_the_computer_is(self):
+        with self.connect() as ws:
+            ws.send_text(json.dumps({"type": "stats", "req": 7}))
+            stats = self.next_json(ws, "stats")
+        self.assertEqual(stats["req"], 7)
+        self.assertIn(stats["os"], ("windows", "macos", "linux"))
+        self.assertGreaterEqual(stats["cpu"], 0)
+        self.assertGreater(stats["ram"]["total"], 0)
+
+    def test_view_only_computer_still_shares_its_numbers(self):
+        with patch.object(server.state, "view_only", True), self.connect() as ws:
+            ws.send_text(json.dumps({"type": "stats"}))
+            self.assertIn("cpu", self.next_json(ws, "stats"))
 
     def test_phone_can_browse_and_download_a_file(self):
         with self.connect() as ws:
@@ -149,7 +163,7 @@ class SessionFeatureTests(unittest.TestCase):
         with self.connect_files_only() as ws:
             meta = self.next_json(ws, "meta")
             self.assertEqual(meta["mode"], "files")
-            self.assertEqual(meta["features"], ["files", "wake"])
+            self.assertEqual(meta["features"], ["files", "wake", "stats"])
             ws.send_text(json.dumps({"type": "power", "action": "lock"}))
             self.assertEqual(self.next_json(ws, "power_error")["code"], "files_only")
             ws.send_text(json.dumps({"type": "fs_roots"}))

@@ -63,6 +63,8 @@
     <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
     <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 20V9m-5 5 5-5 5 5M5 4h14"/></symbol>
     <symbol id="icon-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
+    <symbol id="icon-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21m-3.5 0h7"/></symbol>
+    <symbol id="icon-gauge" viewBox="0 0 24 24"><path d="M4.2 17a9 9 0 1 1 15.6 0"/><path d="m12 13 4-5"/><circle cx="12" cy="13" r="1.4"/></symbol>
     <symbol id="icon-presentation" viewBox="0 0 24 24"><path d="M3 4h18M5 4v11h14V4M12 15v3m-4 3 4-3 4 3"/></symbol>
   </svg>
 
@@ -220,8 +222,9 @@
       </div>
       <div class="dock-primary">
         <button id="kbToggleBtn" class="chip-btn primary-tool accent" type="button"><svg class="ui-icon"><use href="#icon-keyboard"/></svg><span data-i18n="keyboard">Klavye</span></button>
-        <button id="urlModalBtn" class="chip-btn primary-tool accent" type="button"><svg class="ui-icon"><use href="#icon-globe"/></svg><span data-i18n="openSite">Site Aç</span></button>
-        <button class="chip-btn primary-tool" type="button" data-hotkey="ctrl,t"><svg class="ui-icon"><use href="#icon-plus"/></svg><span data-i18n="newTab">Yeni Sekme</span></button>
+        <button id="voiceBtn" class="chip-btn primary-tool accent" type="button"><svg class="ui-icon"><use href="#icon-mic"/></svg><span data-p="voice">Sesle</span></button>
+        <button id="panelBtn" class="chip-btn primary-tool" type="button"><svg class="ui-icon"><use href="#icon-gauge"/></svg><span data-p="panel">Panel</span></button>
+        <button id="urlModalBtn" class="chip-btn primary-tool" type="button"><svg class="ui-icon"><use href="#icon-globe"/></svg><span data-p="site">Site</span></button>
         <button id="dockMoreBtn" class="chip-btn primary-tool" type="button" aria-expanded="false" aria-controls="dockMoreTools"><svg class="ui-icon"><use href="#icon-menu"/></svg><span id="dockMoreLabel">Diğer</span></button>
       </div>
       <div id="dockMoreTools" class="dock-more hidden">
@@ -229,6 +232,7 @@
         <button id="powerBtn" class="chip-btn hidden" type="button"><svg class="ui-icon"><use href="#icon-power"/></svg><span data-f="power">Güç</span></button>
         <button id="clipboardBtn" class="chip-btn" type="button"><svg class="ui-icon"><use href="#icon-clipboard"/></svg><span data-i18n="clipboard">Pano</span></button>
         <button id="presenterBtn" class="chip-btn" type="button"><svg class="ui-icon"><use href="#icon-presentation"/></svg><span data-i18n="presenter">Sunum</span></button>
+        <button class="chip-btn" type="button" data-hotkey="ctrl,t"><svg class="ui-icon"><use href="#icon-plus"/></svg><span data-i18n="newTab">Yeni Sekme</span></button>
         <button class="chip-btn" type="button" data-hotkey="ctrl,w"><svg class="ui-icon"><use href="#icon-tab-close"/></svg><span data-i18n="closeTab">Sekme Kapat</span></button>
         <button class="chip-btn" type="button" data-hotkey="ctrl,shift,tab"><svg class="ui-icon"><use href="#icon-arrow-left"/></svg><span data-i18n="previousTab">Önceki Sekme</span></button>
         <button class="chip-btn" type="button" data-hotkey="ctrl,tab"><svg class="ui-icon"><use href="#icon-arrow-right"/></svg><span data-i18n="nextTab">Sonraki Sekme</span></button>
@@ -330,6 +334,41 @@
       <input id="filesUploadInput" type="file" multiple hidden />
       <button id="filesFolderBtn" class="link-btn" type="button" data-f="sendFolder">Klasör gönder</button>
       <input id="filesFolderInput" type="file" webkitdirectory multiple hidden />
+    </div>
+  </div>
+
+  <!-- PANEL: live numbers and a deck of buttons -->
+  <div id="panelModal" class="modal-backdrop sheet-backdrop hidden">
+    <div class="modal-card sheet-card deck-sheet" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 id="panelTitle" data-p="panel">Panel</h3>
+        <button id="closePanelModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-p-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="deck-clock" aria-live="off"><span id="deckTime">--:--</span><span id="deckDate"></span></div>
+      <div id="deckStats" class="deck-stats"></div>
+      <p id="deckWatch" class="deck-note hidden" data-p="watchOnly"></p>
+      <div id="deckButtons" class="deck-buttons"></div>
+    </div>
+  </div>
+
+  <!-- VOICE: speak, and the words are typed on the computer -->
+  <div id="voiceModal" class="modal-backdrop sheet-backdrop hidden">
+    <div class="modal-card sheet-card voice-sheet" role="dialog" aria-modal="true" aria-labelledby="voiceTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 id="voiceTitle" data-p="voiceTitle">Sesle yaz</h3>
+        <button id="closeVoiceModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-p-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <button id="voiceMic" class="voice-mic" type="button" aria-pressed="false" data-p-label="tapToTalk"><svg class="ui-icon"><use href="#icon-mic"/></svg></button>
+      <p id="voiceState" class="voice-state" role="status"></p>
+      <textarea id="voiceText" class="voice-text" rows="3" data-p-placeholder="voicePlaceholder" data-p-label="voiceTitle"></textarea>
+      <label class="deck-check"><input id="voiceAuto" type="checkbox" /><span data-p="autoSend"></span></label>
+      <div class="voice-actions">
+        <button id="voiceSend" class="seg-btn" type="button" data-p="send">Gönder</button>
+        <button id="voiceSendEnter" class="btn-primary" type="button" data-p="sendEnter">Gönder ve Enter</button>
+      </div>
+      <p class="modal-help" data-p="voiceHelp"></p>
     </div>
   </div>
 
@@ -486,7 +525,7 @@
   <script>
     // Load in order. From the computer the files are under assets/; elsewhere next to this page.
     (function () {
-      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "app.js"], base = "assets/";
+      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "panel.js", "app.js"], base = "assets/";
       function load(i) {
         if (i >= files.length) return;
         var script = document.createElement("script");

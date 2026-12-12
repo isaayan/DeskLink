@@ -23,21 +23,30 @@
         poke: "Burası bilgisayar. Onu telefondan kontrol et.",
         documents: "Belgeler", desktop: "Masaüstü", trip: "Tatil", saved: "Kaydedildi, açılmadı",
         files: ["tatil-plani.txt", "butce.xlsx", "bilet.pdf", "kumsal.jpg"],
+        notes2: { "tatil-plani.txt": "Tatil planı\n1. gün: kumsal\n2. gün: tekne turu\n3. gün: dönüş", "alisveris-listesi.txt": "Alışveriş\nSüt, ekmek\nÇilek\nMangal kömürü" },
+        samples: [["tatil-foto.jpg", "sunset"], ["alisveris-listesi.txt", "note"]],
+        locked: "Kilitli", lockedHint: "Açmak için dokun",
+        downloaded: "Dosya telefona indi. Telefonda içini görebilirsin; örnekte gerçekten bir şey indirilmez.",
+        voiceSample: "Claude, bu haftaki toplantı notlarını kısaca özetle",
         start: {
-          slides: "Telefonda slayda dokun. Sunum düğmesini de deneyebilirsin.",
+          slides: "Telefonda sunum kumandası açıldı. Sonraki slayt için büyük düğmeye dokun.",
           paint: "Telefondaki ekranın üstünde sürükleyerek çiz.",
           notes: "Telefonda Klavye’ye dokun, yaz ve Gönder’e bas.",
           music: "Telefondaki ekranda oynat düğmesine dokun.",
-          pad: "Telefonun üstündeki el simgesine dokun, sonra parmağını kaydır.",
-          clip: "Telefonda Diğer’e, sonra Pano’ya dokun.",
-          files: "Telefonda Diğer’e, sonra Dosyalar’a dokun. Klasörlere bak ya da Gönder ile bir dosya yolla.",
+          pad: "Telefon dokunmatik yüzey oldu. Parmağını kaydır, imleç bilgisayarda gezsin; dokunmak tıklar.",
+          clip: "Pano telefonda açıldı. Bir şey yaz ve Bilgisayara gönder’e bas ya da Bilgisayardan al.",
+          files: "Telefonda Dosyalar açıldı. Bir dosyaya dokunup indir ya da Gönder ile örnek bir fotoğraf veya not yolla.",
+          voice: "Telefonda mikrofona dokun ve konuş. Örnekte bir cümle senin yerine söylenir.",
+          panel: "Telefonda Panel açıldı: canlı işlemci, bellek ve ekran kartı bilgileri. Bir butona bas, mesela Masaüstü ya da Oynat.",
         },
         done: {
           slides: "Slayt değişti. Odanın öbür ucundan da çalışır.",
           paint: "Güzel çizim. Dokunuşların fare gibi çalıştı.",
           notes: "Yazdığın bilgisayara ulaştı.",
           music: "Çalıyor. Ses de telefondan ayarlanır.",
-          files: "Dosya masaüstüne geldi. Bilgisayar onu yalnızca kaydetti, açmadı.",
+          files: "Dosya masaüstüne geldi; küçük resminden içini görebilirsin. Bilgisayar onu yalnızca kaydetti, açmadı.",
+          voice: "Söylediklerin bilgisayara yazıldı. Gerçekte imlecin olduğu yere yazar: Claude, not, arama kutusu.",
+          panel: "Buton bilgisayarda çalıştı. Panel'e kendi butonlarını da ekleyebilirsin.",
         },
       }
     : {
@@ -56,20 +65,29 @@
         poke: "This is the computer. Use the phone to control it.",
         documents: "Documents", desktop: "Desktop", trip: "Trip", saved: "Saved, not opened",
         files: ["trip-plan.txt", "budget.xlsx", "ticket.pdf", "beach.jpg"],
+        notes2: { "trip-plan.txt": "Trip plan\nDay 1: the beach\nDay 2: boat tour\nDay 3: home", "shopping-list.txt": "Shopping\nMilk, bread\nStrawberries\nCharcoal" },
+        samples: [["holiday-photo.jpg", "sunset"], ["shopping-list.txt", "note"]],
+        locked: "Locked", lockedHint: "Tap to unlock",
+        downloaded: "The file reached the phone. You can see what is inside; the demo does not really download anything.",
+        voiceSample: "Claude, give me a short summary of this week's meeting notes",
         start: {
-          slides: "Tap the slide on the phone, or try its Present button.",
+          slides: "The presentation remote is open on the phone. Tap the big button for the next slide.",
           paint: "Drag across the screen on the phone to draw.",
           notes: "Tap Keyboard on the phone, type, then press Send.",
           music: "Tap the play button on the phone’s screen.",
-          pad: "Tap the hand at the top of the phone, then slide your finger.",
-          clip: "Tap More on the phone, then Clipboard.",
-          files: "Tap More on the phone, then Files. Look through the folders, or send a file with Send.",
+          pad: "The phone is a touchpad now. Slide your finger to move the pointer; tap to click.",
+          clip: "The clipboard is open on the phone. Type something and send it to the computer, or get it from the computer.",
+          files: "Files is open on the phone. Tap a file to download it, or tap Send to send a sample photo or note.",
+          voice: "Tap the microphone on the phone and talk. In the demo, a sentence is spoken for you.",
+          panel: "The panel is open on the phone: live processor, memory and graphics numbers. Press a button, like Desktop or Play.",
         },
         done: {
           slides: "The slide changed. It works from across the room too.",
           paint: "Nice drawing. Your finger worked like a mouse.",
           notes: "Your words reached the computer.",
-          files: "The file landed on the desktop. The computer only saved it; it did not open it.",
+          files: "The file landed on the desktop; its thumbnail shows what is inside. The computer only saved it; it did not open it.",
+          voice: "Your words were typed on the computer. For real, they go where the cursor is: Claude, a note, a search box.",
+          panel: "The button worked on the computer. You can add your own buttons to the panel too.",
           music: "Playing. You can change the volume from the phone too.",
         },
       };
@@ -93,7 +111,7 @@
     windows: [], slide: 0, show: false, black: false,
     strokes: [], pen: 0, text: "", selected: false, undo: [], clipboard: "",
     playing: false, played: 24, volume: 60, muted: false, volumeUntil: 0,
-    url: "", ring: null, drag: null, received: [],
+    url: "", ring: null, drag: null, received: [], lockedUntil: 0, busy: 0,
   };
   let link = null; // the connected phone
   let ackPending = false;
@@ -159,6 +177,75 @@
     }
     g.stroke();
     g.restore();
+  }
+
+  // A small made-up photo: a beach, or a sunset over hills.
+  function drawPhoto(ctx, scene, x, y, w, h) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.translate(x, y);
+    ctx.scale(w / 320, h / 220);
+    const sky = ctx.createLinearGradient(0, 0, 0, 150);
+    if (scene === "sunset") {
+      sky.addColorStop(0, "#5b2a5e");
+      sky.addColorStop(1, "#ff9e7a");
+    } else {
+      sky.addColorStop(0, "#62b6f0");
+      sky.addColorStop(1, "#bfeee9");
+    }
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 320, 220);
+    ctx.fillStyle = "#ffd45e";
+    ctx.beginPath();
+    ctx.arc(scene === "sunset" ? 160 : 250, scene === "sunset" ? 128 : 52, scene === "sunset" ? 42 : 26, 0, 7);
+    ctx.fill();
+    if (scene === "sunset") {
+      ctx.fillStyle = "#20285e";
+      ctx.beginPath();
+      ctx.moveTo(0, 220); ctx.lineTo(0, 150); ctx.lineTo(70, 98); ctx.lineTo(130, 150); ctx.lineTo(205, 92); ctx.lineTo(320, 160); ctx.lineTo(320, 220);
+      ctx.fill();
+      ctx.fillStyle = "#141a42";
+      ctx.fillRect(0, 178, 320, 42);
+    } else {
+      ctx.fillStyle = "#4b53e0";
+      ctx.fillRect(0, 120, 320, 46);
+      ctx.fillStyle = "#7be0d8";
+      for (let i = 0; i < 6; i += 1) ctx.fillRect(18 + i * 52, 132 + (i % 2) * 14, 26, 4);
+      ctx.fillStyle = "#f3d9a4";
+      ctx.beginPath();
+      ctx.moveTo(0, 220); ctx.lineTo(0, 166); ctx.quadraticCurveTo(160, 150, 320, 172); ctx.lineTo(320, 220);
+      ctx.fill();
+      ctx.fillStyle = "#e2557b";
+      ctx.beginPath();
+      ctx.moveTo(84, 190); ctx.lineTo(84, 120); ctx.lineTo(126, 186);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function sampleKind(name) {
+    if (/\.jpe?g$/i.test(name)) return /foto|photo/i.test(name) ? "sunset" : "beach";
+    return T.notes2[name] ? "note" : "file";
+  }
+
+  function drawThumb(name, x, y) {
+    const kind = sampleKind(name);
+    if (kind === "beach" || kind === "sunset") {
+      box(x - 2, y - 2, 76, 58, 8, "#ffffff");
+      drawPhoto(g, kind, x + 2, y + 2, 68, 50);
+      return;
+    }
+    box(x + 12, y, 48, 62, 8, "#ffffff");
+    if (kind === "note") {
+      T.notes2[name].split("\n").slice(0, 4).forEach((row, i) =>
+        label(row, x + 16, y + 10 + i * 13, 9, i ? "#3b4166" : "#1a1f45", { weight: i ? 500 : 700, width: 40 }));
+    } else {
+      box(x + 20, y + 16, 32, 5, 2, "#c9cdf0");
+      box(x + 20, y + 28, 32, 5, 2, "#c9cdf0");
+      box(x + 20, y + 40, 22, 5, 2, "#c9cdf0");
+    }
   }
 
   function drawSlide(x, y, w, h) {
@@ -381,10 +468,7 @@
       });
       pc.received.slice(-4).forEach((name, i) => {
         const x = 140, y = 18 + i * 114;
-        box(x + 12, y, 48, 62, 8, "#ffffff");
-        box(x + 20, y + 16, 32, 5, 2, "#c9cdf0");
-        box(x + 20, y + 28, 32, 5, 2, "#c9cdf0");
-        box(x + 20, y + 40, 22, 5, 2, "#c9cdf0");
+        drawThumb(name, x, y);
         label(name, x + 36, y + 80, 15, "#fff", { align: "center", weight: 600, width: 150 });
         label(T.saved, x + 36, y + 99, 13, "#d6f7f3", { align: "center", width: 150 });
       });
@@ -400,6 +484,14 @@
       });
       const popup = popupRect();
       if (popup) drawPopup(popup, popup.rows);
+    }
+    if (pc.lockedUntil > Date.now()) {
+      g.fillStyle = "#141a42";
+      g.fillRect(0, 0, W, H);
+      const time = new Date().toLocaleTimeString(TR ? "tr-TR" : "en-GB", { hour: "2-digit", minute: "2-digit" });
+      label(time, W / 2, H / 2 - 40, 110, "#7be0d8", { align: "center", weight: 800 });
+      label(T.locked, W / 2, H / 2 + 50, 30, "#fff", { align: "center", weight: 650 });
+      label(T.lockedHint, W / 2, H / 2 + 92, 22, "#b9c1ec", { align: "center" });
     }
     if (pc.volumeUntil > Date.now()) {
       box(W / 2 - 170, 26, 340, 64, 18, "#10163bf2");
@@ -439,6 +531,10 @@
     if (pc.ring) {
       dirty = true;
       if (now - pc.ring.at > 450) pc.ring = null;
+    }
+    if (pc.lockedUntil && pc.lockedUntil < now) {
+      pc.lockedUntil = 0;
+      dirty = true;
     }
     if (pc.volumeUntil && pc.volumeUntil < now) {
       pc.volumeUntil = 0;
@@ -624,7 +720,9 @@
     const combo = keys.join("+");
     if (combo === "alt+tab" || combo === "ctrl+tab" || combo === "ctrl+shift+tab") {
       if (pc.windows.length) raise(pc.windows[0]);
-    } else if (combo === "ctrl+w") closeTop();
+    } else if (combo === "ctrl+w" || combo === "alt+f4") closeTop();
+    else if (combo === "win+d") pc.windows = [];
+    else if (combo === "win+shift+s") pc.ring = { x: W / 2, y: H / 2, at: Date.now() };
     else if (combo === "ctrl+t" || combo === "ctrl+l") browse("new-tab");
     else if (combo === "ctrl+a") pc.selected = Boolean(pc.text);
     else if (combo === "ctrl+c" && pc.selected) pc.clipboard = pc.text;
@@ -672,8 +770,14 @@
       const query = String(msg.query || "").toLowerCase();
       reply({ type: "fs_search", query: msg.query, entries: found().filter((e) => e.name.toLowerCase().includes(query)) });
     } else if (msg.type === "fs_get") {
-      // Nothing to download from a pretend computer.
-      reply({ type: "fs_error", op: "fs_get", code: "unsupported", id: msg.id });
+      // Nothing really travels: the phone shows a preview instead of saving a file.
+      reply({ type: "fs_file", id: msg.id, size: 0, name: String(msg.path || "").split("/").pop() });
+      setTimeout(() => reply({ type: "fs_done", id: msg.id, size: 0 }), 500);
+      setTimeout(() => {
+        hint.textContent = T.downloaded;
+        const button = tries.find((b) => b.dataset.try === "files");
+        button?.classList.add("done");
+      }, 700);
     } else if (msg.type === "fs_put") {
       pending.set(msg.id, String(msg.name || "").split(/[\\/]/).pop() || "file");
       reply({ type: "fs_put_ready", id: msg.id });
@@ -683,6 +787,7 @@
       pc.received = [...pc.received.filter((n) => n !== name), name];
       reply({ type: "fs_saved", id: msg.id, name, folder: T.desktop });
       finish("files");
+      hint.textContent = T.done.files;
       dirty = true;
     } else if (msg.type === "fs_put_cancel") pending.delete(msg.id);
     else return false;
@@ -690,8 +795,41 @@
   }
   const pending = new Map();
 
+  // Made-up but lively numbers: busier while music plays or the pointer moves.
+  function stats() {
+    const t = Date.now() / 1000;
+    const busy = Math.max(0, pc.busy - Date.now()) / 1000;
+    const cpu = Math.min(96, 14 + 6 * Math.sin(t / 2.3) + (pc.playing ? 9 : 0) + busy * 18);
+    const gpuLoad = Math.min(97, 6 + 4 * Math.sin(t / 3.1) + (pc.playing ? 4 : 0) + busy * 22);
+    return {
+      type: "stats", os: "windows", cpu: Math.round(cpu * 10) / 10, cores: 8, cpu_temp: Math.round(44 + cpu * 0.35),
+      ram: { used: Math.round((6.2 + 0.3 * Math.sin(t / 7)) * 1024 ** 3), total: 16 * 1024 ** 3 },
+      disk: { used: 312 * 1024 ** 3, total: 512 * 1024 ** 3 },
+      net: { down: Math.round(180000 + 90000 * Math.sin(t)), up: Math.round(24000 + 9000 * Math.cos(t)) },
+      gpu: [{ name: "Demo GPU", load: Math.round(gpuLoad), temp: Math.round(41 + gpuLoad * 0.3), mem_used: 1.4 * 1024 ** 3, mem_total: 8 * 1024 ** 3 }],
+      uptime: 3 * 3600 + 1260 + Math.floor(t % 600),
+    };
+  }
+
   function receive(msg, phone) {
     if (files(msg, phone)) return;
+    if (msg.type === "stats") {
+      phone.send(JSON.stringify(stats()));
+      return;
+    }
+    if (msg.type === "power") {
+      if (msg.action === "lock") {
+        pc.lockedUntil = Date.now() + 4000;
+        finish("panel");
+      }
+      phone.send(JSON.stringify({ type: "power_done", action: msg.action, delay: 0 }));
+      dirty = true;
+      return;
+    }
+    if (pc.lockedUntil && (msg.type === "click" || msg.type === "mouse_down")) pc.lockedUntil = 0;
+    if (["key", "hotkey", "type", "click", "move_rel", "move_abs"].includes(msg.type)) pc.busy = Math.max(pc.busy, Date.now()) + 400;
+    if (current === "panel" && (msg.type === "key" || msg.type === "hotkey")) finish("panel");
+    if (current === "voice" && msg.type === "type") finish("voice");
     if (msg.type === "ack") {
       ackPending = false;
       return;
@@ -729,6 +867,19 @@
     dirty = true;
   }
 
+  function previewOf(name) {
+    const kind = sampleKind(name);
+    if (kind === "note") return { kind, name, text: T.notes2[name] };
+    if (kind === "beach" || kind === "sunset") {
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = 440;
+      drawPhoto(canvas.getContext("2d"), kind, 0, 0, 640, 440);
+      return { kind: "photo", name, src: canvas.toDataURL("image/jpeg", 0.85) };
+    }
+    return { kind: "file", name };
+  }
+
   window.DeskLinkDemo = {
     connect(send) {
       const phone = { send, drawPointer: true };
@@ -738,8 +889,11 @@
       const monitors = [{ index: 0, width: 1920, height: 1080 }];
       send(JSON.stringify({ type: "meta", view_only: false, hostname: TR ? "Örnek PC" : "Demo PC", monitors, active_monitor: 0 }));
       // Like the real computer, say what else it offers once the phone has settled in.
-      setTimeout(() => link === phone && send(JSON.stringify({ type: "meta", features: ["files"], hostname: TR ? "Örnek PC" : "Demo PC" })), 400);
+      setTimeout(() => link === phone && send(JSON.stringify({ type: "meta", features: ["files", "stats"], hostname: TR ? "Örnek PC" : "Demo PC" })), 400);
       return {
+        samples: () => T.samples.map(([name, kind]) => ({ name, kind, text: T.notes2[name] || "" })),
+        preview: (name) => previewOf(name),
+        voiceSample: () => T.voiceSample,
         receive: (msg) => link === phone && receive(msg, phone),
         close: () => {
           if (link === phone) link = null;
@@ -766,12 +920,28 @@
       document.querySelectorAll(".tries button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.try === current)));
       pc.show = pc.start = false;
       pc.menu = null;
+      pc.lockedUntil = 0;
       if (ICONS.includes(current)) open(current);
       else if (current === "files") pc.windows = []; // Leave the desktop clear for the file.
+      else if (current === "voice") open("notes");
       hint.textContent = T.start[current];
       dirty = true;
+      drivePhone(current);
     });
   });
+
+  // Take the demo phone to the screen the visitor asked about.
+  function drivePhone(id) {
+    let doc = null;
+    try { doc = document.querySelector(".demo-phone iframe").contentDocument; } catch {}
+    if (!doc || !doc.getElementById("remoteScreen") || doc.getElementById("remoteScreen").classList.contains("hidden")) return;
+    doc.querySelectorAll(".modal-backdrop:not(.hidden)").forEach((sheet) => sheet.classList.add("hidden"));
+    if (!doc.getElementById("presenterScreen").classList.contains("hidden")) doc.getElementById("closePresenter").click();
+    const trackpad = !doc.getElementById("touchpadStrip").classList.contains("hidden");
+    if ((id === "pad") !== trackpad && (id === "pad" || trackpad)) doc.getElementById("modeBtn").click();
+    const target = { files: "filesBtn", panel: "panelBtn", voice: "voiceBtn", clip: "clipboardBtn", slides: "presenterBtn" }[id];
+    if (target) doc.getElementById(target).click();
+  }
 
   // People will click the computer first, so point them to the phone.
   stage.addEventListener("click", () => {
