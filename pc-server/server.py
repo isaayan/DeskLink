@@ -1095,7 +1095,9 @@ async def _run_session(transport, session: ClientSession) -> None:
                     if mtype != "config":
                         continue  # Watching: no mouse, keys or clipboard.
                     if not state.view_only:
-                        msg.pop("monitor", None)  # The screen shown here is not its to pick.
+                        # A watch-only phone shares the picture with others: it may only
+                        # say how sharp it can show it, not change the screen or quality.
+                        msg = {k: v for k, v in msg.items() if k in ("type", "detail")}
                 if mtype == "config":
                     if "detail" in msg:
                         plan.redo_sharp()  # The phone zoomed: send the sharp picture again.

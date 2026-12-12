@@ -171,6 +171,20 @@ class HelperTests(unittest.TestCase):
         for origin in denied:
             self.assertFalse(security.origin_allowed(origin, "192.168.1.5:8765"), origin)
 
+    def test_a_rebound_domain_is_refused(self):
+        # evil.example pointed at this computer: the Host header still names evil.example.
+        self.assertFalse(security.origin_allowed("http://evil.example:8765", "evil.example:8765"))
+        self.assertTrue(security.origin_allowed("http://[fe80::1]:8765", "[fe80::1]:8765"))
+
+    def test_wrong_pins_from_many_addresses_add_up(self):
+        now = [0.0]
+        guard = security.PinGuard(max_failures=5, clock=lambda: now[0], all_failures=4)
+        for address in range(4):
+            guard.record_failure(f"10.0.0.{address}")
+        self.assertGreater(guard.retry_after("10.0.0.99"), 0)  # A fresh address waits too.
+        now[0] += 61
+        self.assertEqual(guard.retry_after("10.0.0.99"), 0)
+
 
 class EndpointTests(unittest.TestCase):
     def setUp(self):
