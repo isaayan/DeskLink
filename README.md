@@ -1,6 +1,6 @@
 <h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
-<p align="center"><b>See and control your computer from your phone, on your own Wi-Fi or from anywhere.</b><br>Free and open source. No account, no subscription, no time limit.</p>
+<p align="center"><b>Control your computer from your phone or another computer, and send files both ways, on your own Wi-Fi or from anywhere.</b><br>Free and open source. No account, no subscription, no time limit.</p>
 
 <p align="center"><b>English</b> &nbsp;|&nbsp; <a href="README.tr.md">Türkçe</a></p>
 
@@ -27,7 +27,7 @@
 | | |
 | --- | --- |
 | **From anywhere** | Connect over mobile data or any Wi-Fi with an encrypted direct link. Pair once with a QR code or link; no need to be on the same network first. |
-| **Files** | Get files you left on the computer, search them, and send files from your phone, or from another computer. Connect for files only, without the screen. You choose which folders are shared, what the phone may do and how big a file can be. |
+| **Files** | Get files you left on the computer, search them, and send files from your phone, or from another computer. Connect for files only, without the screen. You choose which folders are shared, what the phone may do and how big a file can be. Received files are only saved, never opened or run, and Windows marks them as downloaded from the internet. |
 | **You say yes** | Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
 | **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
 | **Touch or touchpad** | Tap the screen directly, or use your phone as a laptop touchpad. Pinch to zoom up to 5x. |
@@ -63,7 +63,10 @@
 1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases/latest), or [run it from source](#run-from-source).
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
 3. Scan the QR code with your phone, on the same Wi-Fi.
-4. To connect from anywhere, click **Access from anywhere** and scan that QR code instead. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
+4. To connect from anywhere, click **Access from anywhere** and scan that QR code instead. The computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
+5. Only need files? Connect with **Files** instead of **Connect**. From another computer, click **Connect to another computer**, or open the [web app](https://isaayan.github.io/DeskLink/app/) in any browser.
+
+Each device gets its own settings on the computer: full control, watch only or files only, and whether it may connect while nobody is there. The file settings choose the shared folders, where received files go, the size limit and whether programs are refused. See [Files](docs/REMOTE_ACCESS.md#files) for the limits.
 
 Downloads are not signed yet, so Windows and macOS may warn you on first launch. Read our [code signing policy](docs/CODE_SIGNING.md), which also covers privacy and how to uninstall.
 

@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -41,6 +42,8 @@ SKIP_DIRS = {
     "node_modules", "__pycache__", "$recycle.bin", "system volume information",
     "appdata", ".git", ".venv", "venv", "site-packages", ".cache",
 }
+# Never reachable through a shared folder, even by typing the path.
+PRIVATE_DIRS = {"appdata", "$recycle.bin", "system volume information"} | ({"library"} if sys.platform == "darwin" else set())
 _WINDOWS_RESERVED = {
     "con", "prn", "aux", "nul",
     *(f"com{i}" for i in range(1, 10)),
@@ -218,6 +221,56 @@ def protect(path: Path) -> None:
         _protected.append(resolved)
 
 
+def autostart_folders() -> List[Path]:
+    """Folders whose files run by themselves: a phone may never write there."""
+    home = Path.home()
+    found = [
+        home / "Library" / "LaunchAgents",
+        home / ".config" / "autostart",
+        Path("/etc/xdg/autostart"),
+        Path("/Library/LaunchAgents"),
+        Path("/Library/LaunchDaemons"),
+    ]
+    documents = known_folder("documents")
+    found += [documents / "WindowsPowerShell", documents / "PowerShell"]  # Profiles run at start
+    for base in (os.environ.get("APPDATA"), os.environ.get("PROGRAMDATA")):
+        if base:
+            found.append(Path(base) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup")
+            found.append(Path(base) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "StartUp")
+    return found
+
+
+def _move_without_overwrite(source: Path, target: Path) -> None:
+    if os.name == "nt":
+        os.rename(source, target)  # Refuses to replace an existing file on Windows
+        return
+    os.link(source, target)  # Fails if the name is taken
+    os.unlink(source)
+
+
+def mark_as_downloaded(path: Path) -> None:
+    """Never let a file from a phone run unnoticed.
+
+    Windows gets the same "from the internet" mark a browser download gets, so
+    SmartScreen and Office warn before anything in it runs; macOS gets the
+    quarantine flag; elsewhere the file loses any permission to execute.
+    DeskLink itself never opens or runs a received file.
+    """
+    try:
+        if sys.platform == "win32":
+            with open(f"{path}:Zone.Identifier", "w", encoding="ascii") as mark:
+                mark.write("[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=about:internet\r\n")
+            return
+        os.chmod(path, 0o644)
+        if sys.platform == "darwin":
+            subprocess.run(
+                ["xattr", "-w", "com.apple.quarantine", f"0081;{int(time.time()):x};DeskLink;", str(path)],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
+            )
+    except (OSError, subprocess.SubprocessError):
+        pass  # The file is still only stored, never run.
+
+
 def is_protected(path: Path) -> bool:
     try:
         resolved = Path(path).resolve()
@@ -334,9 +387,15 @@ class FileService:
         if is_protected(resolved):
             raise FileAccessError("not_found")
         # Hidden and system files are not listed, so they cannot be fetched either.
+        # Every folder on the way counts too, so "AppData/..." cannot be typed in.
         inside = resolved.relative_to(root).parts
-        if any(_hidden_name(part) for part in inside) or (inside and _attributes(resolved) & 0x6):
+        if any(_hidden_name(part) or part.casefold() in PRIVATE_DIRS for part in inside):
             raise FileAccessError("not_found")
+        step = root
+        for part in inside:
+            step = step / part
+            if _attributes(step) & 0x6:
+                raise FileAccessError("not_found")
         return resolved
 
     def _rel(self, root: Path, path: Path) -> str:
@@ -521,7 +580,10 @@ class FileService:
         if total < 0 or total > min(self.max_bytes, MAX_FILE_BYTES):
             raise FileAccessError("too_large")
         clean = safe_name(str(name or ""))
-        if self.block_risky and Path(clean).suffix.casefold() in RISKY_EXTENSIONS:
+        risky = Path(clean).suffix.casefold() in RISKY_EXTENSIONS
+        # Programs may only land in the inbox, never in a shared folder where
+        # something else might pick them up; with "refuse programs" not even there.
+        if risky and (self.block_risky or root_id not in (None, "")):
             raise FileAccessError("blocked_type")
         target = self.upload_folder(root_id, rel)
         target.mkdir(parents=True, exist_ok=True)
@@ -536,6 +598,8 @@ class FileService:
                 if not _is_within(folder.resolve(), target.resolve()):
                     raise FileAccessError("bad_path")
             final = unique_path(folder, clean)
+            if is_protected(folder) or is_protected(final):
+                raise FileAccessError("bad_path")  # e.g. a Startup folder inside a shared one
             part = final.with_name(final.name + ".part")
             handle = open(part, "xb")
             self._reserved += total
@@ -561,9 +625,17 @@ class FileService:
             raise FileAccessError("incomplete")
         with self._lock:
             final = upload.final
-            if final.exists():
-                final = unique_path(final.parent, final.name)
-            os.replace(upload.path, final)
+            for _ in range(100):
+                if final.exists():
+                    final = unique_path(final.parent, final.name)
+                try:
+                    _move_without_overwrite(upload.path, final)
+                    break
+                except FileExistsError:
+                    continue  # Something appeared there meanwhile: take the next name.
+            else:
+                raise FileAccessError("busy")
+        mark_as_downloaded(final)
         return final
 
     def abort_upload(self, upload: Upload) -> None:
@@ -573,3 +645,7 @@ class FileService:
             upload.handle.close()
         finally:
             upload.path.unlink(missing_ok=True)
+
+
+for _folder in autostart_folders():
+    protect(_folder)

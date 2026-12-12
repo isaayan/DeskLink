@@ -10,8 +10,10 @@ rl.on("line", (line) => {
   const req = JSON.parse(line);
   let out = {};
   if (req.op === "start") {
-    handshake = s.startHandshake(req.pin);
+    handshake = s.startHandshake(req.key ? { key: s.pinKey(req.pin) } : req.pin);
     out = { t: s.hex(handshake.message) };
+  } else if (req.op === "key") {
+    out = { key: s.pinKey(req.pin) };
   } else if (req.op === "finish") {
     const keys = handshake.finish(s.fromHex(req.s));
     channel = new s.Channel(keys.toPc, keys.toPhone);

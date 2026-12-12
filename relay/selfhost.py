@@ -37,6 +37,9 @@ MAX_MESSAGE = 64 * 1024
 MAX_PHONES = 16
 MAX_PHONES_PER_IP = 4
 MESSAGES_PER_MINUTE = 120
+MAX_CLAIMS = 10000           # Computer ids this relay remembers at most
+NEW_CLAIMS_PER_HOUR = 10     # New computer ids one address may claim
+PHONE_STALE_SECONDS = 180    # A phone leaves once connected; older ones make room
 ID_PATTERN = re.compile(r"[1-9]\d{8}")
 STUN = ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"]
 
@@ -49,10 +52,12 @@ class Room:
     def __init__(self) -> None:
         self.pc: WebSocket = None
         self.phones: Dict[str, WebSocket] = {}
+        self.joined: Dict[str, float] = {}
 
 
 rooms: Dict[str, Room] = {}
 claims: Dict[str, str] = {}
+new_claims: Dict[str, List[float]] = {}
 
 
 def load_claims() -> None:
@@ -182,6 +187,16 @@ async def pc_socket(ws: WebSocket, pc_id: str):
         await ws.close(code=4003)
         return
     if not owner:
+        # Each new id is written to disk, so fake ones must not pile up.
+        ip = client_ip(ws)
+        now = time.monotonic()
+        recent = [t for t in new_claims.get(ip, []) if now - t < 3600]
+        if len(claims) >= MAX_CLAIMS or len(recent) >= NEW_CLAIMS_PER_HOUR:
+            await ws.close(code=4029)
+            return
+        new_claims[ip] = recent + [now]
+        if len(new_claims) > 5000:
+            new_claims.clear()
         claims[pc_id] = digest
         save_claims()
 
@@ -224,12 +239,25 @@ async def phone_socket(ws: WebSocket, pc_id: str):
         return
     room = rooms.setdefault(pc_id, Room())
     ip = client_ip(ws)
+    if len(room.phones) >= MAX_PHONES:
+        # Sockets someone opened and left idle must not keep real phones out.
+        now = time.monotonic()
+        oldest = min(room.joined, key=room.joined.get, default=None)
+        if oldest is not None and now - room.joined[oldest] > PHONE_STALE_SECONDS:
+            stale = room.phones.pop(oldest, None)
+            room.joined.pop(oldest, None)
+            if stale is not None:
+                try:
+                    await stale.close(code=1008)
+                except Exception:
+                    pass
     from_here = sum(1 for other in room.phones.values() if client_ip(other) == ip)
     if len(room.phones) >= MAX_PHONES or from_here >= MAX_PHONES_PER_IP:
         await ws.close(code=4029)
         return
     sid = secrets.token_urlsafe(9)
     room.phones[sid] = ws
+    room.joined[sid] = time.monotonic()
     await send(ws, {"type": "pc_status", "online": room.pc is not None})
     limit = RateLimit()
     try:
@@ -249,6 +277,7 @@ async def phone_socket(ws: WebSocket, pc_id: str):
         pass
     finally:
         room.phones.pop(sid, None)
+        room.joined.pop(sid, None)
         if room.pc is not None:
             await send(room.pc, {"type": "peer_left", "from": sid})
         elif not room.phones:

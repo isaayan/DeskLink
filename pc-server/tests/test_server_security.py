@@ -305,7 +305,16 @@ class EndpointTests(unittest.TestCase):
         for path in ("/api/info", "/api/health"):
             self.assertEqual(self.client.get(path).status_code, 404)
         here = TestClient(server.app, client=("127.0.0.1", 50000))
-        self.assertTrue(here.get("/api/health").json()["ok"])
+        self.assertTrue(here.get("/api/health", headers={"host": "127.0.0.1:8765"}).json()["ok"])
+        # A website whose name points at this computer still gets nothing.
+        self.assertEqual(here.get("/api/info", headers={"host": "evil.example:8765"}).status_code, 404)
+
+    def test_pages_cannot_be_framed_or_load_outside_code(self):
+        headers = self.client.get("/").headers
+        self.assertEqual(headers["x-frame-options"], "DENY")
+        self.assertIn("frame-ancestors 'none'", headers["content-security-policy"])
+        self.assertIn("script-src 'self'", headers["content-security-policy"])
+        self.assertEqual(headers["x-content-type-options"], "nosniff")
 
     def test_no_cross_origin_read_access(self):
         response = self.client.get("/api/info", headers={"origin": "https://evil.example"})

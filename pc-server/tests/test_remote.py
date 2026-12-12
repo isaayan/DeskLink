@@ -166,6 +166,10 @@ class SafetyTests(unittest.TestCase):
 
         asyncio.run(scenario())
 
+    def test_device_names_cannot_hide_their_real_text(self):
+        self.assertEqual(remote.device_name("iPhone\u202egpj.exe"), "iPhonegpj.exe")
+        self.assertEqual(remote.device_name("\u200b\u200b"), "Phone")
+
     def test_a_replayed_offer_is_ignored(self):
         agent = remote.RemoteAgent(remote.RemoteSettings(), self._never)
         self.assertTrue(agent._fresh_nonce("n" * 16))
@@ -266,6 +270,29 @@ class EndToEndTests(unittest.TestCase):
         cls.relay.should_exit = True
         time.sleep(0.3)
         cls.tmp.cleanup()
+
+    def test_one_address_cannot_claim_endless_computer_ids(self):
+        import selfhost
+
+        async def register(pc_id):
+            url = f"ws://127.0.0.1:{self.port}/ws/pc/{pc_id}"
+            async with websockets.connect(url) as ws:
+                await ws.send(json.dumps({"type": "register", "claim": secrets.token_hex(16)}))
+                try:
+                    reply = json.loads(await asyncio.wait_for(ws.recv(), 5))
+                    return reply.get("type")
+                except websockets.ConnectionClosed as closed:
+                    return closed.rcvd.code if closed.rcvd else None
+
+        async def scenario():
+            selfhost.new_claims.clear()
+            results = [await register(str(300000000 + i)) for i in range(selfhost.NEW_CLAIMS_PER_HOUR + 1)]
+            selfhost.new_claims.clear()
+            return results
+
+        results = asyncio.run(scenario())
+        self.assertEqual(results[:-1], ["registered"] * (len(results) - 1))
+        self.assertEqual(results[-1], 4029)
 
     def setUp(self):
         self.settings = remote.RemoteSettings(enabled=True, relay=f"http://127.0.0.1:{self.port}")

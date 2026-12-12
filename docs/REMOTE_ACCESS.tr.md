@@ -2,7 +2,7 @@
 
 [English](REMOTE_ACCESS.md) | **Türkçe**
 
-DeskLink 3.0 ile telefonun mobil veride ya da başka bir Wi-Fi'dayken de bilgisayarına bağlanabilirsin. Önce aynı ağda olman gerekmez ve telefona ek bir şey kurmazsın: web sitesi de çalışır, Android uygulaması da.
+DeskLink ile telefonun mobil veride ya da başka bir Wi-Fi'dayken, başka bir bilgisayardan ya da sadece dosya taşımak için bilgisayarına bağlanabilirsin. Önce aynı ağda olman gerekmez ve ek bir şey kurman gerekmez: web uygulaması her tarayıcıda çalışır; Android, Windows, macOS ve Linux için uygulamalar da var.
 
 ## Açmak
 
