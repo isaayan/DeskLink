@@ -1,0 +1,349 @@
+"""The side bar, the Connect page and the Settings page of the desktop window.
+
+Every page opens inside the one window; nothing here opens a second window.
+"""
+
+import threading
+import tkinter as tk
+import webbrowser
+from typing import Dict
+
+import remote
+import server
+from desktop_ui import COLORS, button, qr_image, wifi_name
+
+TEXT: Dict[str, Dict[str, str]] = {
+    "tr": {
+        "nav_connect": "Bağlan",
+        "nav_remote": "Her yerden",
+        "nav_files": "Dosyalar",
+        "nav_wake": "Uzaktan açma",
+        "nav_settings": "Ayarlar",
+        "connect_title": "Telefonundan bağlan",
+        "connect_lead": "Telefonun kamerasıyla kodu okut. Önce telefonun nerede olduğunu seç.",
+        "way_anywhere": "Her yerden",
+        "way_anywhere_hint": "Mobil veri, başka Wi-Fi ya da evde",
+        "way_wifi": "Aynı Wi-Fi",
+        "way_wifi_hint": "Telefon bu Wi-Fi'dayken",
+        "anywhere_works": "Telefon nerede olursa olsun çalışır: mobil veride, başka bir Wi-Fi'da ya da evde. Aynı Wi-Fi'dayken de bağlantı doğrudan ve hızlı kurulur.",
+        "anywhere_once": "Her kod tek bir telefonu eşleştirir. Telefon eşleşince burada yeni bir kod çıkar; eşleşen telefon bir daha kod okutmadan bağlanır.",
+        "anywhere_off": "Her yerden erişim kapalı",
+        "anywhere_off_text": "Açınca telefonun mobil veride ya da başka bir Wi-Fi'dayken de bu bilgisayara bağlanır. Her şey uçtan uca şifreli gider.",
+        "anywhere_turn_on": "Her yerden erişimi aç",
+        "anywhere_wait": "Sunucuya bağlanılıyor. Kod birkaç saniye içinde hazır olur.",
+        "copy_link": "Linki kopyala",
+        "wifi_works": "Yalnızca telefon bu bilgisayarla aynı Wi-Fi'dayken çalışır.",
+        "wifi_named": "Telefonun \"{name}\" ağına bağlı olmalı.",
+        "wifi_not_data": "Mobil veride ya da başka bir ağda bu kod açılmaz. Telefon dışarıdaysa Her yerden'i seç.",
+        "address": "Adres",
+        "copy": "Kopyala",
+        "copied": "Kopyalandı",
+        "devices_now": "Şu an bağlı: {count}",
+        "view_only": "Yalnızca izleme",
+        "kick": "Hepsini çıkar",
+        "settings_title": "Ayarlar",
+        "pin": "Güvenlik PIN'i",
+        "pin_help": "Aynı Wi-Fi'dan bağlanan telefonlar bu PIN'i sorar. PIN değişince bağlı telefonlar yeniden girer.",
+        "save": "Kaydet",
+        "random": "Yeni PIN",
+        "quality": "Görüntü",
+        "quality_help": "Hareket varken bu ayar kullanılır; ekran durunca her zaman net görüntü gelir.",
+        "quality_fast": "Hızlı",
+        "quality_balanced": "Dengeli",
+        "quality_sharp": "Net",
+        "language": "Dil",
+        "other_pc": "Başka bir bilgisayara bağlan",
+        "other_pc_help": "Bu bilgisayardan başka bir DeskLink bilgisayarını kontrol et ya da dosya alışverişi yap. Web uygulaması tarayıcında açılır.",
+        "open_web_app": "Web uygulamasını aç",
+        "status_online": "Çalışıyor",
+        "status_starting": "Başlıyor",
+        "status_error": "Sunucu hatası",
+    },
+    "en": {
+        "nav_connect": "Connect",
+        "nav_remote": "Anywhere",
+        "nav_files": "Files",
+        "nav_wake": "Power on",
+        "nav_settings": "Settings",
+        "connect_title": "Connect from your phone",
+        "connect_lead": "Scan the code with your phone camera. First pick where your phone is.",
+        "way_anywhere": "Anywhere",
+        "way_anywhere_hint": "Mobile data, another Wi-Fi or at home",
+        "way_wifi": "Same Wi-Fi",
+        "way_wifi_hint": "While the phone is on this Wi-Fi",
+        "anywhere_works": "Works wherever the phone is: on mobile data, another Wi-Fi or at home. On the same Wi-Fi it still connects directly and fast.",
+        "anywhere_once": "Each code pairs one phone. Once it pairs, a new code appears here; the paired phone connects again without a code.",
+        "anywhere_off": "Access from anywhere is off",
+        "anywhere_off_text": "Turn it on and your phone reaches this computer from mobile data or another Wi-Fi too. Everything is encrypted end to end.",
+        "anywhere_turn_on": "Turn on access from anywhere",
+        "anywhere_wait": "Reaching the server. The code is ready in a few seconds.",
+        "copy_link": "Copy link",
+        "wifi_works": "Works only while the phone is on the same Wi-Fi as this computer.",
+        "wifi_named": "Your phone must be on the \"{name}\" network.",
+        "wifi_not_data": "On mobile data or another network this code does not open. If your phone is out, pick Anywhere.",
+        "address": "Address",
+        "copy": "Copy",
+        "copied": "Copied",
+        "devices_now": "Connected now: {count}",
+        "view_only": "View only",
+        "kick": "Disconnect all",
+        "settings_title": "Settings",
+        "pin": "Security PIN",
+        "pin_help": "Phones on the same Wi-Fi ask for this PIN. When it changes, connected phones sign in again.",
+        "save": "Save",
+        "random": "New PIN",
+        "quality": "Picture",
+        "quality_help": "Used while things move; once the screen is still, a sharp picture always follows.",
+        "quality_fast": "Fast",
+        "quality_balanced": "Balanced",
+        "quality_sharp": "Sharp",
+        "language": "Language",
+        "other_pc": "Connect to another computer",
+        "other_pc_help": "Control another DeskLink computer from this one, or swap files with it. The web app opens in your browser.",
+        "open_web_app": "Open the web app",
+        "status_online": "Running",
+        "status_starting": "Starting",
+        "status_error": "Server error",
+    },
+}
+TEXT["de"] = dict(TEXT["en"], **{
+    "nav_connect": "Verbinden",
+    "nav_remote": "Überall",
+    "nav_files": "Dateien",
+    "nav_wake": "Einschalten",
+    "nav_settings": "Einstellungen",
+    "connect_title": "Mit dem Handy verbinden",
+    "way_anywhere": "Überall",
+    "way_wifi": "Gleiches WLAN",
+    "copy_link": "Link kopieren",
+    "copy": "Kopieren",
+    "save": "Speichern",
+    "pin": "Sicherheits-PIN",
+    "quality_fast": "Schnell",
+    "quality_balanced": "Ausgewogen",
+    "quality_sharp": "Scharf",
+    "language": "Sprache",
+    "status_online": "Läuft",
+})
+
+PAGES = ("connect", "remote", "files", "wake", "settings")
+PRESETS = (("fast", 45, 30, 1024), ("balanced", 62, 24, 1280), ("sharp", 80, 20, 1600))
+
+
+class Home:
+    """Builds the side bar and the pages that belong to the main window itself."""
+
+    def __init__(self, gui):
+        self.gui = gui
+        self.way = None  # "anywhere" or "wifi", picked on the Connect page
+        self.wifi = None
+        threading.Thread(target=self._read_wifi, daemon=True).start()
+
+    def t(self, key: str, **values) -> str:
+        text = TEXT.get(self.gui.language, TEXT["en"]).get(key) or TEXT["en"][key]
+        return text.format(**values) if values else text
+
+    @property
+    def fonts(self):
+        return self.gui.fonts
+
+    def _read_wifi(self) -> None:
+        name = wifi_name()
+        if name:
+            self.wifi = name
+            try:
+                self.gui.root.after(0, lambda: self.gui.current_page == "connect" and self.gui.show_page("connect"))
+            except (tk.TclError, RuntimeError):
+                pass
+
+    # ----- Side bar -----
+    def build_sidebar(self, parent) -> None:
+        gui = self.gui
+        bar = tk.Frame(parent, bg=COLORS["sea"], width=224)
+        bar.pack(side="left", fill="y")
+        bar.pack_propagate(False)
+        brand = tk.Frame(bar, bg=COLORS["sea"])
+        brand.pack(fill="x", padx=22, pady=(26, 28))
+        tk.Label(brand, image=gui.brand_icon, bg=COLORS["sea"]).pack(side="left")
+        tk.Label(brand, text="DeskLink", font=(self.fonts["display"], 20, "bold"), fg=COLORS["navy"],
+                 bg=COLORS["sea"]).pack(side="left", padx=(10, 0))
+
+        gui.nav_buttons = {}
+        for key in PAGES:
+            item = tk.Label(
+                bar, text=self.t(f"nav_{key}"), font=(self.fonts["text"], 11, "bold"), anchor="w",
+                fg=COLORS["navy"], bg=COLORS["sea"], padx=16, pady=9, cursor="hand2",
+            )
+            item.pack(fill="x", padx=12, pady=1)
+            item.bind("<Button-1>", lambda e, k=key: gui.show_page(k))
+            item.bind("<Enter>", lambda e, w=item, k=key: gui.current_page != k and w.configure(bg=COLORS["sea_deep"]))
+            item.bind("<Leave>", lambda e, w=item, k=key: gui.current_page != k and w.configure(bg=COLORS["sea"]))
+            gui.nav_buttons[key] = item
+
+        foot = tk.Frame(bar, bg=COLORS["sea"])
+        foot.pack(side="bottom", fill="x", padx=22, pady=(0, 20))
+        gui.status_label = tk.Label(foot, text="● " + self.t("status_starting"), font=(self.fonts["text"], 10, "bold"),
+                                    fg="#8A6A00", bg=COLORS["sea"], anchor="w")
+        gui.status_label.pack(fill="x")
+        gui.clients_var = tk.StringVar(value=self.t("devices_now", count=len(server.state.clients)))
+        tk.Label(foot, textvariable=gui.clients_var, font=(self.fonts["text"], 9), fg=COLORS["navy"],
+                 bg=COLORS["sea"], anchor="w").pack(fill="x", pady=(2, 10))
+        languages = tk.Frame(foot, bg=COLORS["sea"])
+        languages.pack(fill="x")
+        for code in ("tr", "en", "de"):
+            active = code == gui.language
+            item = tk.Label(
+                languages, text=code.upper(), font=(self.fonts["text"], 9, "bold"), padx=8, pady=3,
+                fg=COLORS["sea"] if active else COLORS["navy"], bg=COLORS["navy"] if active else COLORS["sea"],
+                cursor="hand2",
+            )
+            item.pack(side="left", padx=(0, 4))
+            item.bind("<Button-1>", lambda e, c=code: gui._set_language(c))
+
+    def mark_nav(self, current: str) -> None:
+        for key, item in self.gui.nav_buttons.items():
+            active = key == current
+            item.configure(bg=COLORS["navy"] if active else COLORS["sea"],
+                           fg=COLORS["sea"] if active else COLORS["navy"])
+
+    # ----- Shared pieces -----
+    def heading(self, body, title: str, lead: str = "") -> None:
+        tk.Label(body, text=title, font=(self.fonts["display"], 24, "bold"), fg=COLORS["text"],
+                 bg=COLORS["bg"], anchor="w").pack(fill="x", padx=36, pady=(32, 6))
+        if lead:
+            tk.Label(body, text=lead, font=(self.fonts["text"], 11), fg=COLORS["muted"], bg=COLORS["bg"],
+                     anchor="w", justify="left", wraplength=600).pack(fill="x", padx=36, pady=(0, 18))
+
+    def text(self, parent, value: str, size=10, color="muted", bold=False, wrap=560, **pack):
+        label = tk.Label(parent, text=value, font=(self.fonts["text"], size, "bold" if bold else "normal"),
+                         fg=COLORS[color], bg=parent["bg"], anchor="w", justify="left", wraplength=wrap)
+        label.pack(fill="x", **({"padx": 22, "pady": (0, 6)} | pack))
+        return label
+
+    def card(self, parent, **pack) -> tk.Frame:
+        frame = tk.Frame(parent, bg=COLORS["surface"], highlightbackground=COLORS["border"], highlightthickness=1)
+        frame.pack(fill="x", **({"padx": 36, "pady": (0, 14)} | pack))
+        return frame
+
+    # ----- Connect -----
+    def build_connect(self, body) -> None:
+        gui, settings = self.gui, server.state.remote_settings
+        if self.way is None:
+            self.way = "anywhere" if settings.enabled else "wifi"
+        self.heading(body, self.t("connect_title"), self.t("connect_lead"))
+
+        ways = tk.Frame(body, bg=COLORS["bg"])
+        ways.pack(fill="x", padx=36, pady=(0, 14))
+        for key in ("anywhere", "wifi"):
+            active = key == self.way
+            tile = tk.Frame(ways, bg=COLORS["accent"] if active else COLORS["surface"], cursor="hand2",
+                            highlightbackground=COLORS["accent"] if active else COLORS["border"], highlightthickness=1)
+            tile.pack(side="left", fill="x", expand=True, padx=(0, 10) if key == "anywhere" else 0)
+            title = tk.Label(tile, text=self.t(f"way_{key}"), font=(self.fonts["display"], 15, "bold"),
+                             fg="#FFFFFF" if active else COLORS["text"], bg=tile["bg"], anchor="w")
+            title.pack(fill="x", padx=18, pady=(14, 0))
+            hint = tk.Label(tile, text=self.t(f"way_{key}_hint"), font=(self.fonts["text"], 10),
+                            fg="#E4E6FF" if active else COLORS["muted"], bg=tile["bg"], anchor="w")
+            hint.pack(fill="x", padx=18, pady=(2, 14))
+            for widget in (tile, title, hint):
+                widget.bind("<Button-1>", lambda e, k=key: self._pick_way(k))
+
+        if self.way == "anywhere":
+            self._anywhere(body, settings)
+        else:
+            self._wifi(body)
+
+        row = tk.Frame(body, bg=COLORS["bg"])
+        row.pack(fill="x", padx=36, pady=(4, 30))
+        tk.Label(row, text=self.t("devices_now", count=len(server.state.clients)),
+                 font=(self.fonts["text"], 11, "bold"), fg=COLORS["text"], bg=COLORS["bg"]).pack(side="left")
+        button(row, self.t("kick"), server.state.disconnect_all, self.fonts, "danger").pack(side="right")
+        gui.view_only_button = button(row, "", gui._toggle_view_only, self.fonts)
+        gui.view_only_button.pack(side="right", padx=(0, 8))
+        gui._refresh_view_only()
+
+    def _pick_way(self, key: str) -> None:
+        self.way = key
+        self.gui.show_page("connect")
+
+    def _code_card(self, body, image, lines, actions) -> None:
+        card = self.card(body)
+        inner = tk.Frame(card, bg=COLORS["surface"])
+        inner.pack(fill="x", padx=22, pady=22)
+        tk.Label(inner, image=image, bg="#FFFFFF", bd=6).pack(side="left", anchor="n")
+        side = tk.Frame(inner, bg=COLORS["surface"])
+        side.pack(side="left", fill="both", expand=True, padx=(22, 0))
+        for value, color, bold in lines:
+            self.text(side, value, 11 if bold else 10, color, bold, wrap=330, padx=0, pady=(0, 10))
+        row = tk.Frame(side, bg=COLORS["surface"])
+        row.pack(fill="x", pady=(6, 0))
+        for text, command, kind in actions:
+            button(row, text, command, self.fonts, kind).pack(side="left", padx=(0, 8))
+
+    def _anywhere(self, body, settings) -> None:
+        gui = self.gui
+        if not settings.enabled:
+            card = self.card(body)
+            self.text(card, self.t("anywhere_off"), 13, "text", True, pady=(20, 6))
+            self.text(card, self.t("anywhere_off_text"), 10, pady=(0, 14))
+            row = tk.Frame(card, bg=COLORS["surface"])
+            row.pack(fill="x", padx=22, pady=(0, 20))
+            button(row, self.t("anywhere_turn_on"), gui.panels._toggle_remote, self.fonts, "primary").pack(side="left")
+            return
+        agent = server.state.agent
+        if not agent or agent.status != "online":
+            self.text(body, "● " + self.t("anywhere_wait"), 10, "sun", padx=36, pady=(0, 12))
+        gui.remote_qr = qr_image(settings.link(), 210)
+        self._code_card(body, gui.remote_qr, [
+            (self.t("anywhere_works"), "text", True),
+            (self.t("anywhere_once"), "muted", False),
+        ], [(self.t("copy_link"), gui.panels._copy_link, "primary")])
+
+    def _wifi(self, body) -> None:
+        gui = self.gui
+        gui.local_qr = qr_image(gui._connection_url(), 210)
+        lines = [(self.t("wifi_works"), "text", True)]
+        if self.wifi:
+            lines.append((self.t("wifi_named", name=self.wifi), "sea", True))
+        lines.append((self.t("wifi_not_data"), "muted", False))
+        lines.append((f"{self.t('address')}: {gui.local_ip}:{server.state.port}", "link", False))
+        self._code_card(body, gui.local_qr, lines, [(self.t("copy"), gui._copy_url, "secondary")])
+
+    # ----- Settings -----
+    def build_settings(self, body) -> None:
+        gui = self.gui
+        self.heading(body, self.t("settings_title"))
+
+        card = self.card(body)
+        self.text(card, self.t("pin"), 12, "text", True, pady=(18, 4))
+        self.text(card, self.t("pin_help"), 10, pady=(0, 12))
+        row = tk.Frame(card, bg=COLORS["surface"])
+        row.pack(fill="x", padx=22, pady=(0, 20))
+        gui.pin_var = tk.StringVar(value=server.state.pin)
+        tk.Entry(row, textvariable=gui.pin_var, font=(self.fonts["mono"], 16, "bold"), width=10, justify="center",
+                 bg=COLORS["field"], fg=COLORS["text"], insertbackground=COLORS["text"], relief="flat", bd=0,
+                 highlightthickness=1, highlightbackground=COLORS["border"], highlightcolor=COLORS["accent"],
+                 ).pack(side="left", ipady=7)
+        button(row, self.t("save"), gui._update_pin, self.fonts, "primary").pack(side="left", padx=(10, 6))
+        button(row, self.t("random"), gui._random_pin, self.fonts).pack(side="left")
+
+        card = self.card(body)
+        self.text(card, self.t("quality"), 12, "text", True, pady=(18, 4))
+        self.text(card, self.t("quality_help"), 10, pady=(0, 12))
+        row = tk.Frame(card, bg=COLORS["surface"])
+        row.pack(fill="x", padx=22, pady=(0, 20))
+        gui.preset_buttons = {}
+        for key, quality, fps, width in PRESETS:
+            item = button(row, self.t(f"quality_{key}"),
+                          lambda q=quality, f=fps, w=width: gui._set_preset(q, f, w), self.fonts)
+            item.pack(side="left", padx=(0, 8))
+            gui.preset_buttons[key] = item
+        gui._highlight_preset()
+
+        card = self.card(body)
+        self.text(card, self.t("other_pc"), 12, "text", True, pady=(18, 4))
+        self.text(card, self.t("other_pc_help"), 10, pady=(0, 12))
+        row = tk.Frame(card, bg=COLORS["surface"])
+        row.pack(fill="x", padx=22, pady=(0, 20))
+        button(row, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL), self.fonts).pack(side="left")
+        tk.Frame(body, bg=COLORS["bg"], height=18).pack()

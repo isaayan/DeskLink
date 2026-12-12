@@ -12,9 +12,7 @@ from pathlib import Path
 from tkinter import messagebox
 from typing import Callable, Dict
 
-import qrcode
-from PIL import ImageTk
-
+import desktop_ui
 import power
 import remote
 import server
@@ -41,7 +39,8 @@ TEXT: Dict[str, Dict[str, str]] = {
         "hide": "Gizle",
         "copy_link": "Bağlantı linkini kopyala",
         "link_copied": "Link kopyalandı. Yalnızca kendine gönder: linki bilen bu bilgisayarı kontrol edebilir.",
-        "scan": "Telefonun kamerasıyla okut ya da linki kendine gönder. Aynı ağda olman gerekmez. Her link tek bir telefonu eşleştirir; telefon eşleşince burada yeni link çıkar.",
+        "scan_where": "Eşleştirme kodu Bağlan sayfasında, \"Her yerden\" seçeneğinde. Linki kopyalayıp yalnızca kendine de gönderebilirsin; her link tek bir telefonu eşleştirir.",
+        "show_code": "Kodu göster",
         "new_key": "Yeni anahtar",
         "new_key_confirm": "Eski anahtar ve link çalışmaz olur. Eşleşmiş telefonlar bağlanmaya devam eder. Devam edilsin mi?",
         "new_id": "Yeni kimlik",
@@ -143,7 +142,8 @@ TEXT: Dict[str, Dict[str, str]] = {
         "hide": "Hide",
         "copy_link": "Copy connection link",
         "link_copied": "Link copied. Send it only to yourself: anyone with it can control this computer.",
-        "scan": "Scan with your phone camera or send the link to yourself. You do not need to be on the same network. Each link pairs one phone; once it pairs, a new link appears here.",
+        "scan_where": "The pairing code is on the Connect page, under \"Anywhere\". You can also copy the link and send it only to yourself; each link pairs one phone.",
+        "show_code": "Show the code",
         "new_key": "New key",
         "new_key_confirm": "The old key and link will stop working. Paired phones keep working. Continue?",
         "new_id": "New id",
@@ -266,7 +266,6 @@ class Panels:
     def __init__(self, gui):
         self.gui = gui
         self.root: tk.Tk = gui.root
-        self.windows: Dict[str, tk.Toplevel] = {}
         self.save_lock = threading.Lock()
         self.files_window = FilesWindow(self)
 
@@ -283,53 +282,36 @@ class Panels:
         return text.format(**values) if values else text
 
     # ----- Shared building blocks -----
-    def _window(self, key: str, width: int, height: int) -> tk.Toplevel:
-        existing = self.windows.get(key)
-        if existing is not None and existing.winfo_exists():
-            existing.destroy()
-        window = tk.Toplevel(self.root, bg=self.colors["bg"])
-        window.title(f"DeskLink · {self.t(key)}")
-        window.geometry(f"{width}x{height}")
-        window.minsize(420, 360)
-        self.windows[key] = window
-        canvas = tk.Canvas(window, bg=self.colors["bg"], highlightthickness=0)
-        bar = tk.Scrollbar(window, orient="vertical", command=canvas.yview)
-        body = tk.Frame(canvas, bg=self.colors["bg"])
-        body.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-        item = canvas.create_window((0, 0), window=body, anchor="nw")
-        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(item, width=e.width))
-        canvas.configure(yscrollcommand=bar.set)
-        canvas.pack(side="left", fill="both", expand=True)
-        bar.pack(side="right", fill="y")
-        window.bind("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
-        window.body = body
-        return window
+    @property
+    def windows(self) -> Dict[str, object]:
+        """The page on screen, under its name (pages replaced the old extra windows)."""
+        page = self.gui.page
+        return {page.key: page} if page is not None and page.winfo_exists() else {}
 
-    def _label(self, parent, text, size=10, bold=False, color="text", wrap=440, **pack):
+    def _label(self, parent, text, size=10, bold=False, color="text", wrap=600, **pack):
+        family = self.gui.fonts["display"] if size >= 14 else self.font
+        if size >= 14:
+            size, bold = size + 8, True
+            pack = {"padx": 36, "pady": (32, 6)} | {k: v for k, v in pack.items() if k != "pady"}
         label = tk.Label(
-            parent, text=text, font=(self.font, size, "bold" if bold else "normal"),
+            parent, text=text, font=(family, size, "bold" if bold else "normal"),
             fg=self.colors[color], bg=parent["bg"], justify="left", anchor="w", wraplength=wrap,
         )
-        label.pack(fill="x", **({"padx": 20, "pady": (0, 6)} | pack))
+        default_pad = 36 if parent is getattr(self.gui.page, "body", None) else 22
+        label.pack(fill="x", **({"padx": default_pad, "pady": (0, 6)} | pack))
         return label
 
     def _button(self, parent, text, command, primary=False, side="left", **pack):
-        button = tk.Button(
-            parent, text=text, command=command, font=(self.font, 9, "bold"),
-            fg="#FFFFFF" if primary else self.colors["text"],
-            bg=self.colors["accent"] if primary else self.colors["elevated"],
-            activebackground=self.colors["accent_hover"] if primary else "#222B3D",
-            activeforeground="#FFFFFF", relief="flat", padx=10, pady=6, cursor="hand2",
-        )
-        button.pack(side=side, **({"padx": (0, 6)} | pack))
-        return button
+        widget = desktop_ui.button(parent, text, command, self.gui.fonts, "primary" if primary else "secondary", 9)
+        widget.pack(side=side, **({"padx": (0, 6)} | pack))
+        return widget
 
     def _card(self, parent):
         card = tk.Frame(
             parent, bg=self.colors["surface"], highlightbackground=self.colors["border"],
             highlightthickness=1,
         )
-        card.pack(fill="x", padx=20, pady=(0, 12))
+        card.pack(fill="x", padx=36, pady=(0, 14))
         return card
 
     def _save(self) -> None:
@@ -340,25 +322,21 @@ class Panels:
 
     # ----- Access from anywhere -----
     def open_remote(self) -> None:
-        window = self._window("remote", 520, 760)
-        self._fill_remote(window.body)
+        self.gui.show_page("remote")
 
     def refresh_remote(self) -> None:
-        window = self.windows.get("remote")
-        if window is not None and window.winfo_exists():
-            for child in window.body.winfo_children():
-                child.destroy()
-            self._fill_remote(window.body)
+        if self.gui.current_page == "remote":
+            self.gui.show_page("remote")
 
     def status_text(self) -> str:
         agent = server.state.agent
         status = agent.status if agent else "off"
         return self.t(f"status_{status}")
 
-    def _fill_remote(self, body) -> None:
+    def fill_remote(self, body) -> None:
         settings = server.state.remote_settings
-        self._label(body, self.t("remote"), 16, True, pady=(18, 4))
-        self._label(body, self.t("remote_intro"), 9, color="muted", pady=(0, 12))
+        self._label(body, self.t("remote"), 16, True)
+        self._label(body, self.t("remote_intro"), 10, color="muted", pady=(0, 14))
 
         card = self._card(body)
         row = tk.Frame(card, bg=card["bg"])
@@ -379,20 +357,17 @@ class Panels:
             command=lambda: self._set_ask_local(ask_local.get()),
             font=(self.font, 9), fg=self.colors["text"], bg=self.colors["bg"],
             selectcolor=self.colors["elevated"], activebackground=self.colors["bg"],
-            activeforeground=self.colors["text"], anchor="w", justify="left", wraplength=440,
-        ).pack(fill="x", padx=20, pady=(0, 10))
+            activeforeground=self.colors["text"], anchor="w", justify="left", wraplength=560,
+        ).pack(fill="x", padx=36, pady=(0, 10))
         if not settings.enabled:
             return
 
         card = self._card(body)
-        self._label(card, self.t("scan"), 9, color="muted", padx=14, pady=(12, 8))
-        qr = qrcode.QRCode(box_size=4, border=2)
-        qr.add_data(settings.link())
-        qr.make(fit=True)
-        image = qr.make_image(fill_color="#101522", back_color="#FFFFFF").resize((210, 210))
-        body.qr_image = ImageTk.PhotoImage(image)
-        tk.Label(card, image=body.qr_image, bg="#FFFFFF", bd=4).pack(pady=(0, 10))
-        self._button(card, self.t("copy_link"), self._copy_link, primary=True, side="top", pady=(0, 10))
+        self._label(card, self.t("scan_where"), 9, color="muted", padx=14, pady=(12, 8))
+        line = tk.Frame(card, bg=card["bg"])
+        line.pack(fill="x", padx=14, pady=(0, 10))
+        self._button(line, self.t("show_code"), lambda: self.gui.show_page("connect"), primary=True)
+        self._button(line, self.t("copy_link"), self._copy_link)
 
         for label, value, secret in (
             ("pc_id", remote.format_id(settings.pc_id), False),
@@ -403,7 +378,7 @@ class Panels:
             tk.Label(line, text=self.t(label), font=(self.font, 9), fg=self.colors["muted"], bg=card["bg"]).pack(side="left")
             shown = tk.StringVar(value="•" * 12 if secret else value)
             tk.Label(
-                line, textvariable=shown, font=("Consolas", 11, "bold"), fg="#C1C5FF", bg="#0B101B",
+                line, textvariable=shown, font=("Consolas", 11, "bold"), fg=self.colors["link"], bg=self.colors["field"],
                 padx=8, pady=4,
             ).pack(side="left", padx=8)
             if secret:
@@ -424,7 +399,7 @@ class Panels:
             font=(self.font, 9), fg=self.colors["text"], bg=self.colors["bg"],
             selectcolor=self.colors["elevated"], activebackground=self.colors["bg"],
             activeforeground=self.colors["text"], anchor="w",
-        ).pack(fill="x", padx=20, pady=(0, 10))
+        ).pack(fill="x", padx=36, pady=(0, 10))
 
         self._label(body, self.t("devices"), 11, True, pady=(4, 6))
         card = self._card(body)
@@ -438,10 +413,10 @@ class Panels:
         self._label(body, self.t("relay"), 11, True, pady=(8, 2))
         self._label(body, self.t("relay_help"), 9, color="muted")
         line = tk.Frame(body, bg=self.colors["bg"])
-        line.pack(fill="x", padx=20, pady=(0, 20))
+        line.pack(fill="x", padx=36, pady=(0, 24))
         relay = tk.StringVar(value=settings.relay)
         tk.Entry(
-            line, textvariable=relay, font=("Consolas", 10), bg="#0B101B", fg=self.colors["text"],
+            line, textvariable=relay, font=("Consolas", 10), bg=self.colors["field"], fg=self.colors["text"],
             insertbackground=self.colors["text"], relief="flat",
         ).pack(side="left", fill="x", expand=True, ipady=5)
         self._button(line, self.t("save"), lambda: self._set_relay(relay.get()), side="right", padx=(6, 0))
@@ -453,7 +428,7 @@ class Panels:
         menu = tk.OptionMenu(parent, var, *labels.values(),
                              command=lambda label: command(next(k for k, v in options if v == label)))
         menu.configure(font=(self.font, 8), fg=self.colors["text"], bg=self.colors["elevated"],
-                       activebackground="#222B3D", activeforeground="#FFFFFF", relief="flat",
+                       activebackground=self.colors["hover"], activeforeground="#FFFFFF", relief="flat",
                        highlightthickness=0, state="normal" if enabled else "disabled")
         menu["menu"].configure(font=(self.font, 9))
         menu.pack(side="left", padx=(6, 12))
@@ -507,10 +482,10 @@ class Panels:
     def _copy_link(self) -> None:
         self.root.clipboard_clear()
         self.root.clipboard_append(server.state.remote_settings.link())
-        messagebox.showinfo(self.t("remote"), self.t("link_copied"), parent=self.windows.get("remote"))
+        messagebox.showinfo(self.t("remote"), self.t("link_copied"), parent=self.root)
 
     def _renew_key(self) -> None:
-        if messagebox.askyesno(self.t("new_key"), self.t("new_key_confirm"), parent=self.windows.get("remote")):
+        if messagebox.askyesno(self.t("new_key"), self.t("new_key_confirm"), parent=self.root):
             server.state.remote_settings.renew_key()
             self._apply_remote()
 
@@ -523,7 +498,7 @@ class Panels:
 
     def _set_ask(self, var: tk.BooleanVar, value: bool) -> None:
         if not value and not messagebox.askyesno(
-            self.t("remote"), self.t("ask_off_warn"), parent=self.windows.get("remote"),
+            self.t("remote"), self.t("ask_off_warn"), parent=self.root,
         ):
             var.set(True)
             return
@@ -542,7 +517,7 @@ class Panels:
 
     def _set_unattended(self, device_id: str, level: str) -> None:
         info = server.state.remote_settings.devices.get(device_id, {})
-        parent = self.windows.get("remote")
+        parent = self.root
         if level != "off":
             if not server.state.device_connected(device_id):
                 messagebox.showinfo(self.t("unattended_label"), self.t("unattended_need_connected"), parent=parent)
@@ -563,7 +538,7 @@ class Panels:
         info = server.state.remote_settings.devices.get(device_id, {})
         if messagebox.askyesno(
             self.t("remove"), self.t("remove_confirm", name=info.get("name") or "?"),
-            parent=self.windows.get("remote"),
+            parent=self.root,
         ):
             server.state.remote_settings.devices.pop(device_id, None)
             server.state.disconnect_device(device_id)
@@ -573,7 +548,7 @@ class Panels:
     def _set_relay(self, raw: str) -> None:
         relay = remote.clean_relay(raw)
         if not relay:
-            messagebox.showwarning(self.t("relay"), self.t("relay_invalid"), parent=self.windows.get("remote"))
+            messagebox.showwarning(self.t("relay"), self.t("relay_invalid"), parent=self.root)
             return
         server.state.remote_settings.relay = relay
         self._apply_remote()
@@ -588,20 +563,23 @@ class Panels:
 
     # ----- Waking -----
     def open_wake(self) -> None:
-        window = self._window("wake", 540, 720)
-        self._label(window.body, self.t("wake"), 16, True, pady=(18, 4))
-        self._label(window.body, self.t("wake_intro"), 9, color="muted", pady=(0, 12))
-        waiting = self._label(window.body, self.t("checking"), 10)
+        self.gui.show_page("wake")
+
+    def fill_wake(self, body) -> None:
+        page = self.gui.page
+        self._label(body, self.t("wake"), 16, True)
+        self._label(body, self.t("wake_intro"), 10, color="muted", pady=(0, 14))
+        waiting = self._label(body, self.t("checking"), 10)
 
         def check():
             info = power.check_wake_readiness(server.get_local_ip())
             server.state.features.wake_info = info
-            self.root.after(0, lambda: self._fill_wake(window, waiting, info))
+            self.root.after(0, lambda: self._fill_wake(page, waiting, info))
 
         threading.Thread(target=check, daemon=True).start()
 
     def _fill_wake(self, window, waiting, info) -> None:
-        if not window.winfo_exists():
+        if not window.winfo_exists() or self.gui.page is not window:
             return
         waiting.destroy()
         body = window.body
@@ -627,7 +605,7 @@ class Panels:
         self._label(card, f"{self.t('mac')}: {info.get('mac') or '?'}  ·  {info.get('adapter', '')}", 9, color="muted", padx=14, pady=(10, 12))
         if sys.platform == "win32":
             actions = tk.Frame(body, bg=self.colors["bg"])
-            actions.pack(fill="x", padx=20, pady=(0, 12))
+            actions.pack(fill="x", padx=36, pady=(0, 12))
             self._button(actions, self.t("open_power"), lambda: subprocess.Popen(["control", "/name", "Microsoft.PowerOptions", "/page", "pageGlobalSettings"]))
             self._button(actions, self.t("open_adapters"), lambda: subprocess.Popen(["control", "ncpa.cpl"]))
             self._button(actions, self.t("recheck"), self.open_wake)

@@ -62,16 +62,17 @@
 
 1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases/latest), or [run it from source](#run-from-source).
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
-3. Scan the QR code with your phone, on the same Wi-Fi.
-4. To connect from anywhere, click **Access from anywhere** and scan that QR code instead. The computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
-5. Only need files? Connect with **Files** instead of **Connect**. From another computer, click **Connect to another computer**, or open the [web app](https://isaayan.github.io/DeskLink/app/) in any browser.
+3. On the **Connect** page, pick where your phone is and scan that QR code:
+   - **Same Wi-Fi** works while the phone is on the computer's Wi-Fi. The window names the network.
+   - **Anywhere** works on mobile data, another Wi-Fi or at home. Turn it on once; the computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
+4. Only need files? Connect with **Files** instead of **Connect** on the phone. From another computer, open **Settings > Connect to another computer**, or the [web app](https://isaayan.github.io/DeskLink/app/) in any browser.
 
 Each device gets its own settings on the computer: full control, watch only or files only, and whether it may connect while nobody is there. The file settings choose the shared folders, where received files go, the size limit and whether programs are refused. See [Files](docs/REMOTE_ACCESS.md#files) for the limits.
 
 Downloads are not signed yet, so Windows and macOS may warn you on first launch. Read our [code signing policy](docs/CODE_SIGNING.md), which also covers privacy and how to uninstall.
 
 > [!IMPORTANT]
-> On the same Wi-Fi, the connection is not encrypted. Use it only on Wi-Fi you trust, and never expose port `8765` to the internet. To connect from outside, use **Access from anywhere**, which is encrypted end to end.
+> The page the phone opens on the same Wi-Fi is served over plain `http`, so someone who controls that network could change it. The connection itself is encrypted, but on Wi-Fi you do not trust, use the app or **Anywhere**. Never expose port `8765` to the internet.
 
 ## Run from source
 

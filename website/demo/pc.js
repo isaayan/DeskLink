@@ -21,6 +21,8 @@
         wallpaper: "Duvar kâğıdını değiştir", closeAll: "Pencereleri kapat",
         volume: "Ses", muted: "Sessiz",
         poke: "Burası bilgisayar. Onu telefondan kontrol et.",
+        documents: "Belgeler", desktop: "Masaüstü", trip: "Tatil", saved: "Kaydedildi, açılmadı",
+        files: ["tatil-plani.txt", "butce.xlsx", "bilet.pdf", "kumsal.jpg"],
         start: {
           slides: "Telefonda slayda dokun. Sunum düğmesini de deneyebilirsin.",
           paint: "Telefondaki ekranın üstünde sürükleyerek çiz.",
@@ -28,12 +30,14 @@
           music: "Telefondaki ekranda oynat düğmesine dokun.",
           pad: "Telefonun üstündeki el simgesine dokun, sonra parmağını kaydır.",
           clip: "Telefonda Diğer’e, sonra Pano’ya dokun.",
+          files: "Telefonda Diğer’e, sonra Dosyalar’a dokun. Klasörlere bak ya da Gönder ile bir dosya yolla.",
         },
         done: {
           slides: "Slayt değişti. Odanın öbür ucundan da çalışır.",
           paint: "Güzel çizim. Dokunuşların fare gibi çalıştı.",
           notes: "Yazdığın bilgisayara ulaştı.",
           music: "Çalıyor. Ses de telefondan ayarlanır.",
+          files: "Dosya masaüstüne geldi. Bilgisayar onu yalnızca kaydetti, açmadı.",
         },
       }
     : {
@@ -50,6 +54,8 @@
         wallpaper: "Change wallpaper", closeAll: "Close windows",
         volume: "Volume", muted: "Muted",
         poke: "This is the computer. Use the phone to control it.",
+        documents: "Documents", desktop: "Desktop", trip: "Trip", saved: "Saved, not opened",
+        files: ["trip-plan.txt", "budget.xlsx", "ticket.pdf", "beach.jpg"],
         start: {
           slides: "Tap the slide on the phone, or try its Present button.",
           paint: "Drag across the screen on the phone to draw.",
@@ -57,11 +63,13 @@
           music: "Tap the play button on the phone’s screen.",
           pad: "Tap the hand at the top of the phone, then slide your finger.",
           clip: "Tap More on the phone, then Clipboard.",
+          files: "Tap More on the phone, then Files. Look through the folders, or send a file with Send.",
         },
         done: {
           slides: "The slide changed. It works from across the room too.",
           paint: "Nice drawing. Your finger worked like a mouse.",
           notes: "Your words reached the computer.",
+          files: "The file landed on the desktop. The computer only saved it; it did not open it.",
           music: "Playing. You can change the volume from the phone too.",
         },
       };
@@ -85,7 +93,7 @@
     windows: [], slide: 0, show: false, black: false,
     strokes: [], pen: 0, text: "", selected: false, undo: [], clipboard: "",
     playing: false, played: 24, volume: 60, muted: false, volumeUntil: 0,
-    url: "", ring: null, drag: null,
+    url: "", ring: null, drag: null, received: [],
   };
   let link = null; // the connected phone
   let ackPending = false;
@@ -371,6 +379,15 @@
         icon(id, slot.x, slot.y, slot.w);
         label(T[id], slot.x + 36, slot.y + 90, 19, "#fff", { align: "center", weight: 600, width: 100 });
       });
+      pc.received.slice(-4).forEach((name, i) => {
+        const x = 140, y = 18 + i * 114;
+        box(x + 12, y, 48, 62, 8, "#ffffff");
+        box(x + 20, y + 16, 32, 5, 2, "#c9cdf0");
+        box(x + 20, y + 28, 32, 5, 2, "#c9cdf0");
+        box(x + 20, y + 40, 22, 5, 2, "#c9cdf0");
+        label(name, x + 36, y + 80, 15, "#fff", { align: "center", weight: 600, width: 150 });
+        label(T.saved, x + 36, y + 99, 13, "#d6f7f3", { align: "center", width: 150 });
+      });
       pc.windows.forEach((win, i) => drawWindow(win, i === pc.windows.length - 1));
       g.fillStyle = "#10163bf0";
       g.fillRect(0, H - BAR, W, BAR);
@@ -630,7 +647,51 @@
     moved();
   };
 
+  const now = Math.floor(Date.now() / 1000);
+  const fileEntry = (name, size, days = 1) => ({ name, dir: false, size, mtime: now - days * 86400 });
+  function folder(root, path) {
+    if (root === "desktop") return pc.received.map((name) => fileEntry(name, 48000, 0));
+    if (path === T.trip) return [fileEntry(T.files[3], 2300000, 3), fileEntry(T.files[2], 240000, 3)];
+    return [{ name: T.trip, dir: true, size: 0, mtime: now - 3 * 86400 }, fileEntry(T.files[0], 2100), fileEntry(T.files[1], 18400, 5)];
+  }
+
+  function files(msg, phone) {
+    const reply = (obj) => phone.send(JSON.stringify(obj));
+    const found = () => [
+      ...folder("documents", "").filter((e) => !e.dir).map((e) => ({ ...e, root: "documents", path: e.name, folder: T.documents })),
+      ...folder("documents", T.trip).map((e) => ({ ...e, root: "documents", path: `${T.trip}/${e.name}`, folder: T.trip })),
+    ];
+    if (msg.type === "fs_roots") {
+      reply({ type: "fs_roots", enabled: true, browse: true, upload: true, max_bytes: 4 * 1024 ** 3,
+        roots: [{ id: "documents", name: T.documents, write: true }, { id: "desktop", name: T.desktop, write: true }] });
+    } else if (msg.type === "fs_list") {
+      reply({ type: "fs_list", root: msg.root, path: msg.path || "", entries: folder(msg.root, msg.path || "") });
+    } else if (msg.type === "fs_recent") {
+      reply({ type: "fs_recent", entries: found().sort((a, b) => b.mtime - a.mtime) });
+    } else if (msg.type === "fs_search") {
+      const query = String(msg.query || "").toLowerCase();
+      reply({ type: "fs_search", query: msg.query, entries: found().filter((e) => e.name.toLowerCase().includes(query)) });
+    } else if (msg.type === "fs_get") {
+      // Nothing to download from a pretend computer.
+      reply({ type: "fs_error", op: "fs_get", code: "unsupported", id: msg.id });
+    } else if (msg.type === "fs_put") {
+      pending.set(msg.id, String(msg.name || "").split(/[\\/]/).pop() || "file");
+      reply({ type: "fs_put_ready", id: msg.id });
+    } else if (msg.type === "fs_put_end") {
+      const name = pending.get(msg.id) || "file";
+      pending.delete(msg.id);
+      pc.received = [...pc.received.filter((n) => n !== name), name];
+      reply({ type: "fs_saved", id: msg.id, name, folder: T.desktop });
+      finish("files");
+      dirty = true;
+    } else if (msg.type === "fs_put_cancel") pending.delete(msg.id);
+    else return false;
+    return true;
+  }
+  const pending = new Map();
+
   function receive(msg, phone) {
+    if (files(msg, phone)) return;
     if (msg.type === "ack") {
       ackPending = false;
       return;
@@ -676,6 +737,8 @@
       dirty = true;
       const monitors = [{ index: 0, width: 1920, height: 1080 }];
       send(JSON.stringify({ type: "meta", view_only: false, hostname: TR ? "Örnek PC" : "Demo PC", monitors, active_monitor: 0 }));
+      // Like the real computer, say what else it offers once the phone has settled in.
+      setTimeout(() => link === phone && send(JSON.stringify({ type: "meta", features: ["files"], hostname: TR ? "Örnek PC" : "Demo PC" })), 400);
       return {
         receive: (msg) => link === phone && receive(msg, phone),
         close: () => {
@@ -704,6 +767,7 @@
       pc.show = pc.start = false;
       pc.menu = null;
       if (ICONS.includes(current)) open(current);
+      else if (current === "files") pc.windows = []; // Leave the desktop clear for the file.
       hint.textContent = T.start[current];
       dirty = true;
     });

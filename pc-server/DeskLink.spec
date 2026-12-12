@@ -8,6 +8,7 @@ datas = [
     (str(project_dir.parent / "mobile-web"), "mobile-web"),
     (str(project_dir / "assets" / "desklink-icon.png"), "assets"),
     (str(project_dir / "assets" / "desklink-icon.ico"), "assets"),
+    (str(project_dir / "assets" / "fonts"), "assets/fonts"),
 ]
 binaries = []
 hiddenimports = []
