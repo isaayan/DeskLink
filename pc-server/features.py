@@ -16,6 +16,7 @@ from typing import Any, Awaitable, Callable, Dict, Optional
 
 import files
 import power
+import system_stats
 
 logger = logging.getLogger("desklink.features")
 
@@ -72,6 +73,7 @@ class Features:
         self.wake_info: Dict[str, Any] = {}
         self._wakes: list = []
         self.on_file_received: Callable[[str], None] = lambda path: None
+        self.stats = system_stats.SystemStats()
 
     async def _run(self, func, *args):
         return await asyncio.get_running_loop().run_in_executor(_io, func, *args)
@@ -81,7 +83,7 @@ class Features:
     ) -> bool:
         """Answer the message if it is one of ours. False means "not mine"."""
         kind = str(msg.get("type", ""))
-        if not (kind.startswith("fs_") or kind in ("power", "wake")):
+        if not (kind.startswith("fs_") or kind in ("power", "wake", "stats")):
             return False
         req = msg.get("req")
 
@@ -90,6 +92,9 @@ class Features:
                 payload["req"] = req
             await send(json.dumps(payload))
 
+        if kind == "stats":  # Only numbers, so anyone connected may read them.
+            await reply(await self._run(self.stats.snapshot))
+            return True
         if self.view_only():
             await reply({"type": "fs_error", "op": kind, "code": "view_only", "id": msg.get("id")})
             return True
@@ -282,7 +287,7 @@ async def run_files_only(
 
 def owns(msg: Dict[str, Any]) -> bool:
     kind = str(msg.get("type", ""))
-    return kind.startswith("fs_") or kind in ("power", "wake")
+    return kind.startswith("fs_") or kind in ("power", "wake", "stats")
 
 
 def must_wait(msg: Dict[str, Any]) -> bool:

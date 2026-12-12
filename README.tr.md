@@ -30,22 +30,24 @@
 | **Dosyalar** | Bilgisayarda unuttuğun dosyaları al, ara; telefondan ya da başka bir bilgisayardan dosya gönder. Ekran olmadan yalnızca dosyalar için bağlan. Hangi klasörlerin paylaşılacağını, telefonun neler yapabileceğini ve dosya boyutu sınırını sen seçersin. |
 | **Onay sende** | Her yerden gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar, evde kimse yokken yalnızca dosyalar ya da her şey için bağlanabilir. |
 | **Güç ve uyandırma** | Bilgisayarı kilitle, uyut, yeniden başlat ya da kapat; Wake-on-LAN ile yeniden aç. |
+| **Sesle yaz** | Mikrofona dokun ve konuş; söylediklerin bilgisayarda imlecin olduğu yere yazılır, örneğin Claude'a bir mesaj. İstersen Enter'a da o basar. Tarayıcıdaki uygulamada https üzerinden çalışır; başka yerlerde klavyenin mikrofonunu kullan. |
+| **Kontrol paneli** | İşlemci, bellek, disk, ağ ve ekran kartı yükü ile sıcaklıkları canlı; büyük bir saat ve medya, pencere ve düzenleme butonları. Kısayol, yazı ya da site için kendi butonlarını ekle. |
 | **Dokunmatik veya touchpad** | Doğrudan ekrana dokun ya da telefonu dizüstü touchpad'i gibi kullan. 5 kata kadar yakınlaştır. |
 | **Klavye ve kısayollar** | Yaz, kopyala, yapıştır; sekme ve pencere değiştir; sesi ve medyayı yönet. |
 | **Sunum kumandası** | Büyük ileri ve geri düğmeleri, süre sayacı ve ekran karartma. |
 | **Ortak pano** | Telefonla bilgisayar arasında metin taşı. |
-| **PIN koruması** | Yanlış PIN deneyen cihaz kilitlenir, yabancı web siteleri bağlanamaz. |
+| **PIN koruması** | PIN ağa hiç çıkmaz: aynı Wi-Fi'da da her şey uçtan uca şifrelidir (SPAKE2, ChaCha20, HMAC-SHA256). Yanlış PIN deneyen cihaz kilitlenir, yabancı web siteleri bağlanamaz. |
 | **Kontrol sende** | Bilgisayardan yalnızca izlemeye geç veya bütün telefonları çıkar. |
 | **Pil ve Wi-Fi tasarrufu** | Değişmeyen ekran yeniden gönderilmez. |
 | **Üç dil** | Türkçe, İngilizce ve Almanca; açık veya koyu görünüm. |
 
 <table>
   <tr>
-    <td width="33%"><img src="website/images/remote-tr.png" alt="Kontrol"></td>
-    <td width="33%"><img src="website/images/present-tr.png" alt="Sunum"></td>
-    <td width="33%"><img src="website/images/settings-tr.png" alt="Ayarlar"></td>
+    <td width="33%"><img src="website/images/panel-tr.webp" alt="Kontrol paneli"></td>
+    <td width="33%"><img src="website/images/voice-tr.webp" alt="Sesle yaz"></td>
+    <td width="33%"><img src="website/images/files-tr.webp" alt="Dosyalar"></td>
   </tr>
-  <tr align="center"><td>Kontrol</td><td>Sunum</td><td>Ayarlar</td></tr>
+  <tr align="center"><td>Kontrol paneli</td><td>Sesle yaz</td><td>Dosyalar</td></tr>
 </table>
 
 ## Desteklenen platformlar

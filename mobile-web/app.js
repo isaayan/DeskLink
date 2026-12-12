@@ -140,8 +140,8 @@
   const translations = {
     tr: {
       appTitle: "DeskLink — Uzaktan Kontrol",
-      brandBadge: "Wi-Fi veya her yerden • Şifreli",
-      subtitle: "Bilgisayarını telefonundan sınırsız ve akıcı kontrol et. Aynı Wi-Fi'da ya da başka bir ağdayken çalışır.",
+      brandBadge: "Bilgisayarın cebinde",
+      subtitle: "Bilgisayardaki DeskLink penceresinde Bağlan'ı aç ve QR kodu okut. Ya da adresi ve PIN'i buraya yaz.",
       hostLabel: "Bilgisayar Adresi (IP:Port)",
       hostPlaceholder: "Örn: 192.168.1.35:8765",
       pinLabel: "Güvenlik PIN'i",
@@ -149,7 +149,7 @@
       connect: "Bilgisayara Bağlan",
       connecting: "Bağlanıyor...",
       tip: "İpucu:",
-      tipText: "Bilgisayarda DeskLink penceresini açtıktan sonra IP ve PIN'i gir — otomatik kaydedilir.",
+      tipText: "Adres ve PIN, DeskLink penceresinde Aynı Wi-Fi bölümünde yazar. Bir kez girince bu telefon hatırlar.",
       touch: "Dokunmatik",
       trackpad: "Touchpad",
       connected: "Bağlı",
@@ -254,8 +254,8 @@
     },
     en: {
       appTitle: "DeskLink — Remote Control",
-      brandBadge: "Wi-Fi or anywhere • Encrypted",
-      subtitle: "Control your computer smoothly from your phone with no limits, on the same Wi-Fi or from another network.",
+      brandBadge: "Your computer, in your pocket",
+      subtitle: "Open Connect in the DeskLink window on your computer and scan the QR code. Or type the address and PIN here.",
       hostLabel: "Computer Address (IP:Port)",
       hostPlaceholder: "e.g. 192.168.1.35:8765",
       pinLabel: "Security PIN",
@@ -263,7 +263,7 @@
       connect: "Connect to Computer",
       connecting: "Connecting...",
       tip: "Tip:",
-      tipText: "Open DeskLink on your computer, enter the IP and PIN — they are saved automatically.",
+      tipText: "The address and PIN are under Same Wi-Fi in the DeskLink window. Enter them once and this phone remembers.",
       touch: "Touch",
       trackpad: "Trackpad",
       connected: "Connected",
@@ -368,8 +368,8 @@
     },
     de: {
       appTitle: "DeskLink — Fernsteuerung",
-      brandBadge: "WLAN oder überall • Verschlüsselt",
-      subtitle: "Steuere deinen Computer ohne Limits bequem vom Handy, im gleichen WLAN oder aus einem anderen Netz.",
+      brandBadge: "Dein Computer in der Tasche",
+      subtitle: "Öffne im DeskLink-Fenster auf dem Computer „Verbinden“ und scanne den QR-Code. Oder gib Adresse und PIN hier ein.",
       hostLabel: "Computer-Adresse (IP:Port)",
       hostPlaceholder: "z. B. 192.168.1.35:8765",
       pinLabel: "Sicherheits-PIN",
@@ -377,7 +377,7 @@
       connect: "Mit Computer verbinden",
       connecting: "Verbindung...",
       tip: "Tipp:",
-      tipText: "Öffne DeskLink auf dem Computer und gib IP und PIN ein — sie werden automatisch gespeichert.",
+      tipText: "Adresse und PIN stehen im DeskLink-Fenster unter „Gleiches WLAN“. Einmal eingeben, das Telefon merkt sie sich.",
       touch: "Direkt",
       trackpad: "Touchpad",
       connected: "Verbunden",
@@ -611,6 +611,7 @@
     if (hudHideBtn) hudHideBtn.title = t.hideHud;
     if (disconnectBtn) disconnectBtn.title = t.disconnect;
     if (features()) features().applyLanguage();
+    if (window.DeskLinkPanel) window.DeskLinkPanel.applyLanguage();
     if (statusText && statusDot.classList.contains("reconnecting")) {
       statusText.textContent = t.reconnecting;
     } else if (statusText && !remoteScreen.classList.contains("hidden")) {
@@ -1034,6 +1035,7 @@
             features().notice(features().t("waitingApproval", { s: seconds }), null, null, seconds * 1000);
             return;
           }
+          if (window.DeskLinkPanel && window.DeskLinkPanel.onMessage(msg)) return;
           if (features() && msg.type !== "meta" && features().onMessage(msg)) return;
           if (msg.type === "meta") {
             if (features()) features().onMessage(msg);
@@ -1088,6 +1090,7 @@
       connectLabel.textContent = translations[currentLanguage].connect;
 
       if (features()) features().onDisconnected();
+      if (window.DeskLinkPanel) window.DeskLinkPanel.onDisconnected();
       const refusal = { 4001: "invalidPin", 4002: "kicked", 4029: "locked", 4426: "outdatedPage" }[ev.code];
       if (refusal) {
         intentionalClose = true;
@@ -1814,6 +1817,7 @@
     isHostedApp: () => isHostedApp,
   };
   if (window.DeskLinkFeatures) window.DeskLinkFeatures.init(window.DeskLinkApp);
+  if (window.DeskLinkPanel) window.DeskLinkPanel.init(window.DeskLinkApp);
 
   // Opened from a pairing link: the secret is after "#", so no server saw it.
   const pairing = window.DeskLinkRemote ? window.DeskLinkRemote.parseCode(location.hash) : null;

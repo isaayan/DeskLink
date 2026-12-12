@@ -178,3 +178,5 @@ th { font-weight: 650; }
 .phone-wrap .corner { left: 50%; transform: translateX(-50%); top: 0; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .demo-tag .dot { animation: none; } }
 @media (max-width: 640px) { .phone-wrap { width: 100%; } .phone-wrap .demo-phone { margin: 0 auto; } .demo-tag .tag-note { font-size: 14px; } }
+.sea { background: var(--sea); color: var(--navy); }
+.lilac { background: #c9cdf8; color: var(--navy); }

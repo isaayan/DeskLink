@@ -2,7 +2,7 @@
 (() => {
   const T = {
     tr: {
-      tabLocal: "Aynı ağ",
+      tabLocal: "Aynı Wi-Fi",
       tabRemote: "Her yerden",
       myComputers: "Bilgisayarlarım",
       noComputers: "Henüz kayıtlı bilgisayar yok. Bilgisayardaki DeskLink'te Her yerden erişim'i aç, sonra QR kodu okut ya da linki aç.",
@@ -112,7 +112,7 @@
       },
     },
     en: {
-      tabLocal: "Same network",
+      tabLocal: "Same Wi-Fi",
       tabRemote: "Anywhere",
       myComputers: "My computers",
       noComputers: "No saved computers yet. Turn on Access from anywhere in DeskLink on your computer, then scan the QR code or open the link.",
@@ -224,7 +224,7 @@
   };
   T.de = {
     ...T.en,
-    tabLocal: "Gleiches Netz",
+    tabLocal: "Gleiches WLAN",
     tabRemote: "Überall",
     myComputers: "Meine Computer",
     connectBtn: "Verbinden",

@@ -45,7 +45,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -699,7 +699,7 @@ def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if isinstance(keys, list):
             allowed_keys = {
                 "ctrl", "control", "alt", "shift", "win", "meta",
-                "tab", "enter", "return", "escape", "esc", "backspace",
+                "tab", "enter", "return", "escape", "esc", "backspace", "space", "printscreen",
                 "delete", "home", "end", "pageup", "pagedown",
                 "left", "right", "up", "down", "f1", "f2", "f3",
                 "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12",
@@ -1038,7 +1038,10 @@ def _session_meta(session: ClientSession) -> Dict[str, Any]:
     files_only = session.info.get("mode") == "files"
     device = settings.devices.get(session.info.get("device", ""), {})
     return {
-        "features": ["files", "wake"] if files_only or state.watching(session) else ["files", "power", "wake"],
+        "features": (
+            ["files", "wake", "stats"] if files_only or state.watching(session)
+            else ["files", "power", "wake", "stats"]
+        ),
         "mode": session.info.get("mode", "screen"),
         "access": device.get("access", "all"),
         "unattended": device.get("unattended", "off"),

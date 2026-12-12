@@ -30,6 +30,8 @@
 | **Files** | Get files you left on the computer, search them, and send files from your phone, or from another computer. Connect for files only, without the screen. You choose which folders are shared, what the phone may do and how big a file can be. Received files are only saved, never opened or run, and Windows marks them as downloaded from the internet. |
 | **You say yes** | Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
 | **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
+| **Type by voice** | Tap the microphone and talk; your words are typed on the computer wherever the cursor is, for example a message to Claude. Optionally it presses Enter for you. Works in the browser app over https; elsewhere, use your keyboard's microphone. |
+| **Control panel** | Live processor, memory, disk, network and graphics card load and temperatures, a big clock, and a deck of buttons for media, windows and editing. Add your own buttons for shortcuts, text or websites. |
 | **Touch or touchpad** | Tap the screen directly, or use your phone as a laptop touchpad. Pinch to zoom up to 5x. |
 | **Keyboard and shortcuts** | Type, copy and paste, switch tabs and windows, control volume and media. |
 | **Presentation remote** | Large next and previous buttons, a timer and a black screen. |
@@ -41,11 +43,11 @@
 
 <table>
   <tr>
-    <td width="33%"><img src="website/images/remote-en.png" alt="Control"></td>
-    <td width="33%"><img src="website/images/present-en.png" alt="Present"></td>
-    <td width="33%"><img src="website/images/settings-en.png" alt="Settings"></td>
+    <td width="33%"><img src="website/images/panel-en.webp" alt="Control panel"></td>
+    <td width="33%"><img src="website/images/voice-en.webp" alt="Type by voice"></td>
+    <td width="33%"><img src="website/images/files-en.webp" alt="Files"></td>
   </tr>
-  <tr align="center"><td>Control</td><td>Present</td><td>Settings</td></tr>
+  <tr align="center"><td>Control panel</td><td>Type by voice</td><td>Files</td></tr>
 </table>
 
 ## Supported platforms
