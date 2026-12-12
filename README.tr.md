@@ -1,6 +1,6 @@
 <h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
-<p align="center"><b>Bilgisayarını telefonundan gör ve kontrol et: kendi Wi-Fi ağında ya da her yerden.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, abonelik yok, süre sınırı yok.</p>
+<p align="center"><b>Bilgisayarını telefonundan ya da başka bir bilgisayardan kontrol et, dosyaları iki yönde gönder: kendi Wi-Fi ağında ya da her yerden.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, abonelik yok, süre sınırı yok.</p>
 
 <p align="center"><a href="README.md">English</a> &nbsp;|&nbsp; <b>Türkçe</b></p>
 
@@ -63,7 +63,10 @@
 1. DeskLink'i [Releases](https://github.com/isaayan/DeskLink/releases/latest) sayfasından indir veya [kaynaktan çalıştır](#kaynaktan-çalıştırma).
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
 3. Aynı Wi-Fi ağındayken QR kodu telefonunla okut.
-4. Her yerden bağlanmak için **Her yerden erişim**'e tıkla ve oradaki QR kodu okut. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
+4. Her yerden bağlanmak için **Her yerden erişim**'e tıkla ve oradaki QR kodu okut. Bilgisayar her bağlantı için onayını ister. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
+5. Sadece dosya mı lazım? **Bağlan** yerine **Dosyalar** ile bağlan. Başka bir bilgisayardan **Başka bilgisayara bağlan**'a tıkla ya da [web uygulamasını](https://isaayan.github.io/DeskLink/app/) herhangi bir tarayıcıda aç.
+
+Bilgisayarda her cihazın kendi ayarları var: tam kontrol, yalnızca izleme ya da yalnızca dosyalar; ve kimse yokken bağlanıp bağlanamayacağı. Dosya ayarlarında paylaşılan klasörleri, gelen dosyaların yerini, boyut sınırını ve programların reddedilip reddedilmeyeceğini seçersin. Sınırlar için [Dosyalar](docs/REMOTE_ACCESS.tr.md#dosyalar) bölümüne bak.
 
 İndirmeler henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir. Gizliliği ve kaldırmayı da anlatan [kod imzalama politikamızı](docs/CODE_SIGNING.tr.md) oku.
 
