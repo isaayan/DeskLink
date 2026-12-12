@@ -105,13 +105,18 @@ async function iceServers(env) {
         body: JSON.stringify({ ttl: TURN_TTL }),
       },
     );
-    if (!response.ok) return servers;
+    if (!response.ok) {
+      console.log("TURN login request refused", response.status, (await response.text()).slice(0, 200));
+      return servers;
+    }
     const data = await response.json();
     const found = Array.isArray(data.iceServers) ? data.iceServers : [data.iceServers];
     const turn = found.filter((server) => server && server.urls && server.username);
     turnCache = { at: Date.now(), servers: turn };
     servers.push(...turn);
-  } catch {}
+  } catch (error) {
+    console.log("TURN login request failed", String(error).slice(0, 200));
+  }
   return servers;
 }
 
