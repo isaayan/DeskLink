@@ -1,0 +1,442 @@
+"""Let a connected phone browse, fetch and send files.
+
+Phones see only the folders the user shared. A file is named by the id of its
+shared folder plus a path inside it, and every path is resolved and checked
+before use, so "..", links and absolute paths cannot reach anything else.
+"""
+
+import os
+import re
+import secrets
+import shutil
+import sys
+import threading
+import time
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, Iterator, List, Optional, Tuple
+
+MAX_FILE_BYTES = 4 * 1024**3
+CHUNK_BYTES = 60 * 1024
+MAX_LIST = 2000
+MAX_RESULTS = 200
+RECENT_COUNT = 60
+SCAN_LIMIT = 60000
+SCAN_SECONDS = 5.0
+SKIP_DIRS = {
+    "node_modules", "__pycache__", "$recycle.bin", "system volume information",
+    "appdata", ".git", ".venv", "venv", "site-packages", ".cache",
+}
+_WINDOWS_RESERVED = {
+    "con", "prn", "aux", "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
+
+
+class FileAccessError(Exception):
+    """A request the phone may not make. The code is shown to the user."""
+
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+def _known_folder_windows(guid: str) -> Optional[Path]:
+    import ctypes
+    from ctypes import wintypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = [
+            ("Data1", wintypes.DWORD),
+            ("Data2", wintypes.WORD),
+            ("Data3", wintypes.WORD),
+            ("Data4", ctypes.c_ubyte * 8),
+        ]
+
+    hex_digits = guid.replace("-", "")
+    folder_id = GUID(
+        int(hex_digits[0:8], 16),
+        int(hex_digits[8:12], 16),
+        int(hex_digits[12:16], 16),
+        (ctypes.c_ubyte * 8)(*bytes.fromhex(hex_digits[16:])),
+    )
+    path_ptr = ctypes.c_wchar_p()
+    shell32 = ctypes.windll.shell32
+    if shell32.SHGetKnownFolderPath(ctypes.byref(folder_id), 0, None, ctypes.byref(path_ptr)):
+        return None
+    try:
+        return Path(path_ptr.value)
+    finally:
+        ctypes.windll.ole32.CoTaskMemFree(path_ptr)
+
+
+_WINDOWS_FOLDERS = {
+    # Desktop and Documents are often moved into OneDrive, so ask Windows.
+    "desktop": "B4BFCC3A-DB2C-424C-B029-7FE99A87C641",
+    "documents": "FDD39AD0-238F-46AF-ADB4-6C85480369C7",
+    "downloads": "374DE290-123F-4565-9164-39C4925E467B",
+}
+
+
+def known_folder(name: str) -> Path:
+    if sys.platform == "win32":
+        try:
+            found = _known_folder_windows(_WINDOWS_FOLDERS[name])
+            if found:
+                return found
+        except (OSError, AttributeError, ValueError):
+            pass
+    return Path.home() / {"desktop": "Desktop", "documents": "Documents", "downloads": "Downloads"}[name]
+
+
+def default_roots() -> List[Dict[str, str]]:
+    roots = []
+    for key in ("desktop", "documents", "downloads"):
+        path = known_folder(key)
+        if path.is_dir():
+            roots.append({"id": key, "name": key, "path": str(path)})
+    return roots
+
+
+def inbox_dir() -> Path:
+    return known_folder("downloads") / "DeskLink"
+
+
+def clean_roots(raw: object) -> List[Dict[str, str]]:
+    """Validate shared folders read from the settings file."""
+    roots: List[Dict[str, str]] = []
+    seen = set()
+    if not isinstance(raw, list):
+        return roots
+    for item in raw[:20]:
+        if not isinstance(item, dict):
+            continue
+        path = str(item.get("path", "")).strip()
+        root_id = str(item.get("id", "")).strip()
+        if not path or not re.fullmatch(r"[a-z0-9_-]{1,40}", root_id) or root_id in seen:
+            continue
+        if not Path(path).is_absolute():
+            continue
+        name = str(item.get("name") or Path(path).name or path)[:60]
+        roots.append({"id": root_id, "name": name, "path": path})
+        seen.add(root_id)
+    return roots
+
+
+def new_root_id() -> str:
+    return "f" + secrets.token_hex(4)
+
+
+def _is_within(child: Path, parent: Path) -> bool:
+    try:
+        child.relative_to(parent)
+    except ValueError:
+        return False
+    return True
+
+
+def safe_name(name: str) -> str:
+    """A file name that is safe to create on any system."""
+    name = name.replace("\\", "/").split("/")[-1]
+    # Also drop invisible format characters such as right-to-left overrides,
+    # which can make "photo\u202egpj.exe" look like "photoexe.jpg".
+    name = "".join(
+        ch for ch in name
+        if ch >= " " and ch not in '<>:"|?*' and unicodedata.category(ch) != "Cf"
+    )
+    name = name.strip(" .")[:180]
+    stem = name.split(".")[0].strip().lower()
+    if not name or stem in _WINDOWS_RESERVED:
+        name = "file" + ("." + name.split(".")[-1] if "." in name else "")
+    return name
+
+
+def unique_path(folder: Path, name: str) -> Path:
+    candidate = folder / name
+    stem, dot, ext = name.rpartition(".")
+    if not dot or not stem:
+        stem, ext = name, ""
+    number = 1
+    while candidate.exists() or candidate.with_name(candidate.name + ".part").exists():
+        suffix = f" ({number})"
+        candidate = folder / (f"{stem}{suffix}.{ext}" if ext else f"{stem}{suffix}")
+        number += 1
+    return candidate
+
+
+def _entry(path: Path, st: os.stat_result, is_dir: bool) -> Dict[str, object]:
+    return {
+        "name": path.name,
+        "dir": is_dir,
+        "size": 0 if is_dir else st.st_size,
+        "mtime": int(st.st_mtime),
+    }
+
+
+def _hidden_name(name: str) -> bool:
+    return name.startswith(".") or name.startswith("~$")
+
+
+def _attributes(entry_or_path) -> int:
+    try:
+        if isinstance(entry_or_path, os.DirEntry):
+            st = entry_or_path.stat(follow_symlinks=False)
+        else:
+            st = os.lstat(entry_or_path)
+        return getattr(st, "st_file_attributes", 0)
+    except OSError:
+        return 0
+
+
+def _hidden(entry: os.DirEntry) -> bool:
+    if _hidden_name(entry.name):
+        return True
+    return bool(_attributes(entry) & 0x6)  # Windows: hidden or system
+
+
+def _is_link(entry: os.DirEntry) -> bool:
+    """Symlinks and Windows junctions, which can point outside a shared folder."""
+    return entry.is_symlink() or bool(_attributes(entry) & 0x400)
+
+
+@dataclass
+class Upload:
+    path: Path
+    final: Path
+    size: int
+    handle: object
+    received: int = 0
+    size_released: bool = False
+
+
+@dataclass
+class FileService:
+    roots: List[Dict[str, str]] = field(default_factory=default_roots)
+    enabled: bool = True
+    inbox: Path = field(default_factory=inbox_dir)
+    outbox: Dict[str, Tuple[Path, float]] = field(default_factory=dict)
+    _lock: threading.Lock = field(default_factory=threading.Lock)
+    _reserved: int = 0  # Bytes promised to uploads still running
+
+    # ----- Shared folders -----
+    def public_roots(self) -> List[Dict[str, str]]:
+        return [{"id": r["id"], "name": r["name"]} for r in self.roots if Path(r["path"]).is_dir()]
+
+    def _root(self, root_id: object) -> Path:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        for root in self.roots:
+            if root["id"] == root_id:
+                path = Path(root["path"])
+                try:
+                    return path.resolve(strict=True)
+                except OSError:
+                    raise FileAccessError("not_found")
+        raise FileAccessError("not_shared")
+
+    def resolve(self, root_id: object, rel: object) -> Path:
+        root = self._root(root_id)
+        rel_text = str(rel or "").replace("\\", "/")
+        parts = [p for p in rel_text.split("/") if p not in ("", ".")]
+        if any(p == ".." or ":" in p for p in parts) or len(rel_text) > 4096:
+            raise FileAccessError("bad_path")
+        target = root.joinpath(*parts)
+        try:
+            resolved = target.resolve(strict=True)
+        except OSError:
+            raise FileAccessError("not_found")
+        if not _is_within(resolved, root):
+            raise FileAccessError("bad_path")
+        # Hidden and system files are not listed, so they cannot be fetched either.
+        inside = resolved.relative_to(root).parts
+        if any(_hidden_name(part) for part in inside) or (inside and _attributes(resolved) & 0x6):
+            raise FileAccessError("not_found")
+        return resolved
+
+    def _rel(self, root: Path, path: Path) -> str:
+        rel = path.relative_to(root).as_posix()
+        return "" if rel == "." else rel
+
+    # ----- Browsing -----
+    def list_dir(self, root_id: object, rel: object) -> Dict[str, object]:
+        folder = self.resolve(root_id, rel)
+        if not folder.is_dir():
+            raise FileAccessError("not_folder")
+        entries = []
+        try:
+            with os.scandir(folder) as items:
+                for item in items:
+                    if _hidden(item):
+                        continue
+                    try:
+                        is_dir = item.is_dir()
+                        st = item.stat()
+                    except OSError:
+                        continue
+                    entries.append(_entry(Path(item.path), st, is_dir))
+                    if len(entries) >= MAX_LIST:
+                        break
+        except PermissionError:
+            raise FileAccessError("denied")
+        entries.sort(key=lambda e: (not e["dir"], str(e["name"]).casefold()))
+        root = self._root(root_id)
+        return {"root": root_id, "path": self._rel(root, folder), "entries": entries}
+
+    def _walk(self, deadline: float) -> Iterator[Tuple[str, Path, Path, os.stat_result]]:
+        scanned = 0
+        for root_info in self.roots:
+            try:
+                root = Path(root_info["path"]).resolve(strict=True)
+            except OSError:
+                continue
+            stack = [(root, 0)]
+            while stack:
+                folder, depth = stack.pop()
+                try:
+                    with os.scandir(folder) as items:
+                        for item in items:
+                            scanned += 1
+                            if scanned > SCAN_LIMIT or time.monotonic() > deadline:
+                                return
+                            if _hidden(item) or _is_link(item) or item.name.casefold() in SKIP_DIRS:
+                                continue
+                            try:
+                                if item.is_dir(follow_symlinks=False):
+                                    if depth < 6:
+                                        stack.append((Path(item.path), depth + 1))
+                                    continue
+                                if not item.is_file(follow_symlinks=False):
+                                    continue
+                                st = item.stat()
+                            except OSError:
+                                continue
+                            yield root_info["id"], root, Path(item.path), st
+                except OSError:
+                    continue
+
+    def _found(self, root_id: str, root: Path, path: Path, st: os.stat_result) -> Dict[str, object]:
+        entry = _entry(path, st, False)
+        entry["root"] = root_id
+        entry["path"] = self._rel(root, path)
+        entry["folder"] = self._rel(root, path.parent)
+        return entry
+
+    def recent(self) -> List[Dict[str, object]]:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        newest: List[Tuple[float, Dict[str, object]]] = []
+        for root_id, root, path, st in self._walk(time.monotonic() + SCAN_SECONDS):
+            newest.append((st.st_mtime, self._found(root_id, root, path, st)))
+            if len(newest) > RECENT_COUNT * 4:
+                newest.sort(key=lambda item: item[0], reverse=True)
+                del newest[RECENT_COUNT:]
+        newest.sort(key=lambda item: item[0], reverse=True)
+        return [entry for _, entry in newest[:RECENT_COUNT]]
+
+    def search(self, query: object) -> List[Dict[str, object]]:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        words = str(query or "").casefold().split()[:6]
+        if not words:
+            return []
+        results = []
+        for root_id, root, path, st in self._walk(time.monotonic() + SCAN_SECONDS):
+            name = path.name.casefold()
+            if all(word in name for word in words):
+                results.append(self._found(root_id, root, path, st))
+                if len(results) >= MAX_RESULTS:
+                    break
+        results.sort(key=lambda e: e["mtime"], reverse=True)
+        return results
+
+    # ----- Sending files to the phone -----
+    def open_for_reading(self, root_id: object, rel: object) -> Tuple[Path, int]:
+        if root_id == "outbox":
+            path = self._outbox_path(rel)
+        else:
+            path = self.resolve(root_id, rel)
+        if not path.is_file():
+            raise FileAccessError("not_file")
+        size = path.stat().st_size
+        if size > MAX_FILE_BYTES:
+            raise FileAccessError("too_large")
+        return path, size
+
+    def offer(self, path: Path) -> Dict[str, object]:
+        """Make a file on this computer available to the phones."""
+        path = Path(path).resolve(strict=True)
+        if not path.is_file():
+            raise FileAccessError("not_file")
+        token = secrets.token_urlsafe(12)
+        with self._lock:
+            cutoff = time.time() - 24 * 3600
+            for key in [k for k, (_, t) in self.outbox.items() if t < cutoff]:
+                del self.outbox[key]
+            self.outbox[token] = (path, time.time())
+        return {"token": token, "name": path.name, "size": path.stat().st_size}
+
+    def _outbox_path(self, token: object) -> Path:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        with self._lock:
+            item = self.outbox.get(str(token))
+        if not item:
+            raise FileAccessError("not_found")
+        return item[0]
+
+    # ----- Receiving files from the phone -----
+    def start_upload(self, name: object, size: object) -> Upload:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        try:
+            total = int(size)
+        except (TypeError, ValueError, OverflowError):
+            raise FileAccessError("bad_size")
+        if total < 0 or total > MAX_FILE_BYTES:
+            raise FileAccessError("too_large")
+        self.inbox.mkdir(parents=True, exist_ok=True)
+        free = shutil.disk_usage(self.inbox).free
+        with self._lock:
+            # Count uploads already running, so several together cannot fill the disk.
+            if free < self._reserved + total + 200 * 1024**2:
+                raise FileAccessError("disk_full")
+            final = unique_path(self.inbox, safe_name(str(name or "")))
+            part = final.with_name(final.name + ".part")
+            handle = open(part, "xb")
+            self._reserved += total
+        return Upload(path=part, final=final, size=total, handle=handle)
+
+    def _release(self, upload: Upload) -> None:
+        with self._lock:
+            self._reserved = max(0, self._reserved - upload.size)
+            upload.size_released = True
+
+    @staticmethod
+    def write_chunk(upload: Upload, data: bytes) -> None:
+        if upload.received + len(data) > upload.size:
+            raise FileAccessError("bad_size")
+        upload.handle.write(data)
+        upload.received += len(data)
+
+    def finish_upload(self, upload: Upload) -> Path:
+        upload.handle.close()
+        self._release(upload)
+        if upload.received != upload.size:
+            upload.path.unlink(missing_ok=True)
+            raise FileAccessError("incomplete")
+        with self._lock:
+            final = upload.final
+            if final.exists():
+                final = unique_path(final.parent, final.name)
+            os.replace(upload.path, final)
+        return final
+
+    def abort_upload(self, upload: Upload) -> None:
+        if not upload.size_released:
+            self._release(upload)
+        try:
+            upload.handle.close()
+        finally:
+            upload.path.unlink(missing_ok=True)

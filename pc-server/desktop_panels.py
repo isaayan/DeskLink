@@ -1,0 +1,645 @@
+"""Windows for remote access, file sharing and waking, plus pop-up notices."""
+
+import asyncio
+import os
+import subprocess
+import sys
+import threading
+import time
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox
+from typing import Callable, Dict
+
+import qrcode
+from PIL import ImageTk
+
+import files
+import power
+import remote
+import server
+
+TEXT: Dict[str, Dict[str, str]] = {
+    "tr": {
+        "remote": "Her yerden erişim",
+        "files": "Dosyalar",
+        "wake": "Uzaktan açma",
+        "remote_intro": "Açınca telefonun başka bir Wi-Fi'da ya da mobil veride olsa bile bu bilgisayara bağlanır. Ekran, tuşlar ve dosyalar uçtan uca şifreli gider; aradaki sunucu bunları göremez.",
+        "remote_on": "Her yerden erişim açık",
+        "remote_off": "Her yerden erişim kapalı",
+        "turn_on": "Aç",
+        "turn_off": "Kapat",
+        "status_off": "Kapalı",
+        "status_connecting": "Bağlanıyor…",
+        "status_online": "Hazır, telefonlar bağlanabilir",
+        "status_error": "Sunucuya ulaşılamıyor, tekrar deneniyor",
+        "status_taken": "Bu kimlik başka bir bilgisayarda. Yeni kimlik oluşturun.",
+        "pc_id": "Bilgisayar kimliği",
+        "key": "Bağlantı anahtarı",
+        "show": "Göster",
+        "hide": "Gizle",
+        "copy_link": "Bağlantı linkini kopyala",
+        "link_copied": "Link kopyalandı. Yalnızca kendine gönder: linki bilen bu bilgisayarı kontrol edebilir.",
+        "scan": "Telefonun kamerasıyla okut ya da linki kendine gönder. Aynı ağda olman gerekmez. Her link tek bir telefonu eşleştirir; telefon eşleşince burada yeni link çıkar.",
+        "new_key": "Yeni anahtar",
+        "new_key_confirm": "Eski anahtar ve link çalışmaz olur. Eşleşmiş telefonlar bağlanmaya devam eder. Devam edilsin mi?",
+        "new_id": "Yeni kimlik",
+        "approve": "Yeni telefon eşleşirken bu bilgisayarda onay iste",
+        "devices": "Eşleşmiş telefonlar",
+        "no_devices": "Henüz eşleşmiş telefon yok.",
+        "remove": "Kaldır",
+        "remove_confirm": "{name} kaldırılsın mı? Bu telefon bir daha bağlanamaz.",
+        "last_seen": "son bağlantı",
+        "never": "hiç",
+        "relay": "Aracı sunucu",
+        "relay_help": "Telefonla bilgisayarı tanıştıran sunucu. Kendi sunucunu kullanmak istersen adresini yaz.",
+        "save": "Kaydet",
+        "relay_invalid": "Adres https:// ile başlamalı.",
+        "files_intro": "Telefon yalnızca burada paylaştığın klasörleri görebilir. Telefondan gelen dosyalar İndirilenler\\DeskLink klasörüne kaydedilir.",
+        "files_on": "Dosya erişimi açık",
+        "files_off": "Dosya erişimi kapalı",
+        "shared": "Paylaşılan klasörler",
+        "add_folder": "Klasör ekle",
+        "open_inbox": "Gelen dosyalar klasörünü aç",
+        "send_to_phone": "Telefona dosya gönder",
+        "no_phone": "Bağlı telefon yok. Telefon bağlanınca tekrar dene.",
+        "sent_to_phone": "{count} dosya telefona gönderildi.",
+        "desktop": "Masaüstü",
+        "documents": "Belgeler",
+        "downloads": "İndirilenler",
+        "wake_intro": "Bilgisayar kapalıyken DeskLink da kapalıdır. Onu açmanın yolu ağ kartına gönderilen bir \"uyan\" sinyalidir (Wake-on-LAN). Aşağıda bu bilgisayarın durumu ve seçenekler var.",
+        "checking": "Kontrol ediliyor…",
+        "check_wired": "Kabloyla (Ethernet) bağlı",
+        "check_wired_bad": "Wi-Fi ile bağlı. Wi-Fi kartları kapalıyken çoğu zaman sinyali duymaz; bilgisayarı kabloyla bağla.",
+        "check_magic": "Ağ kartı \"uyan\" sinyalini dinliyor",
+        "check_magic_bad": "Aygıt Yöneticisi > Ağ bağdaştırıcısı > Güç Yönetimi ve Gelişmiş sekmesinde \"Wake on Magic Packet\" seçeneğini aç.",
+        "check_fast": "Windows Hızlı Başlatma kapalı",
+        "check_fast_bad": "Hızlı Başlatma açıkken kapatılan bilgisayar uyandırılamaz. Denetim Masası > Güç Seçenekleri > Güç düğmelerinin yapacaklarını seçin bölümünden kapat.",
+        "check_bios": "BIOS'ta Wake-on-LAN açık",
+        "check_bios_help": "Bunu program okuyamaz. Bilgisayar açılırken BIOS'a gir (genelde Del veya F2) ve \"Wake on LAN\" ya da \"Power on by PCI-E\" seçeneğini aç.",
+        "unknown": "okunamadı",
+        "mac": "Ağ kartı adresi (MAC)",
+        "options": "Seçenekler",
+        "opt_sleep": "Kolay yol: kapatmak yerine uyut",
+        "opt_sleep_text": "Uyuyan bilgisayar saniyeler içinde uyanır ve uyandırmak çoğu zaman daha kolaydır. Telefondaki Güç menüsünden uyutabilirsin.",
+        "opt_lan": "Aynı ağdan aç (Android uygulaması)",
+        "opt_lan_text": "Evdeyken Android uygulamasındaki Uyandır düğmesi sinyali doğrudan gönderir. Yukarıdaki şartlar yeterli.",
+        "opt_internet": "Yardımcı olmadan internetten aç (Android uygulaması)",
+        "opt_internet_text": "Modemde UDP 9 numaralı bağlantı noktasını bu bilgisayarın yerel adresine ({ip}) yönlendir ve modemde bu bilgisayara sabit adres ver. Uygulama sinyali ev internet adresine ({public}) gönderir. Uyku ve hazırda bekleme modundan çoğu bilgisayarda çalışır; tamamen kapalıyken modeme bağlıdır.",
+        "opt_helper": "Evdeki başka bir DeskLink bilgisayarıyla aç (en güvenilir)",
+        "opt_helper_text": "Evde açık duran başka bir bilgisayarda DeskLink varsa telefon ona bağlanıp bu bilgisayarı uyandırır. Modem ayarı gerekmez.",
+        "public_unknown": "her yerden erişimi açınca görünür",
+        "open_power": "Güç seçeneklerini aç",
+        "open_adapters": "Ağ bağdaştırıcılarını aç",
+        "recheck": "Yeniden kontrol et",
+        "toast_connected": "{name} bağlandı",
+        "toast_connected_remote": "{name} uzaktan bağlandı",
+        "toast_file": "Telefondan dosya geldi: {name}",
+        "disconnect": "Bağlantıyı kes",
+        "open": "Aç",
+        "approve_title": "Yeni telefon",
+        "approve_text": "\"{name}\" bu bilgisayarla eşleşmek istiyor. İzin verilsin mi?",
+    },
+    "en": {
+        "remote": "Access from anywhere",
+        "files": "Files",
+        "wake": "Remote power on",
+        "remote_intro": "When on, your phone can reach this computer from another Wi-Fi or mobile data. The screen, keys and files are encrypted end to end; the server in between cannot see them.",
+        "remote_on": "Access from anywhere is on",
+        "remote_off": "Access from anywhere is off",
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "status_off": "Off",
+        "status_connecting": "Connecting…",
+        "status_online": "Ready for phones",
+        "status_error": "Cannot reach the server, retrying",
+        "status_taken": "This id is used by another computer. Create a new id.",
+        "pc_id": "Computer id",
+        "key": "Connection key",
+        "show": "Show",
+        "hide": "Hide",
+        "copy_link": "Copy connection link",
+        "link_copied": "Link copied. Send it only to yourself: anyone with it can control this computer.",
+        "scan": "Scan with your phone camera or send the link to yourself. You do not need to be on the same network. Each link pairs one phone; once it pairs, a new link appears here.",
+        "new_key": "New key",
+        "new_key_confirm": "The old key and link will stop working. Paired phones keep working. Continue?",
+        "new_id": "New id",
+        "approve": "Ask on this computer before a new phone pairs",
+        "devices": "Paired phones",
+        "no_devices": "No paired phones yet.",
+        "remove": "Remove",
+        "remove_confirm": "Remove {name}? This phone will not be able to connect again.",
+        "last_seen": "last connected",
+        "never": "never",
+        "relay": "Relay server",
+        "relay_help": "The server that introduces your phone to this computer. Enter your own server's address to use it instead.",
+        "save": "Save",
+        "relay_invalid": "The address must start with https://.",
+        "files_intro": "Your phone sees only the folders you share here. Files from the phone are saved in Downloads\\DeskLink.",
+        "files_on": "File access is on",
+        "files_off": "File access is off",
+        "shared": "Shared folders",
+        "add_folder": "Add folder",
+        "open_inbox": "Open received files folder",
+        "send_to_phone": "Send a file to the phone",
+        "no_phone": "No phone is connected. Try again once one connects.",
+        "sent_to_phone": "Sent {count} file(s) to the phone.",
+        "desktop": "Desktop",
+        "documents": "Documents",
+        "downloads": "Downloads",
+        "wake_intro": "While the computer is off, DeskLink is off too. The way to turn it on is a \"wake\" signal sent to its network card (Wake-on-LAN). Here is how this computer stands, and your options.",
+        "checking": "Checking…",
+        "check_wired": "Connected by cable (Ethernet)",
+        "check_wired_bad": "Connected over Wi-Fi. Wi-Fi cards rarely hear the signal while off; connect this computer by cable.",
+        "check_magic": "Network card listens for the wake signal",
+        "check_magic_bad": "In Device Manager > network adapter > Power Management and Advanced, turn on \"Wake on Magic Packet\".",
+        "check_fast": "Windows Fast Startup is off",
+        "check_fast_bad": "A computer shut down with Fast Startup on cannot be woken. Turn it off in Control Panel > Power Options > Choose what the power buttons do.",
+        "check_bios": "Wake-on-LAN is on in the BIOS",
+        "check_bios_help": "Programs cannot read this. Enter the BIOS while the computer starts (usually Del or F2) and turn on \"Wake on LAN\" or \"Power on by PCI-E\".",
+        "unknown": "could not read",
+        "mac": "Network card address (MAC)",
+        "options": "Options",
+        "opt_sleep": "Easy way: sleep instead of shutting down",
+        "opt_sleep_text": "A sleeping computer wakes in seconds and is usually easier to wake. Use the Power menu on your phone to put it to sleep.",
+        "opt_lan": "Wake from the same network (Android app)",
+        "opt_lan_text": "At home, the Wake button in the Android app sends the signal directly. The conditions above are enough.",
+        "opt_internet": "Wake over the internet without a helper (Android app)",
+        "opt_internet_text": "On your router, forward UDP port 9 to this computer's local address ({ip}) and give this computer a fixed address. The app sends the signal to your home internet address ({public}). Works from sleep and hibernate on most computers; from full shutdown it depends on the router.",
+        "opt_helper": "Wake with another DeskLink computer at home (most reliable)",
+        "opt_helper_text": "If another computer at home is on and runs DeskLink, your phone connects to it and it wakes this one. No router settings needed.",
+        "public_unknown": "shown once access from anywhere is on",
+        "open_power": "Open power options",
+        "open_adapters": "Open network adapters",
+        "recheck": "Check again",
+        "toast_connected": "{name} connected",
+        "toast_connected_remote": "{name} connected remotely",
+        "toast_file": "File received from the phone: {name}",
+        "disconnect": "Disconnect",
+        "open": "Open",
+        "approve_title": "New phone",
+        "approve_text": "\"{name}\" wants to pair with this computer. Allow it?",
+    },
+}
+TEXT["de"] = dict(TEXT["en"], **{
+    "remote": "Zugriff von überall",
+    "files": "Dateien",
+    "wake": "Fernstart",
+    "turn_on": "Einschalten",
+    "turn_off": "Ausschalten",
+    "status_off": "Aus",
+    "status_connecting": "Verbinde…",
+    "status_online": "Bereit für Telefone",
+    "copy_link": "Verbindungslink kopieren",
+    "new_key": "Neuer Schlüssel",
+    "devices": "Gekoppelte Telefone",
+    "remove": "Entfernen",
+    "save": "Speichern",
+    "add_folder": "Ordner hinzufügen",
+    "send_to_phone": "Datei ans Telefon senden",
+    "desktop": "Desktop",
+    "documents": "Dokumente",
+    "downloads": "Downloads",
+    "disconnect": "Trennen",
+    "open": "Öffnen",
+    "recheck": "Erneut prüfen",
+})
+
+
+def open_path(path: str) -> None:
+    if sys.platform == "win32":
+        os.startfile(path)  # noqa: S606 - opens a folder the user chose
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", path])
+    else:
+        subprocess.Popen(["xdg-open", path])
+
+
+class Panels:
+    """Builds the extra windows. Owned by the main DeskLink window."""
+
+    def __init__(self, gui):
+        self.gui = gui
+        self.root: tk.Tk = gui.root
+        self.windows: Dict[str, tk.Toplevel] = {}
+        self.save_lock = threading.Lock()
+
+    @property
+    def colors(self) -> Dict[str, str]:
+        return self.gui.colors
+
+    @property
+    def font(self) -> str:
+        return self.gui.font_family
+
+    def t(self, key: str, **values) -> str:
+        text = TEXT.get(self.gui.language, TEXT["en"]).get(key) or TEXT["en"][key]
+        return text.format(**values) if values else text
+
+    # ----- Shared building blocks -----
+    def _window(self, key: str, width: int, height: int) -> tk.Toplevel:
+        existing = self.windows.get(key)
+        if existing is not None and existing.winfo_exists():
+            existing.destroy()
+        window = tk.Toplevel(self.root, bg=self.colors["bg"])
+        window.title(f"DeskLink · {self.t(key)}")
+        window.geometry(f"{width}x{height}")
+        window.minsize(420, 360)
+        self.windows[key] = window
+        canvas = tk.Canvas(window, bg=self.colors["bg"], highlightthickness=0)
+        bar = tk.Scrollbar(window, orient="vertical", command=canvas.yview)
+        body = tk.Frame(canvas, bg=self.colors["bg"])
+        body.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        item = canvas.create_window((0, 0), window=body, anchor="nw")
+        canvas.bind("<Configure>", lambda e: canvas.itemconfigure(item, width=e.width))
+        canvas.configure(yscrollcommand=bar.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        bar.pack(side="right", fill="y")
+        window.bind("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
+        window.body = body
+        return window
+
+    def _label(self, parent, text, size=10, bold=False, color="text", wrap=440, **pack):
+        label = tk.Label(
+            parent, text=text, font=(self.font, size, "bold" if bold else "normal"),
+            fg=self.colors[color], bg=parent["bg"], justify="left", anchor="w", wraplength=wrap,
+        )
+        label.pack(fill="x", **({"padx": 20, "pady": (0, 6)} | pack))
+        return label
+
+    def _button(self, parent, text, command, primary=False, side="left", **pack):
+        button = tk.Button(
+            parent, text=text, command=command, font=(self.font, 9, "bold"),
+            fg="#FFFFFF" if primary else self.colors["text"],
+            bg=self.colors["accent"] if primary else self.colors["elevated"],
+            activebackground=self.colors["accent_hover"] if primary else "#222B3D",
+            activeforeground="#FFFFFF", relief="flat", padx=10, pady=6, cursor="hand2",
+        )
+        button.pack(side=side, **({"padx": (0, 6)} | pack))
+        return button
+
+    def _card(self, parent):
+        card = tk.Frame(
+            parent, bg=self.colors["surface"], highlightbackground=self.colors["border"],
+            highlightthickness=1,
+        )
+        card.pack(fill="x", padx=20, pady=(0, 12))
+        return card
+
+    def _save(self) -> None:
+        with self.save_lock:
+            self.gui.cfg["remote"] = server.state.remote_settings.to_config()
+            self.gui.cfg["files"] = {
+                "enabled": server.state.files.enabled,
+                "roots": server.state.files.roots,
+            }
+            self.gui.save()
+
+    # ----- Access from anywhere -----
+    def open_remote(self) -> None:
+        window = self._window("remote", 520, 760)
+        self._fill_remote(window.body)
+
+    def refresh_remote(self) -> None:
+        window = self.windows.get("remote")
+        if window is not None and window.winfo_exists():
+            for child in window.body.winfo_children():
+                child.destroy()
+            self._fill_remote(window.body)
+
+    def status_text(self) -> str:
+        agent = server.state.agent
+        status = agent.status if agent else "off"
+        return self.t(f"status_{status}")
+
+    def _fill_remote(self, body) -> None:
+        settings = server.state.remote_settings
+        self._label(body, self.t("remote"), 16, True, pady=(18, 4))
+        self._label(body, self.t("remote_intro"), 9, color="muted", pady=(0, 12))
+
+        card = self._card(body)
+        row = tk.Frame(card, bg=card["bg"])
+        row.pack(fill="x", padx=14, pady=12)
+        tk.Label(
+            row, text=self.t("remote_on" if settings.enabled else "remote_off"),
+            font=(self.font, 11, "bold"), fg=self.colors["text"], bg=card["bg"],
+        ).pack(side="left")
+        self._button(
+            row, self.t("turn_off" if settings.enabled else "turn_on"), self._toggle_remote,
+            primary=not settings.enabled, side="right", padx=0,
+        )
+        status_color = "success" if server.state.agent and server.state.agent.status == "online" else "muted"
+        self._label(card, "● " + self.status_text(), 9, color=status_color, padx=14, pady=(0, 12))
+        if not settings.enabled:
+            return
+
+        card = self._card(body)
+        self._label(card, self.t("scan"), 9, color="muted", padx=14, pady=(12, 8))
+        qr = qrcode.QRCode(box_size=4, border=2)
+        qr.add_data(settings.link())
+        qr.make(fit=True)
+        image = qr.make_image(fill_color="#101522", back_color="#FFFFFF").resize((210, 210))
+        body.qr_image = ImageTk.PhotoImage(image)
+        tk.Label(card, image=body.qr_image, bg="#FFFFFF", bd=4).pack(pady=(0, 10))
+        self._button(card, self.t("copy_link"), self._copy_link, primary=True, side="top", pady=(0, 10))
+
+        for label, value, secret in (
+            ("pc_id", remote.format_id(settings.pc_id), False),
+            ("key", remote.format_key(settings.key), True),
+        ):
+            line = tk.Frame(card, bg=card["bg"])
+            line.pack(fill="x", padx=14, pady=(0, 8))
+            tk.Label(line, text=self.t(label), font=(self.font, 9), fg=self.colors["muted"], bg=card["bg"]).pack(side="left")
+            shown = tk.StringVar(value="•" * 12 if secret else value)
+            tk.Label(
+                line, textvariable=shown, font=("Consolas", 11, "bold"), fg="#C1C5FF", bg="#0B101B",
+                padx=8, pady=4,
+            ).pack(side="left", padx=8)
+            if secret:
+                toggle = tk.Button(line, text=self.t("show"), font=(self.font, 8), relief="flat",
+                                   fg=self.colors["text"], bg=self.colors["elevated"], cursor="hand2")
+                toggle.configure(command=lambda v=value, s=shown, b=toggle: self._reveal(v, s, b))
+                toggle.pack(side="left")
+        actions = tk.Frame(card, bg=card["bg"])
+        actions.pack(fill="x", padx=14, pady=(2, 12))
+        self._button(actions, self.t("new_key"), self._renew_key)
+        if server.state.agent and server.state.agent.status == "taken":
+            self._button(actions, self.t("new_id"), self._renew_id)
+
+        approve = tk.BooleanVar(value=settings.approve_new)
+        tk.Checkbutton(
+            body, text=self.t("approve"), variable=approve,
+            command=lambda: self._set_approve(approve.get()),
+            font=(self.font, 9), fg=self.colors["text"], bg=self.colors["bg"],
+            selectcolor=self.colors["elevated"], activebackground=self.colors["bg"],
+            activeforeground=self.colors["text"], anchor="w",
+        ).pack(fill="x", padx=20, pady=(0, 10))
+
+        self._label(body, self.t("devices"), 11, True, pady=(4, 6))
+        card = self._card(body)
+        if not settings.devices:
+            self._label(card, self.t("no_devices"), 9, color="muted", padx=14, pady=12)
+        for device_id, info in sorted(settings.devices.items(), key=lambda i: -i[1].get("last_seen", 0)):
+            line = tk.Frame(card, bg=card["bg"])
+            line.pack(fill="x", padx=14, pady=6)
+            seen = info.get("last_seen")
+            when = time.strftime("%d.%m.%Y %H:%M", time.localtime(seen)) if seen else self.t("never")
+            tk.Label(
+                line, text=f"{info.get('name') or '?'}  ·  {self.t('last_seen')}: {when}",
+                font=(self.font, 9), fg=self.colors["text"], bg=card["bg"],
+            ).pack(side="left")
+            self._button(line, self.t("remove"), lambda d=device_id: self._remove_device(d), side="right", padx=0)
+
+        self._label(body, self.t("relay"), 11, True, pady=(8, 2))
+        self._label(body, self.t("relay_help"), 9, color="muted")
+        line = tk.Frame(body, bg=self.colors["bg"])
+        line.pack(fill="x", padx=20, pady=(0, 20))
+        relay = tk.StringVar(value=settings.relay)
+        tk.Entry(
+            line, textvariable=relay, font=("Consolas", 10), bg="#0B101B", fg=self.colors["text"],
+            insertbackground=self.colors["text"], relief="flat",
+        ).pack(side="left", fill="x", expand=True, ipady=5)
+        self._button(line, self.t("save"), lambda: self._set_relay(relay.get()), side="right", padx=(6, 0))
+
+    def _reveal(self, value, shown, button) -> None:
+        hidden = shown.get().startswith("•")
+        shown.set(value if hidden else "•" * 12)
+        button.configure(text=self.t("hide" if hidden else "show"))
+
+    def _apply_remote(self) -> None:
+        self._save()
+        if server.state.agent:
+            server.state.agent.restart()
+        self.refresh_remote()
+        self.gui.refresh_feature_row()
+
+    def _toggle_remote(self) -> None:
+        settings = server.state.remote_settings
+        settings.enabled = not settings.enabled
+        self._apply_remote()
+
+    def _copy_link(self) -> None:
+        self.root.clipboard_clear()
+        self.root.clipboard_append(server.state.remote_settings.link())
+        messagebox.showinfo(self.t("remote"), self.t("link_copied"), parent=self.windows.get("remote"))
+
+    def _renew_key(self) -> None:
+        if messagebox.askyesno(self.t("new_key"), self.t("new_key_confirm"), parent=self.windows.get("remote")):
+            server.state.remote_settings.renew_key()
+            self._apply_remote()
+
+    def _renew_id(self) -> None:
+        settings = server.state.remote_settings
+        settings.pc_id = remote.new_pc_id()
+        settings.claim = remote.RemoteSettings().claim
+        settings.devices.clear()
+        self._apply_remote()
+
+    def _set_approve(self, value: bool) -> None:
+        server.state.remote_settings.approve_new = value
+        self._save()
+
+    def _remove_device(self, device_id: str) -> None:
+        info = server.state.remote_settings.devices.get(device_id, {})
+        if messagebox.askyesno(
+            self.t("remove"), self.t("remove_confirm", name=info.get("name") or "?"),
+            parent=self.windows.get("remote"),
+        ):
+            server.state.remote_settings.devices.pop(device_id, None)
+            server.state.disconnect_device(device_id)
+            self._save()
+            self.refresh_remote()
+
+    def _set_relay(self, raw: str) -> None:
+        relay = remote.clean_relay(raw)
+        if not relay:
+            messagebox.showwarning(self.t("relay"), self.t("relay_invalid"), parent=self.windows.get("remote"))
+            return
+        server.state.remote_settings.relay = relay
+        self._apply_remote()
+
+    # ----- Files -----
+    def open_files(self) -> None:
+        window = self._window("files", 500, 600)
+        self._fill_files(window.body)
+
+    def _refresh_files(self) -> None:
+        window = self.windows.get("files")
+        if window is not None and window.winfo_exists():
+            for child in window.body.winfo_children():
+                child.destroy()
+            self._fill_files(window.body)
+
+    def _fill_files(self, body) -> None:
+        service = server.state.files
+        self._label(body, self.t("files"), 16, True, pady=(18, 4))
+        self._label(body, self.t("files_intro"), 9, color="muted", pady=(0, 12))
+        card = self._card(body)
+        row = tk.Frame(card, bg=card["bg"])
+        row.pack(fill="x", padx=14, pady=12)
+        tk.Label(
+            row, text=self.t("files_on" if service.enabled else "files_off"),
+            font=(self.font, 11, "bold"), fg=self.colors["text"], bg=card["bg"],
+        ).pack(side="left")
+        self._button(
+            row, self.t("turn_off" if service.enabled else "turn_on"), self._toggle_files,
+            primary=not service.enabled, side="right", padx=0,
+        )
+
+        actions = tk.Frame(body, bg=self.colors["bg"])
+        actions.pack(fill="x", padx=20, pady=(0, 12))
+        self._button(actions, self.t("send_to_phone"), self._send_to_phone, primary=True)
+        self._button(actions, self.t("open_inbox"), self._open_inbox)
+
+        self._label(body, self.t("shared"), 11, True, pady=(4, 6))
+        card = self._card(body)
+        for root in service.roots:
+            line = tk.Frame(card, bg=card["bg"])
+            line.pack(fill="x", padx=14, pady=6)
+            name = self.t(root["id"]) if root["id"] in ("desktop", "documents", "downloads") else root["name"]
+            self._button(line, self.t("remove"), lambda r=root["id"]: self._remove_root(r), side="right", padx=0)
+            text = tk.Frame(line, bg=card["bg"])
+            text.pack(side="left", fill="x", expand=True)
+            tk.Label(text, text=name, font=(self.font, 10, "bold"), fg=self.colors["text"], bg=card["bg"]).pack(anchor="w")
+            tk.Label(text, text=root["path"], font=(self.font, 8), fg=self.colors["muted"], bg=card["bg"]).pack(anchor="w")
+        self._button(card, self.t("add_folder"), self._add_root, side="top", pady=10)
+
+    def _toggle_files(self) -> None:
+        server.state.files.enabled = not server.state.files.enabled
+        self._save()
+        self._refresh_files()
+
+    def _add_root(self) -> None:
+        folder = filedialog.askdirectory(parent=self.windows.get("files"))
+        if not folder:
+            return
+        path = str(Path(folder).resolve())
+        roots = server.state.files.roots
+        if any(Path(r["path"]).resolve() == Path(path) for r in roots):
+            return
+        roots.append({"id": files.new_root_id(), "name": Path(path).name or path, "path": path})
+        self._save()
+        self._refresh_files()
+
+    def _remove_root(self, root_id: str) -> None:
+        server.state.files.roots[:] = [r for r in server.state.files.roots if r["id"] != root_id]
+        self._save()
+        self._refresh_files()
+
+    def _open_inbox(self) -> None:
+        inbox = server.state.files.inbox
+        inbox.mkdir(parents=True, exist_ok=True)
+        open_path(str(inbox))
+
+    def _send_to_phone(self) -> None:
+        parent = self.windows.get("files")
+        if not server.state.clients:
+            messagebox.showinfo(self.t("files"), self.t("no_phone"), parent=parent)
+            return
+        chosen = filedialog.askopenfilenames(parent=parent)
+        for path in chosen:
+            server.state.offer_file(path)
+        if chosen:
+            messagebox.showinfo(self.t("files"), self.t("sent_to_phone", count=len(chosen)), parent=parent)
+
+    # ----- Waking -----
+    def open_wake(self) -> None:
+        window = self._window("wake", 540, 720)
+        self._label(window.body, self.t("wake"), 16, True, pady=(18, 4))
+        self._label(window.body, self.t("wake_intro"), 9, color="muted", pady=(0, 12))
+        waiting = self._label(window.body, self.t("checking"), 10)
+
+        def check():
+            info = power.check_wake_readiness(server.get_local_ip())
+            server.state.features.wake_info = info
+            self.root.after(0, lambda: self._fill_wake(window, waiting, info))
+
+        threading.Thread(target=check, daemon=True).start()
+
+    def _fill_wake(self, window, waiting, info) -> None:
+        if not window.winfo_exists():
+            return
+        waiting.destroy()
+        body = window.body
+        card = self._card(body)
+        marks = {"ok": ("✓", "success"), "bad": ("✗", "danger"), "unknown": ("?", "muted")}
+        checks = info["checks"]
+        rows = [("wired", "check_wired", "check_wired_bad"), ("magic_packet", "check_magic", "check_magic_bad")]
+        if sys.platform == "win32":
+            rows.append(("fast_startup", "check_fast", "check_fast_bad"))
+        rows.append(("bios", "check_bios", "check_bios_help"))
+        for key, title, help_key in rows:
+            state = checks.get(key, "unknown")
+            mark, color = marks[state]
+            line = tk.Frame(card, bg=card["bg"])
+            line.pack(fill="x", padx=14, pady=(10, 0))
+            tk.Label(line, text=mark, font=(self.font, 12, "bold"), fg=self.colors[color], bg=card["bg"], width=2).pack(side="left", anchor="n")
+            text = tk.Frame(line, bg=card["bg"])
+            text.pack(side="left", fill="x", expand=True)
+            suffix = f" ({self.t('unknown')})" if state == "unknown" and key != "bios" else ""
+            tk.Label(text, text=self.t(title) + suffix, font=(self.font, 10, "bold"), fg=self.colors["text"], bg=card["bg"], anchor="w").pack(fill="x")
+            if state != "ok":
+                tk.Label(text, text=self.t(help_key), font=(self.font, 9), fg=self.colors["muted"], bg=card["bg"], wraplength=400, justify="left", anchor="w").pack(fill="x")
+        self._label(card, f"{self.t('mac')}: {info.get('mac') or '?'}  ·  {info.get('adapter', '')}", 9, color="muted", padx=14, pady=(10, 12))
+        if sys.platform == "win32":
+            actions = tk.Frame(body, bg=self.colors["bg"])
+            actions.pack(fill="x", padx=20, pady=(0, 12))
+            self._button(actions, self.t("open_power"), lambda: subprocess.Popen(["control", "/name", "Microsoft.PowerOptions", "/page", "pageGlobalSettings"]))
+            self._button(actions, self.t("open_adapters"), lambda: subprocess.Popen(["control", "ncpa.cpl"]))
+            self._button(actions, self.t("recheck"), self.open_wake)
+
+        self._label(body, self.t("options"), 11, True, pady=(6, 6))
+        agent = server.state.agent
+        public = agent.public_ip if agent and agent.public_ip else self.t("public_unknown")
+        for title, text in (
+            ("opt_sleep", self.t("opt_sleep_text")),
+            ("opt_helper", self.t("opt_helper_text")),
+            ("opt_lan", self.t("opt_lan_text")),
+            ("opt_internet", self.t("opt_internet_text", ip=info.get("ip", "?"), public=public)),
+        ):
+            card = self._card(body)
+            self._label(card, self.t(title), 10, True, padx=14, pady=(10, 4))
+            self._label(card, text, 9, color="muted", padx=14, pady=(0, 10), wrap=460)
+
+    # ----- Notices -----
+    def toast(self, message: str, action_text: str = "", action: Callable[[], None] = None) -> None:
+        notice = tk.Toplevel(self.root, bg=self.colors["surface"])
+        notice.overrideredirect(True)
+        notice.attributes("-topmost", True)
+        frame = tk.Frame(notice, bg=self.colors["surface"], highlightbackground=self.colors["accent"], highlightthickness=1)
+        frame.pack(fill="both", expand=True)
+        tk.Label(frame, text="DeskLink", font=(self.font, 8, "bold"), fg=self.colors["muted"], bg=frame["bg"]).pack(anchor="w", padx=12, pady=(8, 0))
+        tk.Label(frame, text=message, font=(self.font, 10, "bold"), fg=self.colors["text"], bg=frame["bg"], wraplength=300, justify="left").pack(anchor="w", padx=12, pady=(2, 8))
+        row = tk.Frame(frame, bg=frame["bg"])
+        row.pack(fill="x", padx=12, pady=(0, 10))
+        if action:
+            self._button(row, action_text, lambda: (action(), notice.destroy()), primary=True)
+        self._button(row, "×", notice.destroy, side="right", padx=0)
+        notice.update_idletasks()
+        width, height = 340, notice.winfo_reqheight()
+        x = notice.winfo_screenwidth() - width - 24
+        y = notice.winfo_screenheight() - height - 72
+        notice.geometry(f"{width}x{height}+{x}+{y}")
+        notice.after(8000, lambda: notice.winfo_exists() and notice.destroy())
+
+    def on_event(self, event: str, info: Dict[str, str]) -> None:
+        """Called on the window thread for server events."""
+        if event == "connected":
+            key = "toast_connected_remote" if info.get("kind") == "remote" else "toast_connected"
+            self.toast(self.t(key, name=info.get("name") or "?"), self.t("disconnect"), server.state.disconnect_all)
+        elif event == "file":
+            path = info.get("path", "")
+            self.toast(self.t("toast_file", name=Path(path).name), self.t("open"), lambda: open_path(str(Path(path).parent)))
+        if event in ("connected", "disconnected"):
+            self.refresh_remote()
+
+    def approve(self, loop: asyncio.AbstractEventLoop, name: str) -> "asyncio.Future":
+        """Ask the user about a new phone; resolves to True or False."""
+        future = loop.create_future()
+
+        def ask():
+            allowed = messagebox.askyesno(self.t("approve_title"), self.t("approve_text", name=name))
+            loop.call_soon_threadsafe(lambda: future.done() or future.set_result(allowed))
+
+        self.root.after(0, ask)
+        return future

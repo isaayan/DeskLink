@@ -1,5 +1,6 @@
 """DeskLink - Modern Windows desktop launcher."""
 
+import asyncio
 import json
 import os
 import socket
@@ -17,8 +18,11 @@ import qrcode
 import uvicorn
 from PIL import Image, ImageTk
 
+import files
+import remote
 import security
 import server
+from desktop_panels import Panels
 
 
 APP_DIR = (
@@ -190,6 +194,11 @@ def load_config() -> dict:
                 language = saved.get("language")
                 if isinstance(language, str) and language.lower() in LANGUAGES:
                     defaults["language"] = language.lower()
+
+                # Checked again by RemoteSettings.from_config and files.clean_roots.
+                for key in ("remote", "files"):
+                    if isinstance(saved.get(key), dict):
+                        defaults[key] = saved[key]
         except (json.JSONDecodeError, OSError):
             pass
     save_config(defaults)
@@ -257,8 +266,8 @@ class DeskLinkGUI:
             self.language = "tr"
 
         root.title("DeskLink")
-        root.geometry("560x760")
-        root.minsize(520, 680)
+        root.geometry("560x820")
+        root.minsize(520, 740)
         root.configure(bg="#080B14")
         self.font_family = tkfont.nametofont("TkDefaultFont").actual("family")
 
@@ -268,6 +277,11 @@ class DeskLinkGUI:
         server.state.quality = int(self.cfg.get("quality", 62))
         server.state.fps = int(self.cfg.get("fps", 24))
         server.state.max_width = int(self.cfg.get("max_width", 1280))
+        self._load_feature_settings()
+        self.panels = Panels(self)
+        server.state.save_settings = lambda: self.root.after(0, self.panels._save)
+        server.state.on_event = lambda event, info: self.root.after(0, lambda: self.panels.on_event(event, info))
+        server.state.approve_device = lambda name: self.panels.approve(asyncio.get_running_loop(), name)
 
         self.local_ip = server.get_local_ip()
         self.uvicorn_server = None
@@ -294,6 +308,59 @@ class DeskLinkGUI:
         self._start_server()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
         self.root.after(500, self._poll_status)
+
+    def _load_feature_settings(self):
+        server.state.remote_settings = remote.RemoteSettings.from_config(self.cfg.get("remote"))
+        file_settings = self.cfg.get("files") if isinstance(self.cfg.get("files"), dict) else {}
+        roots = files.clean_roots(file_settings.get("roots"))
+        server.state.files.roots = roots if "roots" in file_settings else files.default_roots()
+        server.state.files.enabled = file_settings.get("enabled") is not False
+        self.cfg["remote"] = server.state.remote_settings.to_config()
+        self.cfg["files"] = {"enabled": server.state.files.enabled, "roots": server.state.files.roots}
+        self.save()
+
+    def save(self) -> bool:
+        return save_config(self.cfg)
+
+    def refresh_feature_row(self):
+        if getattr(self, "remote_status_var", None) is not None:
+            self.remote_status_var.set(self._remote_summary())
+        status = server.state.agent.status if server.state.agent else "off"
+        # A new link (after a phone pairs) also redraws the QR code.
+        state = (status, server.state.remote_settings.key, len(server.state.remote_settings.devices))
+        if state != getattr(self, "_last_remote_status", None):
+            self._last_remote_status = state
+            self.panels.refresh_remote()
+
+    def _remote_summary(self) -> str:
+        if not server.state.remote_settings.enabled:
+            return f"{self.panels.t('remote')}: {self.panels.t('status_off')}"
+        return f"{self.panels.t('remote')}: {self.panels.status_text()}"
+
+    def _build_feature_row(self, container):
+        card = tk.Frame(
+            container, bg=self.colors["surface"], highlightbackground=self.colors["border"],
+            highlightthickness=1,
+        )
+        card.pack(fill="x", padx=28, pady=(0, 12))
+        row = tk.Frame(card, bg=self.colors["surface"])
+        row.pack(fill="x", padx=16, pady=(14, 8))
+        for key, command in (
+            ("remote", self.panels.open_remote),
+            ("files", self.panels.open_files),
+            ("wake", self.panels.open_wake),
+        ):
+            tk.Button(
+                row, text=self.panels.t(key), command=command,
+                font=(self.font_family, 9, "bold"), fg=self.colors["text"], bg=self.colors["elevated"],
+                activebackground="#222B3D", activeforeground="#FFFFFF", relief="flat",
+                padx=10, pady=6, cursor="hand2",
+            ).pack(side="left", padx=(0, 6), fill="x", expand=True)
+        self.remote_status_var = tk.StringVar(value=self._remote_summary())
+        tk.Label(
+            card, textvariable=self.remote_status_var, font=(self.font_family, 9),
+            fg=self.colors["muted"], bg=self.colors["surface"], anchor="w",
+        ).pack(fill="x", padx=16, pady=(0, 12))
 
     def _set_window_icon(self):
         icon = Image.open(ICON_PATH).convert("RGBA").resize((64, 64), Image.Resampling.LANCZOS)
@@ -526,6 +593,7 @@ class DeskLinkGUI:
         )
         self.kick_button.pack(side="right")
         self._refresh_view_only()
+        self._build_feature_row(container)
 
         footer = tk.Frame(container, bg=self.colors["bg"])
         footer.pack(fill="x", padx=28, pady=(2, 16))
@@ -684,6 +752,7 @@ class DeskLinkGUI:
         count = len(server.state.clients)
         self._highlight_preset()
         self.clients_var.set(f"{LANGUAGES[self.language]['connected']}: {count}")
+        self.refresh_feature_row()
         self._check_server_status()
 
     def _poll_status(self):

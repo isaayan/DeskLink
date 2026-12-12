@@ -4,5 +4,7 @@ websockets>=13.0
 mss>=9.0.2
 Pillow>=10.4.0
 qrcode>=7.4.2
+# Access from anywhere: WebRTC data channel to the phone
+aiortc>=1.9
 pyobjc-framework-Quartz>=10; sys_platform == "darwin"
 pynput>=1.7.7; sys_platform == "linux"

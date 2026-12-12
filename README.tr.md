@@ -1,6 +1,6 @@
 <h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
-<p align="center"><b>Bilgisayarını kendi Wi-Fi ağın üzerinden telefonundan gör ve kontrol et.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, bulut yok, süre sınırı yok.</p>
+<p align="center"><b>Bilgisayarını telefonundan gör ve kontrol et: kendi Wi-Fi ağında ya da her yerden.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, abonelik yok, süre sınırı yok.</p>
 
 <p align="center"><a href="README.md">English</a> &nbsp;|&nbsp; <b>Türkçe</b></p>
 
@@ -26,6 +26,9 @@
 
 | | |
 | --- | --- |
+| **Her yerden** | Mobil veriden ya da herhangi bir Wi-Fi'dan şifreli, doğrudan bağlantıyla bağlan. QR kod ya da linkle bir kez eşleş; önce aynı ağda olman gerekmez. |
+| **Dosyalar** | Bilgisayarda unuttuğun dosyaları al, ara ve telefondan bilgisayara dosya gönder. |
+| **Güç ve uyandırma** | Bilgisayarı kilitle, uyut, yeniden başlat ya da kapat; Wake-on-LAN ile yeniden aç. |
 | **Dokunmatik veya touchpad** | Doğrudan ekrana dokun ya da telefonu dizüstü touchpad'i gibi kullan. 5 kata kadar yakınlaştır. |
 | **Klavye ve kısayollar** | Yaz, kopyala, yapıştır; sekme ve pencere değiştir; sesi ve medyayı yönet. |
 | **Sunum kumandası** | Büyük ileri ve geri düğmeleri, süre sayacı ve ekran karartma. |
@@ -59,11 +62,12 @@
 1. DeskLink'i [Releases](https://github.com/isaayan/DeskLink/releases/latest) sayfasından indir veya [kaynaktan çalıştır](#kaynaktan-çalıştırma).
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
 3. Aynı Wi-Fi ağındayken QR kodu telefonunla okut.
+4. Her yerden bağlanmak için **Her yerden erişim**'e tıkla ve oradaki QR kodu okut. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
 
 İndirmeler henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir. Gizliliği ve kaldırmayı da anlatan [kod imzalama politikamızı](docs/CODE_SIGNING.tr.md) oku.
 
 > [!IMPORTANT]
-> Bağlantı şifreli değildir. DeskLink'i yalnızca güvendiğin Wi-Fi ağında kullan ve `8765` portunu internete açma.
+> Aynı Wi-Fi'daki bağlantı şifreli değildir. Bunu yalnızca güvendiğin Wi-Fi ağında kullan ve `8765` portunu internete açma. Dışarıdan bağlanmak için uçtan uca şifreli olan **Her yerden erişim**'i kullan.
 
 ## Kaynaktan çalıştırma
 

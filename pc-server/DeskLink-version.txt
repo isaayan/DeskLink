@@ -1,7 +1,7 @@
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(2, 1, 1, 0),
-    prodvers=(2, 1, 1, 0),
+    filevers=(3, 0, 0, 0),
+    prodvers=(3, 0, 0, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -16,11 +16,11 @@ VSVersionInfo(
         [
           StringStruct('CompanyName', 'DeskLink'),
           StringStruct('FileDescription', 'DeskLink Remote Desktop'),
-          StringStruct('FileVersion', '2.1.1'),
+          StringStruct('FileVersion', '3.0.0'),
           StringStruct('InternalName', 'DeskLink'),
           StringStruct('OriginalFilename', 'DeskLink.exe'),
           StringStruct('ProductName', 'DeskLink'),
-          StringStruct('ProductVersion', '2.1.1')
+          StringStruct('ProductVersion', '3.0.0')
         ]
       )
     ]),

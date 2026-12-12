@@ -34,6 +34,7 @@ jobs:
             os: linux
             architecture: arm64
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -91,6 +92,7 @@ jobs:
           node-version: "22"
       - name: Check the phone client
         run: |
-          node --check mobile-web/app.js
+          for file in app.js transport.js features.js; do node --check "mobile-web/$file"; done
+          node --check relay/src/index.js
           node android-app/sync-web.js
-          node --check android-app/www/app.js
+          for file in app.js transport.js features.js; do node --check "android-app/www/$file"; done

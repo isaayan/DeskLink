@@ -1,0 +1,185 @@
+import json
+import os
+import struct
+import sys
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import features  # noqa: E402
+import files  # noqa: E402
+
+
+class FileServiceTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.shared = base / "shared"
+        self.secret = base / "secret"
+        (self.shared / "Reports").mkdir(parents=True)
+        self.secret.mkdir()
+        (self.shared / "Reports" / "budget 2026.xlsx").write_bytes(b"x" * 10)
+        (self.shared / "notes.txt").write_text("hello", encoding="utf-8")
+        (self.shared / ".hidden").write_text("no", encoding="utf-8")
+        (self.secret / "passwords.txt").write_text("nope", encoding="utf-8")
+        self.inbox = base / "inbox"
+        self.service = files.FileService(
+            roots=[{"id": "shared", "name": "Shared", "path": str(self.shared)}],
+            inbox=self.inbox,
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_lists_folders_first_and_hides_dot_files(self):
+        listing = self.service.list_dir("shared", "")
+        names = [e["name"] for e in listing["entries"]]
+        self.assertEqual(names, ["Reports", "notes.txt"])
+        self.assertTrue(listing["entries"][0]["dir"])
+
+    def test_refuses_paths_outside_the_shared_folder(self):
+        for bad in ("../secret/passwords.txt", "..", "Reports/../../secret", "C:/Windows", "a/:b"):
+            with self.subTest(path=bad):
+                with self.assertRaises(files.FileAccessError):
+                    self.service.open_for_reading("shared", bad)
+
+    def test_refuses_folders_that_are_not_shared(self):
+        with self.assertRaises(files.FileAccessError) as caught:
+            self.service.list_dir("secret", "")
+        self.assertEqual(caught.exception.code, "not_shared")
+
+    @unittest.skipIf(sys.platform == "win32", "symlinks need admin rights on Windows")
+    def test_refuses_links_that_point_outside(self):
+        os.symlink(self.secret / "passwords.txt", self.shared / "link.txt")
+        with self.assertRaises(files.FileAccessError):
+            self.service.open_for_reading("shared", "link.txt")
+
+    def test_switching_file_access_off_blocks_everything(self):
+        self.service.enabled = False
+        for call in (
+            lambda: self.service.list_dir("shared", ""),
+            lambda: self.service.recent(),
+            lambda: self.service.search("notes"),
+            lambda: self.service.start_upload("a.txt", 1),
+        ):
+            with self.assertRaises(files.FileAccessError):
+                call()
+
+    def test_search_matches_every_word_ignoring_case(self):
+        found = self.service.search("BUDGET 2026")
+        self.assertEqual([e["path"] for e in found], ["Reports/budget 2026.xlsx"])
+        self.assertEqual(found[0]["folder"], "Reports")
+        self.assertEqual(self.service.search("budget 2025"), [])
+
+    def test_recent_lists_newest_first(self):
+        old = time.time() - 3600
+        os.utime(self.shared / "notes.txt", (old, old))
+        names = [e["name"] for e in self.service.recent()]
+        self.assertEqual(names, ["budget 2026.xlsx", "notes.txt"])
+
+    def test_upload_is_saved_under_a_safe_unique_name(self):
+        (self.inbox).mkdir()
+        (self.inbox / "photo.jpg").write_bytes(b"old")
+        upload = self.service.start_upload("../../photo.jpg", 4)
+        self.service.write_chunk(upload, b"ab")
+        self.service.write_chunk(upload, b"cd")
+        final = self.service.finish_upload(upload)
+        self.assertEqual(final, self.inbox / "photo (1).jpg")
+        self.assertEqual(final.read_bytes(), b"abcd")
+        self.assertEqual((self.inbox / "photo.jpg").read_bytes(), b"old")
+
+    def test_upload_rejects_extra_bytes_and_cleans_up(self):
+        upload = self.service.start_upload("a.txt", 2)
+        with self.assertRaises(files.FileAccessError):
+            self.service.write_chunk(upload, b"abc")
+        self.service.abort_upload(upload)
+        self.assertEqual(list(self.inbox.iterdir()), [])
+
+    def test_unfinished_upload_is_not_kept(self):
+        upload = self.service.start_upload("a.txt", 5)
+        self.service.write_chunk(upload, b"ab")
+        with self.assertRaises(files.FileAccessError):
+            self.service.finish_upload(upload)
+        self.assertEqual(list(self.inbox.iterdir()), [])
+
+    def test_upload_refuses_files_that_do_not_fit(self):
+        with mock.patch.object(files.shutil, "disk_usage", return_value=mock.Mock(free=10)):
+            with self.assertRaises(files.FileAccessError) as caught:
+                self.service.start_upload("big.bin", 1000)
+        self.assertEqual(caught.exception.code, "disk_full")
+
+    def test_safe_name_removes_paths_and_reserved_names(self):
+        self.assertEqual(files.safe_name("..\\..\\evil.exe"), "evil.exe")
+        self.assertEqual(files.safe_name("CON.txt"), "file.txt")
+        self.assertEqual(files.safe_name('a<b>:c?.txt'), "abc.txt")
+        self.assertEqual(files.safe_name("   "), "file")
+
+    def test_offered_files_can_be_fetched_by_token_only(self):
+        offer = self.service.offer(self.shared / "notes.txt")
+        path, size = self.service.open_for_reading("outbox", offer["token"])
+        self.assertEqual((path.name, size), ("notes.txt", 5))
+        with self.assertRaises(files.FileAccessError):
+            self.service.open_for_reading("outbox", "guess")
+
+    def test_uploads_running_together_cannot_overfill_the_disk(self):
+        free = mock.Mock(free=files.MAX_FILE_BYTES // 2 + 300 * 1024**2)
+        with mock.patch.object(files.shutil, "disk_usage", return_value=free):
+            first = self.service.start_upload("one.bin", files.MAX_FILE_BYTES // 4)
+            second = self.service.start_upload("two.bin", files.MAX_FILE_BYTES // 4)
+            with self.assertRaises(files.FileAccessError):
+                self.service.start_upload("three.bin", files.MAX_FILE_BYTES // 4)
+            self.service.abort_upload(first)
+            third = self.service.start_upload("three.bin", files.MAX_FILE_BYTES // 4)
+        for upload in (second, third):
+            self.service.abort_upload(upload)
+        self.assertEqual(self.service._reserved, 0)
+
+    def test_safe_name_drops_invisible_direction_marks(self):
+        self.assertEqual(files.safe_name("photo\u202egpj.exe"), "photogpj.exe")
+        self.assertEqual(files.safe_name("con .txt"), "file.txt")
+
+    def test_hidden_files_cannot_be_fetched_by_name(self):
+        with self.assertRaises(files.FileAccessError):
+            self.service.open_for_reading("shared", ".hidden")
+
+    def test_offered_files_stop_when_file_access_is_off(self):
+        offer = self.service.offer(self.shared / "notes.txt")
+        self.service.enabled = False
+        with self.assertRaises(files.FileAccessError):
+            self.service.open_for_reading("outbox", offer["token"])
+
+    def test_clean_roots_drops_bad_entries(self):
+        roots = files.clean_roots([
+            {"id": "ok", "path": str(self.shared)},
+            {"id": "ok", "path": str(self.shared)},
+            {"id": "Bad Id", "path": str(self.shared)},
+            {"id": "rel", "path": "relative/path"},
+            "nope",
+        ])
+        self.assertEqual([r["id"] for r in roots], ["ok"])
+
+
+class FeatureProtocolTest(unittest.TestCase):
+    def test_chunks_carry_their_transfer_id(self):
+        packed = features.pack(features.UPLOAD_TAG, 7, b"data")
+        self.assertEqual(features.unpack(packed), (b"DLU1", 7, b"data"))
+        self.assertEqual(packed[4:8], struct.pack(">I", 7))
+
+    def test_transfer_ids_must_be_positive_numbers(self):
+        self.assertEqual(features.transfer_id("5"), 5)
+        for bad in (0, -1, "x", None, 2**31):
+            self.assertIsNone(features.transfer_id(bad))
+
+    def test_only_upload_steps_wait_in_line(self):
+        self.assertTrue(features.must_wait({"type": "fs_put_end"}))
+        self.assertFalse(features.must_wait({"type": "fs_recent"}))
+        self.assertTrue(features.owns({"type": "power"}))
+        self.assertFalse(features.owns({"type": "click"}))
+
+
+if __name__ == "__main__":
+    unittest.main()

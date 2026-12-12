@@ -1,6 +1,6 @@
 <h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
-<p align="center"><b>See and control your computer from your phone, over your own Wi-Fi.</b><br>Free and open source. No account, no cloud, no time limit.</p>
+<p align="center"><b>See and control your computer from your phone, on your own Wi-Fi or from anywhere.</b><br>Free and open source. No account, no subscription, no time limit.</p>
 
 <p align="center"><b>English</b> &nbsp;|&nbsp; <a href="README.tr.md">Türkçe</a></p>
 
@@ -26,6 +26,9 @@
 
 | | |
 | --- | --- |
+| **From anywhere** | Connect over mobile data or any Wi-Fi with an encrypted direct link. Pair once with a QR code or link; no need to be on the same network first. |
+| **Files** | Get files you left on the computer, search them, and send files from your phone. |
+| **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
 | **Touch or touchpad** | Tap the screen directly, or use your phone as a laptop touchpad. Pinch to zoom up to 5x. |
 | **Keyboard and shortcuts** | Type, copy and paste, switch tabs and windows, control volume and media. |
 | **Presentation remote** | Large next and previous buttons, a timer and a black screen. |
@@ -59,11 +62,12 @@
 1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases/latest), or [run it from source](#run-from-source).
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
 3. Scan the QR code with your phone, on the same Wi-Fi.
+4. To connect from anywhere, click **Access from anywhere** and scan that QR code instead. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
 
 Downloads are not signed yet, so Windows and macOS may warn you on first launch. Read our [code signing policy](docs/CODE_SIGNING.md), which also covers privacy and how to uninstall.
 
 > [!IMPORTANT]
-> The connection is not encrypted. Use DeskLink only on Wi-Fi you trust, and never expose port `8765` to the internet.
+> On the same Wi-Fi, the connection is not encrypted. Use it only on Wi-Fi you trust, and never expose port `8765` to the internet. To connect from outside, use **Access from anywhere**, which is encrypted end to end.
 
 ## Run from source
 
