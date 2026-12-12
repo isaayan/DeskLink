@@ -153,7 +153,7 @@ DeskLink/
 ## Güvenlik
 
 - DeskLink, telefon bağlantısı için `0.0.0.0:8765` üzerinde tüm ağ arayüzlerini dinler. Yalnızca güvendiğin yerel ağda kullan; yönlendiricide port yönlendirmesi yapma ve internetten erişime açma. Bağlantı HTTP/WebSocket üzerinden şifrelenmez.
-- PIN bilgin Windows'ta `pc-server/config.json` (paketlenmiş uygulamada EXE'nin yanında), macOS'ta `~/Library/Application Support/DeskLink/config.json` dosyasında saklanır; yapılandırma dosyaları `.gitignore` ile GitHub'a yüklenmez.
+- PIN bilgin Windows'ta `%LOCALAPPDATA%\DeskLink\config.json`, Linux'ta `~/.config/DeskLink/config.json`, macOS'ta `~/Library/Application Support/DeskLink/config.json` dosyasında saklanır; yapılandırma dosyaları `.gitignore` ile GitHub'a yüklenmez.
 
 Güvenlik açığını [özel olarak bildir](SECURITY.md).
 

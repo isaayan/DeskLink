@@ -38,8 +38,8 @@ Kaldırmak için:
 
 1. DeskLink'i kapat ve indirdiğin uygulamayı sil.
 2. PIN'ini ve tercihlerini tutan ayarlarını sil:
-   - **Windows:** `DeskLink.exe` dosyasının yanındaki `config.json` veya `%LOCALAPPDATA%\DeskLink` klasörü
+   - **Windows:** `%LOCALAPPDATA%\DeskLink` klasörü (DeskLink 3.1 ve öncesi `config.json` dosyasını `DeskLink.exe`'nin yanında tutardı; yeni sürümler onu buraya taşır)
    - **macOS:** `~/Library/Application Support/DeskLink`
-   - **Linux:** Uygulamanın yanındaki `config.json` veya `~/.config/DeskLink`
+   - **Linux:** `~/.config/DeskLink`
 3. DeskLink'e güvenlik duvarında izin verdiysen, bu kuralı güvenlik duvarı ayarlarından kaldırabilirsin.
 4. Android'de DeskLink uygulamasını diğer uygulamalar gibi kaldır.

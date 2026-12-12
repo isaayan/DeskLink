@@ -203,8 +203,31 @@ def _attributes(entry_or_path) -> int:
         return 0
 
 
+# DeskLink's own settings (PIN, device secrets). Never listed, searched or sent,
+# even when someone shares the folder that holds them.
+_protected: List[Path] = []
+
+
+def protect(path: Path) -> None:
+    """Keep a file or folder away from phones, whatever is shared."""
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return
+    if resolved not in _protected:
+        _protected.append(resolved)
+
+
+def is_protected(path: Path) -> bool:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        return True
+    return any(_is_within(resolved, item) for item in _protected)
+
+
 def _hidden(entry: os.DirEntry) -> bool:
-    if _hidden_name(entry.name):
+    if _hidden_name(entry.name) or (_protected and is_protected(Path(entry.path))):
         return True
     return bool(_attributes(entry) & 0x6)  # Windows: hidden or system
 
@@ -308,6 +331,8 @@ class FileService:
             raise FileAccessError("not_found")
         if not _is_within(resolved, root):
             raise FileAccessError("bad_path")
+        if is_protected(resolved):
+            raise FileAccessError("not_found")
         # Hidden and system files are not listed, so they cannot be fetched either.
         inside = resolved.relative_to(root).parts
         if any(_hidden_name(part) for part in inside) or (inside and _attributes(resolved) & 0x6):

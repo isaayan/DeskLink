@@ -5,7 +5,6 @@ import json
 import os
 import socket
 import sys
-import tempfile
 import threading
 import time
 import tkinter as tk
@@ -18,6 +17,7 @@ import qrcode
 import uvicorn
 from PIL import Image, ImageTk
 
+import files
 import remote
 import security
 import server
@@ -42,17 +42,15 @@ def user_data_dir() -> Path:
 
 
 def resolve_config_path() -> Path:
-    """Keep settings next to the app, or in the user folder if that is read-only."""
-    if sys.platform != "darwin":
-        try:
-            with tempfile.TemporaryFile(dir=APP_DIR):
-                return APP_DIR / "config.json"
-        except OSError:
-            pass
+    """Settings hold the PIN and device secrets, so they live in the user's own
+    app-data folder, never next to the app, which is often inside Downloads."""
     return user_data_dir() / "config.json"
 
 
 CONFIG_PATH = resolve_config_path()
+LEGACY_CONFIG_PATH = APP_DIR / "config.json"  # Where DeskLink 3.1 and older kept it
+files.protect(user_data_dir())
+files.protect(LEGACY_CONFIG_PATH)
 ICON_PATH = RESOURCE_DIR / "assets" / "desklink-icon.png"
 ICON_BITMAP_PATH = RESOURCE_DIR / "assets" / "desklink-icon.ico"
 
@@ -168,6 +166,7 @@ def load_config() -> dict:
         "max_width": 1280,
         "language": "tr",
     }
+    move_legacy_config(LEGACY_CONFIG_PATH, CONFIG_PATH)
     if CONFIG_PATH.exists():
         try:
             saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -204,10 +203,30 @@ def load_config() -> dict:
     return defaults
 
 
+def write_private(path: Path, text: str) -> None:
+    """Write a file only this user can read, without leaving half a file on a crash."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(handle, "w", encoding="utf-8") as file:
+        file.write(text)
+    os.replace(temporary, path)
+
+
+def move_legacy_config(old: Path, new: Path) -> None:
+    """Older versions kept settings next to the app: move them to the private folder."""
+    if old == new or new.exists() or not old.is_file():
+        return
+    try:
+        write_private(new, old.read_text(encoding="utf-8"))
+        old.unlink()
+    except OSError:
+        pass
+
+
 def save_config(cfg: dict) -> bool:
     try:
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG_PATH.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
+        write_private(CONFIG_PATH, json.dumps(cfg, indent=2, ensure_ascii=False))
     except OSError:
         return False
     return True

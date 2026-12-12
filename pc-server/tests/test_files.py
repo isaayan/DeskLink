@@ -35,6 +35,17 @@ class FileServiceTest(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_protected_settings_cannot_be_listed_found_or_fetched(self):
+        settings = self.shared / "config.json"
+        settings.write_text('{"pin": "1"}', encoding="utf-8")
+        self.addCleanup(files._protected.remove, settings.resolve())
+        files.protect(settings)
+        names = [e["name"] for e in self.service.list_dir("shared", "")["entries"]]
+        self.assertNotIn("config.json", names)
+        self.assertEqual(self.service.search("config"), [])
+        with self.assertRaises(files.FileAccessError):
+            self.service.open_for_reading("shared", "config.json")
+
     def test_lists_folders_first_and_hides_dot_files(self):
         listing = self.service.list_dir("shared", "")
         names = [e["name"] for e in listing["entries"]]
