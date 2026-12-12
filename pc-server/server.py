@@ -534,8 +534,37 @@ def _input_error(exc: Exception) -> Dict[str, Any]:
     }
 
 
+SECURITY_HEADERS = {
+    # Only DeskLink's own files run on the page; it cannot be put inside another site.
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; connect-src 'self' ws: wss: https:; worker-src 'self' blob:; "
+        "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    ),
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+}
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
+
+
 def _from_this_computer(request: Request) -> bool:
-    return bool(request.client) and request.client.host in ("127.0.0.1", "::1")
+    # The address and the name asked for must both be this computer, so a website
+    # that points its own name at 127.0.0.1 (DNS rebinding) gets nothing.
+    host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]").lower()
+    return (
+        bool(request.client)
+        and request.client.host in ("127.0.0.1", "::1")
+        and host in ("127.0.0.1", "localhost", "::1")
+    )
 
 
 @app.get("/api/info")

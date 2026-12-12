@@ -114,6 +114,24 @@ class FileServiceTest(unittest.TestCase):
             self.service.start_upload("run.bat", 1, "shared", "", "Startup")
         self.assertEqual(list(startup.iterdir()), [])
 
+    def test_private_folders_cannot_be_typed_in(self):
+        private = self.shared / "AppData" / "Local"
+        private.mkdir(parents=True)
+        (private / "Login Data").write_text("secret", encoding="utf-8")
+        with self.assertRaises(files.FileAccessError):
+            self.service.resolve("shared", "AppData/Local/Login Data")
+
+    def test_programs_go_only_to_the_inbox(self):
+        self.service.roots[0]["write"] = True
+        with self.assertRaises(files.FileAccessError):
+            self.service.start_upload("tool.exe", 1, "shared", "")
+        with self.assertRaises(files.FileAccessError):
+            self.service.start_upload("profile.ps1", 1, "shared", "Reports")
+        upload = self.service.start_upload("photo.jpg", 1, "shared", "")
+        self.service.abort_upload(upload)
+        upload = self.service.start_upload("tool.exe", 1)  # The inbox still takes it
+        self.service.abort_upload(upload)
+
     def test_the_real_startup_folders_are_protected(self):
         for folder in files.autostart_folders():
             self.assertTrue(files.is_protected(folder / "evil.bat"))

@@ -21,6 +21,7 @@ import logging
 import re
 import secrets
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
@@ -213,7 +214,10 @@ def public_address(raw: object) -> str:
 
 
 def device_name(raw: object) -> str:
-    name = "".join(ch for ch in str(raw or "") if ch >= " ")[:40].strip()
+    # No control or invisible format characters, which could disguise the name.
+    name = "".join(
+        ch for ch in str(raw or "") if ch >= " " and unicodedata.category(ch) not in ("Cf", "Cc")
+    )[:40].strip()
     return name or "Phone"
 
 

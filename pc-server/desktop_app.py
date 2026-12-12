@@ -76,7 +76,7 @@ LANGUAGES = {
         "language": "Dil",
         "close_confirm": "DeskLink'i kapatmak istiyor musun?",
         "close_title": "DeskLink'i kapat",
-        "invalid_pin": "PIN en az 4 rakamdan oluşmalıdır.",
+        "invalid_pin": "PIN en az 6 rakamdan oluşmalıdır.",
         "local_network": "Yerel ağ",
         "settings": "Ayarlar",
         "language_save_error": "Dil bu oturumda kullanılır ancak kaydedilemedi.",
@@ -109,7 +109,7 @@ LANGUAGES = {
         "language": "Language",
         "close_confirm": "Do you want to close DeskLink?",
         "close_title": "Close DeskLink",
-        "invalid_pin": "PIN must contain at least 4 digits.",
+        "invalid_pin": "PIN must contain at least 6 digits.",
         "local_network": "Local network",
         "settings": "Settings",
         "language_save_error": "The language will be used for this session but could not be saved.",
@@ -142,7 +142,7 @@ LANGUAGES = {
         "language": "Sprache",
         "close_confirm": "Möchtest du DeskLink schließen?",
         "close_title": "DeskLink schließen",
-        "invalid_pin": "Die PIN muss mindestens 4 Ziffern enthalten.",
+        "invalid_pin": "Die PIN muss mindestens 6 Ziffern enthalten.",
         "local_network": "Lokales Netzwerk",
         "settings": "Einstellungen",
         "language_save_error": "Die Sprache gilt für diese Sitzung, konnte aber nicht gespeichert werden.",
@@ -172,7 +172,7 @@ def load_config() -> dict:
             saved = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
             if isinstance(saved, dict):
                 pin = str(saved.get("pin", ""))
-                if pin.isascii() and pin.isdigit() and 4 <= len(pin) <= 8:
+                if pin.isascii() and pin.isdigit() and 6 <= len(pin) <= 8:  # Shorter ones get a new PIN
                     defaults["pin"] = pin
 
                 bounds = {
@@ -693,7 +693,7 @@ class DeskLinkGUI:
 
     def _update_pin(self):
         new_pin = "".join(ch for ch in self.pin_var.get().strip() if ch in "0123456789")
-        if len(new_pin) < 4:
+        if len(new_pin) < 6:
             messagebox.showwarning(LANGUAGES[self.language]["pin"], LANGUAGES[self.language]["invalid_pin"])
             return
         new_pin = new_pin[:8]
