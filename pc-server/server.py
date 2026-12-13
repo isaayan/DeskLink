@@ -45,7 +45,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.3.1"
+VERSION = "3.4.0"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -90,6 +90,8 @@ class ClientSession:
         self.info: Dict[str, str] = {"kind": "local", "name": "", "device": ""}
         self.transfers = features.SessionFiles()
         self.tasks: Set[asyncio.Task] = set()
+        # The phone may ask for no picture, e.g. when it is used only as a panel.
+        self.video_off = False
 
     def track_button(self, msg: Dict[str, Any]) -> None:
         if msg.get("type") == "mouse_down":
@@ -1144,6 +1146,10 @@ async def _run_session(transport, session: ClientSession) -> None:
                 pass
             if stop_event.is_set():
                 break
+            if session.video_off:
+                # Nothing is captured or sent while the phone wants no picture.
+                await asyncio.sleep(0.25)
+                continue
             ack_event.clear()
 
             t0 = time.perf_counter()
@@ -1225,6 +1231,14 @@ async def _run_session(transport, session: ClientSession) -> None:
 
                 if mtype == "ping":
                     await safe_send_text(json.dumps({"type": "pong", "t": msg.get("t")}))
+                    continue
+
+                if mtype == "video":
+                    # Only ever less: switching the picture off or back on, nothing else.
+                    session.video_off = msg.get("on") is False
+                    if not session.video_off:
+                        plan.redo_sharp()
+                        ack_event.set()
                     continue
 
                 if state.watching(session):

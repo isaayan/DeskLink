@@ -336,6 +336,32 @@ class EndpointTests(unittest.TestCase):
             [("left", "down"), ("left", "up")],
         )
 
+    def test_panel_only_phone_gets_no_picture_but_can_still_type(self):
+        grabs = []
+        with patch.object(server, "grab_screen", side_effect=lambda: grabs.append(1) or make_grab()), \
+                patch.object(server.ic, "type_text") as type_text:
+            with self.connect("/ws?pin=4321") as ws:
+                ws.send_json({"type": "video", "on": False})
+                ws.send_json({"type": "ping", "t": 1})
+                self.json_of(ws, "pong")
+                before = len(grabs)
+                server.time.sleep(0.8)
+                ws.send_json({"type": "type", "text": "hi"})
+                ws.send_json({"type": "ping", "t": 2})
+                self.json_of(ws, "pong")
+                self.assertLessEqual(len(grabs) - before, 1)  # At most one already on its way.
+                ws.send_json({"type": "video", "on": True})
+                for _ in range(50):
+                    if len(grabs) > before + 1:
+                        break
+                    server.time.sleep(0.05)
+                self.assertGreater(len(grabs), before + 1)
+            for _ in range(50):
+                if type_text.called:
+                    break
+                server.time.sleep(0.02)
+        type_text.assert_called_with("hi")
+
     def test_overflowing_numbers_do_not_kill_the_connection(self):
         with self.connect("/ws?pin=4321") as ws:
             ws.send_text('{"type":"scroll","dy":1e999}')

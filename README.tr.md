@@ -31,7 +31,8 @@
 | **Onay sende** | Her yerden gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar, evde kimse yokken yalnızca dosyalar ya da her şey için bağlanabilir. |
 | **Güç ve uyandırma** | Bilgisayarı kilitle, uyut, yeniden başlat ya da kapat; Wake-on-LAN ile yeniden aç. |
 | **Sesle yaz** | Mikrofona dokun ve konuş; söylediklerin bilgisayarda imlecin olduğu yere yazılır, örneğin Claude'a bir mesaj. İstersen Enter'a da o basar. Tarayıcıdaki uygulamada https üzerinden çalışır; başka yerlerde klavyenin mikrofonunu kullan. |
-| **Kontrol paneli** | İşlemci, bellek, disk, ağ ve ekran kartı yükü ile sıcaklıkları canlı; büyük bir saat ve medya, pencere ve düzenleme butonları. Kısayol, yazı ya da site için kendi butonlarını ekle. |
+| **Kontrol paneli** | İşlemci, bellek, disk, ağ ve ekran kartı yükü ile sıcaklıkları canlı; büyük bir saat ve medya, pencere ve düzenleme butonları. Kısayol, yazı ya da site için kendi butonlarını ekle. **Yalnızca panel** ile bağlanınca eski bir telefon masa paneline dönüşür; ekran hiç gönderilmez. |
+| **İkinci ekran** | Bilgisayara ücretsiz bir sanal ekran ekle, telefonun onu ikinci ekran olarak göstersin. [Nasıl yapılır](docs/SECOND_SCREEN.tr.md). |
 | **Dokunmatik veya touchpad** | Doğrudan ekrana dokun ya da telefonu dizüstü touchpad'i gibi kullan. 5 kata kadar yakınlaştır. |
 | **Klavye ve kısayollar** | Yaz, kopyala, yapıştır; sekme ve pencere değiştir; sesi ve medyayı yönet. |
 | **Sunum kumandası** | Büyük ileri ve geri düğmeleri, süre sayacı ve ekran karartma. |

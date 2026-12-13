@@ -5,7 +5,7 @@
 
   const T = {
     tr: {
-      panel: "Panel", voice: "Sesle", site: "Site", close: "Kapat",
+      panel: "Panel", voice: "Sesle", site: "Site", close: "Kapat", showScreen: "Ekranı göster", disconnect: "Bağlantıyı kes",
       cpu: "İşlemci", ram: "Bellek", gpu: "Ekran kartı", disk: "Disk", net: "Ağ", battery: "Pil", uptime: "Açık kalma",
       cores: "{n} çekirdek", charging: "Şarj oluyor", onBattery: "Pilde", days: "{d} g {h} sa", hours: "{h} sa {m} dk",
       free: "{n} boş",
@@ -33,7 +33,7 @@
       noSpeech: "Ses duyulmadı. Tekrar dene.", voiceNet: "Konuşmayı yazıya çevirmek için telefonun internete bağlı olması gerekiyor.",
     },
     en: {
-      panel: "Panel", voice: "Voice", site: "Site", close: "Close",
+      panel: "Panel", voice: "Voice", site: "Site", close: "Close", showScreen: "Show the screen", disconnect: "Disconnect",
       cpu: "Processor", ram: "Memory", gpu: "Graphics", disk: "Disk", net: "Network", battery: "Battery", uptime: "Up for",
       cores: "{n} cores", charging: "Charging", onBattery: "On battery", days: "{d} d {h} h", hours: "{h} h {m} min",
       free: "{n} free",
@@ -61,7 +61,7 @@
       noSpeech: "No speech heard. Try again.", voiceNet: "Turning speech into text needs the phone to be online.",
     },
     de: {
-      panel: "Panel", voice: "Sprache", site: "Seite", close: "Schließen",
+      panel: "Panel", voice: "Sprache", site: "Seite", close: "Schließen", showScreen: "Bildschirm zeigen", disconnect: "Trennen",
       cpu: "Prozessor", ram: "Speicher", gpu: "Grafik", disk: "Festplatte", net: "Netzwerk", battery: "Akku", uptime: "Läuft seit",
       cores: "{n} Kerne", charging: "Lädt", onBattery: "Akkubetrieb", days: "{d} T {h} Std", hours: "{h} Std {m} Min",
       free: "{n} frei",
@@ -514,6 +514,20 @@
     clockTimer = setInterval(tickClock, 1000);
   }
 
+  // Panel only: no picture is sent; the panel is the whole page until "Show the screen".
+  let panelOnly = false;
+  function openOnly() {
+    panelOnly = true;
+    document.body.classList.add("panel-only-mode");
+    openPanel();
+  }
+  function showScreen() {
+    panelOnly = false;
+    document.body.classList.remove("panel-only-mode");
+    app.send({ type: "video", on: true });
+    closePanel();
+  }
+
   function closePanel() {
     $("panelModal").classList.add("hidden");
     clearInterval(statsTimer);
@@ -628,6 +642,11 @@
       if (Array.isArray(msg.features)) {
         canPanel = msg.features.includes("stats");
         watchOnly = msg.mode === "files" || msg.access === "view";
+        if (app.mode() === "panel" && !panelOnly) {
+          // An older computer has no panel: show its screen as usual instead.
+          if (canPanel) setTimeout(openOnly);
+          else app.send({ type: "video", on: true });
+        }
       }
       if (typeof msg.view_only === "boolean") viewOnly = msg.view_only;
       watching = watchOnly || viewOnly;
@@ -644,6 +663,8 @@
   }
 
   function onDisconnected() {
+    panelOnly = false;
+    document.body.classList.remove("panel-only-mode");
     closePanel();
     closeVoice();
     stats = null;
@@ -653,8 +674,10 @@
 
   function bind() {
     $("panelBtn").addEventListener("click", openPanel);
-    $("closePanelModal").addEventListener("click", closePanel);
-    $("panelModal").addEventListener("click", (e) => { if (e.target === $("panelModal")) closePanel(); });
+    $("closePanelModal").addEventListener("click", () => (panelOnly ? app.disconnect() : closePanel()));
+    $("panelModal").addEventListener("click", (e) => { if (e.target === $("panelModal") && !panelOnly) closePanel(); });
+    $("panelShowScreen").addEventListener("click", showScreen);
+    $("panelVoice").addEventListener("click", openVoice);
     $("voiceBtn").addEventListener("click", openVoice);
     $("closeVoiceModal").addEventListener("click", closeVoice);
     $("voiceModal").addEventListener("click", (e) => { if (e.target === $("voiceModal")) closeVoice(); });

@@ -2097,3 +2097,12 @@ h1, h2, h3, h4, .brand h1, .modal-header h3, .presenter-timer { font-family: var
 .scan-frame { position: absolute; inset: 16%; border: 3px solid var(--sea); border-radius: 18px; box-shadow: 0 0 0 999px rgba(10, 14, 38, 0.35); pointer-events: none; }
 #scanState { text-align: center; }
 #scanState.scan-error { color: var(--coral); }
+
+/* Panel only: the panel is the whole page and no picture is sent. */
+.panel-only-btn { display: none; }
+body.panel-only-mode .panel-only-btn { display: inline-flex; align-items: center; gap: 6px; }
+body.panel-only-mode #panelModal { align-items: stretch; justify-content: center; background: var(--bg-canvas); backdrop-filter: none; }
+body.panel-only-mode .deck-sheet { max-width: 760px; height: 100dvh; max-height: 100dvh; border-radius: 0; border-top: none; padding-top: calc(14px + env(safe-area-inset-top)); overflow-y: auto; }
+body.panel-only-mode .deck-sheet .sheet-handle { display: none; }
+body.panel-only-mode .deck-sheet .modal-header { gap: 8px; flex-wrap: wrap; }
+body.panel-only-mode #panelTitle { margin-right: auto; }
