@@ -11,7 +11,7 @@ import files
 class PhoneBackupTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.base = Path(self.tmp.name)
+        self.base = Path(self.tmp.name).resolve()
         self.service = files.FileService(roots=[], inbox=self.base / "inbox")
         self.service.backup = self.base / "backup"
 
