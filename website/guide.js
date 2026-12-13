@@ -27,7 +27,7 @@
       },
       back: "Back", next: "Next", again: "Start again", of: "of",
       clickHint: "Click the highlighted button to go on.",
-      release: "DeskLink 3.4.0", latest: "Latest", assets: "Assets", downloaded: "{file} downloaded",
+      release: "DeskLink 3.4.1", latest: "Latest", assets: "Assets", downloaded: "{file} downloaded",
       ssTitle: "Windows protected your PC",
       ssText: "Microsoft Defender SmartScreen prevented an unrecognized app from starting.",
       moreInfo: "More info", app: "App", publisher: "Publisher", unknown: "Unknown publisher", runAnyway: "Run anyway", dontRun: "Don't run",
@@ -63,7 +63,7 @@
       },
       back: "Geri", next: "İleri", again: "Baştan başla", of: "/",
       clickHint: "Devam etmek için vurgulanan düğmeye tıkla.",
-      release: "DeskLink 3.4.0", latest: "En son", assets: "Dosyalar", downloaded: "{file} indirildi",
+      release: "DeskLink 3.4.1", latest: "En son", assets: "Dosyalar", downloaded: "{file} indirildi",
       ssTitle: "Windows bilgisayarınızı korudu",
       ssText: "Microsoft Defender SmartScreen, tanınmayan bir uygulamanın başlatılmasını engelledi.",
       moreInfo: "Ek bilgi", app: "Uygulama", publisher: "Yayımcı", unknown: "Bilinmeyen yayımcı", runAnyway: "Yine de çalıştır", dontRun: "Çalıştırma",
@@ -210,7 +210,7 @@
           h("div", "g-row", h("span", "g-plain", T.cancel), state.sub === 1 ? hot(T.open, () => then(2)) : h("span", "g-plain on", T.open))));
       }
       return h("div", "g-desk", h("pre", "g-term", "$ tar -xzf DeskLink-Linux-x64.tar.gz\n$ ./DeskLink/DeskLink"),
-        state.sub === 0 ? hot(T.run, () => then(1)) : h("p", "g-term-ok", "DeskLink 3.4.0"));
+        state.sub === 0 ? hot(T.run, () => then(1)) : h("p", "g-term-ok", "DeskLink 3.4.1"));
     },
     // 3. The firewall question
     () => {
