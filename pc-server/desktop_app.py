@@ -11,7 +11,7 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import messagebox
 from typing import Optional
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 import uvicorn
 from PIL import Image, ImageTk
@@ -20,6 +20,7 @@ import files
 import remote
 import security
 import server
+import desktop_background
 import desktop_ui
 from desktop_home import Home
 from desktop_panels import Panels
@@ -75,8 +76,9 @@ LANGUAGES = {
         "pin_saved": "PIN güncellendi",
         "connected": "Bağlı telefon",
         "language": "Dil",
-        "close_confirm": "DeskLink'i kapatmak istiyor musun?",
-        "close_title": "DeskLink'i kapat",
+        "tray_open": "DeskLink'i aç",
+        "tray_quit": "Kapat",
+        "hidden_notice": "DeskLink arka planda çalışıyor; telefon bağlanmaya devam edebilir.",
         "invalid_pin": "PIN en az 6 rakamdan oluşmalıdır.",
         "local_network": "Yerel ağ",
         "settings": "Ayarlar",
@@ -108,8 +110,9 @@ LANGUAGES = {
         "pin_saved": "PIN updated",
         "connected": "Connected phones",
         "language": "Language",
-        "close_confirm": "Do you want to close DeskLink?",
-        "close_title": "Close DeskLink",
+        "tray_open": "Open DeskLink",
+        "tray_quit": "Quit",
+        "hidden_notice": "DeskLink keeps running in the background; your phone can still connect.",
         "invalid_pin": "PIN must contain at least 6 digits.",
         "local_network": "Local network",
         "settings": "Settings",
@@ -141,8 +144,9 @@ LANGUAGES = {
         "pin_saved": "PIN aktualisiert",
         "connected": "Verbundene Telefone",
         "language": "Sprache",
-        "close_confirm": "Möchtest du DeskLink schließen?",
-        "close_title": "DeskLink schließen",
+        "tray_open": "DeskLink öffnen",
+        "tray_quit": "Beenden",
+        "hidden_notice": "DeskLink läuft im Hintergrund weiter; dein Telefon kann sich weiter verbinden.",
         "invalid_pin": "Die PIN muss mindestens 6 Ziffern enthalten.",
         "local_network": "Lokales Netzwerk",
         "settings": "Einstellungen",
@@ -166,6 +170,8 @@ def load_config() -> dict:
         "fps": 24,
         "max_width": 1280,
         "language": "tr",
+        "autostart": True,
+        "hidden_notice_shown": False,
     }
     move_legacy_config(LEGACY_CONFIG_PATH, CONFIG_PATH)
     if CONFIG_PATH.exists():
@@ -193,6 +199,10 @@ def load_config() -> dict:
                 language = saved.get("language")
                 if isinstance(language, str) and language.lower() in LANGUAGES:
                     defaults["language"] = language.lower()
+
+                for key in ("autostart", "hidden_notice_shown"):
+                    if isinstance(saved.get(key), bool):
+                        defaults[key] = saved[key]
 
                 # Checked again by RemoteSettings.from_config and files.clean_roots.
                 for key in ("remote", "files"):
@@ -265,6 +275,15 @@ def desklink_runs_on(port: int) -> bool:
     )
 
 
+def show_running_window(port: int) -> bool:
+    request = Request(f"http://127.0.0.1:{port}/api/local/show", data=b"", method="POST")
+    try:
+        with urlopen(request, timeout=1.5) as response:
+            return response.status == 204
+    except OSError:
+        return False
+
+
 def create_server_config():
     return uvicorn.Config(
         server.app,
@@ -322,12 +341,14 @@ class DeskLinkGUI:
         server.state.on_status_change = self._schedule_status_refresh
         self._start_server()
         self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+        self._setup_background()
         self.root.bind_all("<MouseWheel>", lambda e: self.page and self.page.scroll(e))
         self.root.after(500, self._poll_status)
 
     def _load_feature_settings(self):
         server.state.remote_settings = remote.RemoteSettings.from_config(self.cfg.get("remote"))
         server.state.files.apply_config(self.cfg.get("files"))
+        server.state.files.load_history(user_data_dir() / "received.json")
         self.cfg["remote"] = server.state.remote_settings.to_config()
         self.cfg["files"] = server.state.files.to_config()
         self.save()
@@ -587,17 +608,65 @@ class DeskLinkGUI:
         )
         self.server_thread.start()
 
-    def _on_close(self):
+    # ----- Running in the background -----
+    def _setup_background(self):
+        text = LANGUAGES[self.language]
+        self.tray = desktop_background.TrayIcon(
+            ICON_PATH, "DeskLink", {"open": text["tray_open"], "quit": text["tray_quit"]},
+            on_open=lambda: self.root.after(0, self.show_window),
+            on_quit=lambda: self.root.after(0, self.quit_app),
+        )
+        self.has_tray = self.tray.start()
+        if sys.platform == "darwin":
+            # Clicking the Dock icon brings the window back.
+            self.root.createcommand("::tk::mac::ReopenApplication", self.show_window)
+        server.state.on_show_window = lambda: self.root.after(0, self.show_window)
+        if self.cfg.get("autostart", True) and desktop_background.autostart_supported():
+            # Written again on every start, so it follows the app when it is moved.
+            desktop_background.set_autostart(True)
+
+    def set_autostart(self, enabled: bool):
+        if desktop_background.set_autostart(enabled):
+            self.cfg["autostart"] = bool(enabled)
+            self.save()
+
+    def show_window(self):
         if self.closing:
             return
-        if messagebox.askyesno(
-            LANGUAGES[self.language]["close_title"],
-            LANGUAGES[self.language]["close_confirm"],
-        ):
-            self.closing = True
-            if self.uvicorn_server:
-                self.uvicorn_server.should_exit = True
-            self.root.destroy()
+        self.root.deiconify()
+        self.root.lift()
+        try:
+            self.root.focus_force()
+        except tk.TclError:
+            pass
+
+    def hide_window(self):
+        if self.has_tray or sys.platform == "darwin":
+            self.root.withdraw()
+        else:
+            self.root.iconify()  # No tray here: keep it on the taskbar instead.
+        if not self.cfg.get("hidden_notice_shown"):
+            self.cfg["hidden_notice_shown"] = True
+            self.save()
+            message = LANGUAGES[self.language]["hidden_notice"]
+            if self.has_tray:
+                self.tray.notify(message)
+            else:
+                self.panels.toast(message)
+
+    def quit_app(self):
+        if self.closing:
+            return
+        self.closing = True
+        self.tray.stop()
+        if self.uvicorn_server:
+            self.uvicorn_server.should_exit = True
+        self.root.destroy()
+
+    def _on_close(self):
+        """Closing the window keeps DeskLink running, so the phone can still connect."""
+        if not self.closing:
+            self.hide_window()
 
 
 def main():
@@ -615,19 +684,28 @@ def main():
             return
     cfg = load_config()
     text = LANGUAGES[cfg["language"]]
+    background = desktop_background.BACKGROUND_FLAG in sys.argv[1:]
     root = tk.Tk()
     port = cfg["port"]
     if not port_is_free(port):
         root.withdraw()
         if desklink_runs_on(port):
-            messagebox.showinfo("DeskLink", text["already_running"])
+            # Opening DeskLink again shows the window of the one already running.
+            if not background and not show_running_window(port):
+                messagebox.showinfo("DeskLink", text["already_running"])
             return
         port = find_free_port(port)
         if port is None:
             messagebox.showerror("DeskLink", text["no_port"])
             return
         root.deiconify()
-    DeskLinkGUI(root, cfg, port)
+    gui = DeskLinkGUI(root, cfg, port)
+    if background:
+        # Started with the computer: only the icon shows, or the taskbar button without a tray.
+        if gui.has_tray or sys.platform == "darwin":
+            root.withdraw()
+        else:
+            root.iconify()
     root.mainloop()
 
 

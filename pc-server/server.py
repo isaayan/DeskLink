@@ -33,7 +33,7 @@ import remote
 import security
 import securelink
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect, Query
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageChops, ImageDraw, ImageGrab
 
@@ -150,6 +150,7 @@ class ServerState:
         self.on_status_change: Optional[Callable[[], None]] = None
         # "connected", "disconnected" or "file", plus details; called from the server thread.
         self.on_event: Optional[Callable[[str, Dict[str, str]], None]] = None
+        self.on_show_window: Optional[Callable[[], None]] = None
         self.files = files.FileService()
         self.features = features.Features(self.files, lambda: self.view_only)
         self.features.on_file_received = lambda path: self.emit("file", {"path": path})
@@ -569,6 +570,18 @@ def _from_this_computer(request: Request) -> bool:
     )
 
 
+@app.post("/api/local/show")
+async def api_local_show(request: Request):
+    """A second DeskLink started on this computer asks the running one to show its window.
+    Browsers always send an Origin header with a POST, so web pages cannot do this."""
+    if not _from_this_computer(request) or request.headers.get("origin"):
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+    callback = getattr(state, "on_show_window", None)
+    if callback:
+        callback()
+    return Response(status_code=204)
+
+
 @app.get("/api/info")
 async def api_info(request: Request):
     # Only DeskLink itself asks this; other devices learn nothing before the PIN.
@@ -638,6 +651,24 @@ def _message_button(msg: Dict[str, Any]) -> str:
     return button if button in {"left", "right", "middle"} else "left"
 
 
+_last_click: Dict[str, Any] = {"button": "", "time": 0.0, "x": None, "y": None}
+
+
+def _second_click(button: str, msg: Dict[str, Any]) -> bool:
+    """True when this click follows another at the same spot quickly enough to make a double click.
+    Windows counts that itself; macOS needs to be told it is the second click."""
+    now = time.monotonic()
+    point = _numbers(msg, ("x", -1), ("y", -1)) if "x" in msg and "y" in msg else None
+    last = _last_click
+    near = point is None or last["x"] is None or (
+        abs(point[0] - last["x"]) < 0.02 and abs(point[1] - last["y"]) < 0.02)
+    second = last["button"] == button and now - last["time"] < 0.6 and near
+    # A third click starts a new pair, so triple taps do not turn into endless double clicks.
+    last.update(button="" if second else button, time=now,
+                x=point[0] if point else None, y=point[1] if point else None)
+    return second
+
+
 def _handle_mouse_button(
     cmd: str, msg: Dict[str, Any], mon: dict
 ) -> Optional[Dict[str, Any]]:
@@ -649,6 +680,8 @@ def _handle_mouse_button(
     if cmd == "click":
         count = _numbers(msg, ("count", 1))
         action = "dblclick" if count is not None and count[0] >= 2 else "click"
+        if action == "click" and _second_click(_message_button(msg), msg):
+            action = "click2"
     else:
         action = "down" if cmd == "mouse_down" else "up"
     ic.mouse_button(_message_button(msg), action)
@@ -1014,7 +1047,8 @@ async def run_client(transport, info: Dict[str, str]) -> Optional[int]:
     session = ClientSession(asyncio.get_running_loop())
     session.info = dict(info)
     session.info.setdefault("mode", "screen")
-    session.transfers = features.SessionFiles(files_only=session.info["mode"] == "files")
+    session.transfers = features.SessionFiles(
+        files_only=session.info["mode"] == "files", device_name=str(session.info.get("name") or ""))
     state.clients.add(session)
     state.notify()
     state.emit("connected", session.info)

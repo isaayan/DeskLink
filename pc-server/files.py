@@ -14,6 +14,8 @@ import sys
 import threading
 import time
 import unicodedata
+import json
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Tuple
@@ -112,12 +114,17 @@ def default_roots() -> List[Dict[str, str]]:
     for key in ("desktop", "documents", "downloads"):
         path = known_folder(key)
         if path.is_dir():
-            roots.append({"id": key, "name": key, "path": str(path)})
+            # Phones may save into the desktop and documents unless the user says otherwise.
+            roots.append({"id": key, "name": key, "path": str(path), "write": key != "downloads"})
     return roots
 
 
 def inbox_dir() -> Path:
-    return known_folder("downloads") / "DeskLink"
+    """Files from the phone land in a DeskLink folder on the desktop, easy to find."""
+    return known_folder("desktop") / "DeskLink"
+
+
+HISTORY_LIMIT = 200
 
 
 def clean_roots(raw: object) -> List[Dict[str, str]]:
@@ -312,6 +319,47 @@ class FileService:
     allow_upload: bool = True   # The phone may send files to this computer
     max_bytes: int = MAX_FILE_BYTES
     block_risky: bool = False   # Refuse programs and scripts from the phone
+    history: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LIMIT))
+    history_path: Optional[Path] = None  # Where the list of received files is kept
+
+    # ----- Received files -----
+    def load_history(self, path: Path) -> None:
+        self.history_path = path
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if isinstance(raw, list):
+            for item in raw[:HISTORY_LIMIT]:
+                if isinstance(item, dict) and isinstance(item.get("path"), str):
+                    self.history.append({
+                        "path": item["path"], "size": int(item.get("size") or 0),
+                        "time": float(item.get("time") or 0), "device": str(item.get("device") or "")[:80],
+                    })
+
+    def record_received(self, final: Path, size: int, device: str = "") -> None:
+        with self._lock:
+            self.history.appendleft({"path": str(final), "size": size, "time": time.time(), "device": device[:80]})
+            items = list(self.history)
+        if self.history_path:
+            try:
+                self.history_path.parent.mkdir(parents=True, exist_ok=True)
+                self.history_path.write_text(json.dumps(items), encoding="utf-8")
+            except OSError:
+                pass
+
+    def received(self) -> List[Dict[str, object]]:
+        with self._lock:
+            return list(self.history)
+
+    def clear_history(self) -> None:
+        with self._lock:
+            self.history.clear()
+        if self.history_path:
+            try:
+                self.history_path.write_text("[]", encoding="utf-8")
+            except OSError:
+                pass
 
     # ----- Settings -----
     def apply_config(self, raw: object) -> None:
@@ -542,6 +590,31 @@ class FileService:
         if not folder.is_dir():
             raise FileAccessError("not_folder")
         return folder
+
+    def make_folder(self, root_id: object, rel: object, name: object) -> Dict[str, str]:
+        """A new folder inside a folder the phone may write to."""
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        if not self.allow_upload:
+            raise FileAccessError("upload_off")
+        if root_id in (None, ""):
+            raise FileAccessError("read_only")
+        parent = self.upload_folder(root_id, rel)
+        if not isinstance(name, str) or not name.strip() or len(name) > 120 or name.strip().startswith("."):
+            raise FileAccessError("bad_path")  # Hidden names and "." / ".." are refused outright.
+        clean = safe_name(name.strip())
+        if clean in (".", "..") or ":" in clean or _hidden_name(clean):
+            raise FileAccessError("bad_path")
+        target = parent / clean
+        if is_protected(parent) or is_protected(target):
+            raise FileAccessError("bad_path")
+        if target.exists() and not target.is_dir():
+            raise FileAccessError("exists")
+        target.mkdir(exist_ok=True)
+        if not _is_within(target.resolve(), parent.resolve()):
+            raise FileAccessError("bad_path")
+        rel_text = str(rel or "").strip("/")
+        return {"root": str(root_id), "path": f"{rel_text}/{clean}" if rel_text else clean, "name": clean}
 
     @staticmethod
     def _subfolder(folder: Path, subdir: object) -> Path:

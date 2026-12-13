@@ -109,8 +109,9 @@ TEXT: Dict[str, Dict[str, str]] = {
         "toast_connected": "{name} bağlandı",
         "toast_connected_remote": "{name} uzaktan bağlandı",
         "toast_file": "Telefondan dosya geldi: {name}",
+        "toast_files": "{count} dosya geldi: {folder}",
         "disconnect": "Bağlantıyı kes",
-        "open": "Aç",
+        "open": "Göster",
         "approve_title": "DeskLink bağlantı isteği",
         "approve_pair": "\"{name}\" bu bilgisayarla eşleşmek istiyor.",
         "approve_connect": "\"{name}\" bu bilgisayara bağlanmak istiyor.",
@@ -212,8 +213,9 @@ TEXT: Dict[str, Dict[str, str]] = {
         "toast_connected": "{name} connected",
         "toast_connected_remote": "{name} connected remotely",
         "toast_file": "File received from the phone: {name}",
+        "toast_files": "{count} files received in {folder}",
         "disconnect": "Disconnect",
-        "open": "Open",
+        "open": "Show",
         "approve_title": "DeskLink connection request",
         "approve_pair": "\"{name}\" wants to pair with this computer.",
         "approve_connect": "\"{name}\" wants to connect to this computer.",
@@ -249,6 +251,20 @@ TEXT["de"] = dict(TEXT["en"], **{
     "open": "Öffnen",
     "recheck": "Erneut prüfen",
 })
+
+
+def reveal_path(path: str) -> None:
+    """Show a received file selected in its folder. DeskLink never opens the file itself."""
+    target = Path(path)
+    if not target.exists():
+        open_path(str(target.parent))
+        return
+    if sys.platform == "win32":
+        subprocess.Popen(["explorer", "/select,", str(target)])  # noqa: S603,S607
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", str(target)])  # noqa: S603,S607
+    else:
+        subprocess.Popen(["xdg-open", str(target.parent)])  # noqa: S603,S607
 
 
 def open_path(path: str) -> None:
@@ -624,6 +640,27 @@ class Panels:
             self._label(card, text, 9, color="muted", padx=14, pady=(0, 10), wrap=460)
 
     # ----- Notices -----
+    def _file_arrived(self, path: str) -> None:
+        """Many files at once give one notice when they stop arriving, not one each."""
+        self._arrived = getattr(self, "_arrived", [])
+        self._arrived.append(path)
+        if getattr(self, "_arrived_job", None):
+            self.root.after_cancel(self._arrived_job)
+        self._arrived_job = self.root.after(1500, self._show_arrived)
+        if self.gui.current_page == "files":
+            self.gui.show_page("files")
+
+    def _show_arrived(self) -> None:
+        paths, self._arrived, self._arrived_job = self._arrived, [], None
+        if not paths:
+            return
+        last = paths[-1]
+        if len(paths) == 1:
+            message = self.t("toast_file", name=Path(last).name)
+        else:
+            message = self.t("toast_files", count=len(paths), folder=Path(last).parent.name)
+        self.toast(message, self.t("open"), lambda: reveal_path(last))
+
     def toast(self, message: str, action_text: str = "", action: Callable[[], None] = None) -> None:
         notice = tk.Toplevel(self.root, bg=self.colors["surface"])
         notice.overrideredirect(True)
@@ -650,8 +687,7 @@ class Panels:
             key = "toast_connected_remote" if info.get("kind") == "remote" else "toast_connected"
             self.toast(self.t(key, name=info.get("name") or "?"), self.t("disconnect"), server.state.disconnect_all)
         elif event == "file":
-            path = info.get("path", "")
-            self.toast(self.t("toast_file", name=Path(path).name), self.t("open"), lambda: open_path(str(Path(path).parent)))
+            self._file_arrived(info.get("path", ""))
         if event in ("connected", "disconnected"):
             self.refresh_remote()
 

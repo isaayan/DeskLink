@@ -43,6 +43,12 @@ TEXT: Dict[str, Dict[str, str]] = {
         "view_only": "Yalnızca izleme",
         "kick": "Hepsini çıkar",
         "settings_title": "Ayarlar",
+        "background": "Arka planda çalışma",
+        "background_help": "Pencereyi kapatınca DeskLink saatin yanındaki simgede çalışmaya devam eder, telefon yine bağlanır. Tamamen kapatmak için aşağıdaki düğmeyi ya da simgedeki Kapat'ı kullan.",
+        "background_help_mac": "Pencereyi kapatınca DeskLink Dock'ta çalışmaya devam eder, telefon yine bağlanır. Tamamen kapatmak için aşağıdaki düğmeyi kullan.",
+        "autostart": "Bilgisayar açılınca DeskLink'i arka planda başlat",
+        "autostart_source": "Kaynaktan çalışırken açılışta başlatma kullanılamaz.",
+        "quit_app": "DeskLink'i tamamen kapat",
         "pin": "Güvenlik PIN'i",
         "pin_help": "Aynı Wi-Fi'dan bağlanan telefonlar bu PIN'i sorar. PIN değişince bağlı telefonlar yeniden girer.",
         "save": "Kaydet",
@@ -98,6 +104,12 @@ TEXT: Dict[str, Dict[str, str]] = {
         "view_only": "View only",
         "kick": "Disconnect all",
         "settings_title": "Settings",
+        "background": "Running in the background",
+        "background_help": "Closing the window keeps DeskLink running in the icon next to the clock, so the phone can still connect. To quit completely, use the button below or Quit on the icon.",
+        "background_help_mac": "Closing the window keeps DeskLink running in the Dock, so the phone can still connect. To quit completely, use the button below.",
+        "autostart": "Start DeskLink in the background when the computer starts",
+        "autostart_source": "Starting with the computer is not available when running from source.",
+        "quit_app": "Quit DeskLink completely",
         "pin": "Security PIN",
         "pin_help": "Phones on the same Wi-Fi ask for this PIN. When it changes, connected phones sign in again.",
         "save": "Save",
@@ -371,7 +383,31 @@ class Home:
         row.pack(fill="x", padx=22, pady=(0, 20))
         button(row, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL), self.fonts).pack(side="left")
         self._second_screen(body)
+        self._background(body)
         tk.Frame(body, bg=COLORS["bg"], height=18).pack()
+
+    def _background(self, body) -> None:
+        import desktop_background
+
+        gui = self.gui
+        card = self.card(body)
+        self.text(card, self.t("background"), 12, "text", True, pady=(18, 4))
+        help_key = "background_help_mac" if sys.platform == "darwin" else "background_help"
+        self.text(card, self.t(help_key), 10, pady=(0, 10))
+        if desktop_background.autostart_supported():
+            var = tk.BooleanVar(value=desktop_background.autostart_enabled())
+            tk.Checkbutton(
+                card, text=self.t("autostart"), variable=var, command=lambda: gui.set_autostart(var.get()),
+                font=(self.fonts["text"], 10), fg=COLORS["text"], bg=COLORS["surface"],
+                selectcolor=COLORS["field"], activebackground=COLORS["surface"], activeforeground=COLORS["text"],
+                anchor="w",
+            ).pack(fill="x", padx=22, pady=(0, 10))
+            self._autostart_var = var
+        else:
+            self.text(card, self.t("autostart_source"), 10, pady=(0, 10))
+        row = tk.Frame(card, bg=COLORS["surface"])
+        row.pack(fill="x", padx=22, pady=(0, 20))
+        button(row, self.t("quit_app"), gui.quit_app, self.fonts).pack(side="left")
 
     def _second_screen(self, body) -> None:
         """How to give the phone a screen of its own; DeskLink then shows it like any other."""
