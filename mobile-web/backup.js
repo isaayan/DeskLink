@@ -136,10 +136,19 @@
     return node;
   }
 
+  // Only the Android app can look through the gallery by itself.
+  let mediaPlugin;
   function media() {
-    const cap = window.Capacitor;
-    if (!cap || !cap.isNativePlatform || !cap.isNativePlatform()) return null;
-    return (cap.Plugins && cap.Plugins.DeskLinkMedia) || null;
+    if (mediaPlugin !== undefined) return mediaPlugin;
+    mediaPlugin = null;
+    try {
+      const cap = window.Capacitor;
+      if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.getPlatform && cap.getPlatform() === "android"
+        && cap.registerPlugin) {
+        mediaPlugin = cap.registerPlugin("DeskLinkMedia");
+      }
+    } catch {}
+    return mediaPlugin;
   }
 
   // ----- Settings, kept per computer -----
