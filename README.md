@@ -79,6 +79,27 @@ Downloads are not signed yet, so Windows and macOS may warn you on first launch.
 > [!IMPORTANT]
 > The page the phone opens on the same Wi-Fi is served over plain `http`, so someone who controls that network could change it. The connection itself is encrypted, but on Wi-Fi you do not trust, use the app or **Anywhere**. Never expose port `8765` to the internet.
 
+## How to use
+
+Once connected, the phone shows the computer's screen. The bar at the bottom holds the keyboard, **Voice**, **Panel**, files, the clipboard and power.
+
+| On the phone | On the computer |
+| --- | --- |
+| Tap | Click where you tapped |
+| Tap twice quickly | Double click |
+| Touch and hold, or tap with two fingers | Right click |
+| Drag one finger | Drag, select text or move windows |
+| Slide two fingers up, down or sideways | Scroll |
+| Pinch | Zoom in and out; slide while zoomed to look around |
+
+- **Touch or touchpad:** the button at the top switches modes. In touchpad mode your finger moves the pointer like a laptop touchpad, and buttons appear for left, double and right click.
+- **Sharp picture:** while you move, the picture stays fast. When the screen stops for a moment, a sharp frame follows, so zooming in on small text works.
+- **Keyboard and Voice:** type with the phone's keyboard, or tap **Voice** and speak. The text is typed on the computer.
+- **Panel:** live clock, processor, graphics card, memory, disk and network, with media, window and shortcut buttons. Add your own buttons for shortcuts, text or websites. To use an old phone only as a panel, connect with **Panel**; the computer then never captures the screen.
+- **Files:** browse the shared folders, download, and send files or whole folders to the computer. Received files are only saved, never opened or run.
+- **Screens:** if the computer has more than one display, pick which one to see. A phone can also be [a second screen](docs/SECOND_SCREEN.md).
+- **Power:** lock, sleep, restart or shut down. A sleeping computer can be woken with Wake-on-LAN; see [how to wake the computer](docs/REMOTE_ACCESS.md).
+
 ## Run from source
 
 You need Python 3.10 or later.
@@ -127,6 +148,17 @@ Maintainers: see [publishing a release](docs/RELEASING.md).
 
 </details>
 
+## Security
+
+- DeskLink listens on port `8765` on all network interfaces for phones on the same Wi-Fi. Never forward this port on your router; **Anywhere** opens no ports.
+- The same Wi-Fi connection is encrypted end to end too, and the PIN never crosses the network. The phone proves it knows the PIN with SPAKE2; the screen, keyboard and files are encrypted with ChaCha20 and sealed with HMAC-SHA256. Someone listening on the network sees neither the PIN nor the picture, and wrong PIN attempts are counted and locked out.
+- **Anywhere** connections are WebRTC, encrypted end to end. The relay only introduces the two devices and never sees the screen or files. Each new device must be paired once, and the computer asks you to allow connections.
+- Files from the phone are only saved, never opened or run. On Windows they are marked as downloaded from the internet, so SmartScreen warns before running them, and nothing can be written to startup folders.
+- The phone keeps a key derived from the PIN, not the PIN itself.
+- Settings, including the PIN, are stored in `%LOCALAPPDATA%\DeskLink\config.json` on Windows, `~/.config/DeskLink/config.json` on Linux and `~/Library/Application Support/DeskLink/config.json` on macOS, and are never uploaded.
+
+Report security problems [privately](SECURITY.md).
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome, in English or Turkish. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems [privately](SECURITY.md).
@@ -141,4 +173,4 @@ DeskLink is free and stays free. If it helps you, you can buy me a coffee or spo
 
 ## License
 
-[MIT](LICENSE)
+DeskLink is released under the [MIT license](LICENSE). You may use, change and share it, also commercially, as long as you keep the copyright notice. It comes without warranty.

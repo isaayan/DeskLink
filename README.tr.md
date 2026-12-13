@@ -79,6 +79,27 @@ Bilgisayarda her cihazın kendi ayarları var: tam kontrol, yalnızca izleme ya 
 > [!IMPORTANT]
 > Aynı Wi-Fi'da telefonun açtığı sayfa düz `http` ile gelir; o ağı kontrol eden biri sayfayı değiştirebilir. Bağlantının kendisi şifrelidir, ama güvenmediğin Wi-Fi'larda uygulamayı ya da **Her yerden**'i kullan. `8765` portunu internete açma.
 
+## Nasıl kullanılır
+
+Bağlanınca telefon bilgisayarın ekranını gösterir. Alttaki çubukta klavye, **Sesle**, **Panel**, dosyalar, pano ve güç düğmeleri vardır.
+
+| Telefonda | Bilgisayarda |
+| --- | --- |
+| Dokun | Dokunduğun yere tıklar |
+| Hızlıca iki kez dokun | Çift tıklar |
+| Basılı tut ya da iki parmakla dokun | Sağ tıklar |
+| Tek parmakla sürükle | Sürükler, yazı seçer ya da pencere taşır |
+| İki parmağı aşağı, yukarı ya da yana kaydır | Kaydırır |
+| İki parmakla yakınlaştır | Yakınlaştırır ve uzaklaştırır; yakınken parmaklarını kaydırarak etrafa bakarsın |
+
+- **Dokunmatik ya da touchpad:** üstteki düğme modu değiştirir. Touchpad modunda parmağın imleci dizüstü touchpad'i gibi oynatır; sol, çift ve sağ tık düğmeleri çıkar.
+- **Net görüntü:** hareket varken görüntü akıcı kalır. Ekran bir an durunca net bir kare gelir; küçük yazıları yakınlaştırınca okunur.
+- **Klavye ve Sesle:** telefonun klavyesiyle yaz ya da **Sesle**'ye basıp konuş. Yazı bilgisayarda yazılır.
+- **Panel:** canlı saat, işlemci, ekran kartı, bellek, disk ve ağ; medya, pencere ve kısayol düğmeleri. Kısayol, yazı ya da site için kendi düğmelerini ekleyebilirsin. Eski bir telefonu sadece panel olarak kullanmak için **Panel** ile bağlan; bilgisayar o zaman ekranı hiç yakalamaz.
+- **Dosyalar:** paylaşılan klasörlere göz at, dosya indir, bilgisayara dosya ya da klasör gönder. Gelen dosyalar sadece kaydedilir, asla açılmaz ya da çalıştırılmaz.
+- **Ekranlar:** bilgisayarda birden fazla ekran varsa hangisini göreceğini seç. Telefon [ikinci ekran](docs/SECOND_SCREEN.tr.md) da olabilir.
+- **Güç:** kilitle, uyut, yeniden başlat ya da kapat. Uyuyan bilgisayar Wake-on-LAN ile uyandırılabilir; [bilgisayarı uzaktan açma](docs/REMOTE_ACCESS.tr.md) bölümüne bak.
+
 ## Kaynaktan çalıştırma
 
 Python 3.10 veya üzeri gerekir.
@@ -184,4 +205,4 @@ DeskLink ücretsiz ve öyle kalacak. İşine yaradıysa bana bir kahve ısmarlay
 
 ## Lisans
 
-[MIT](LICENSE)
+DeskLink [MIT lisansı](LICENSE) ile yayınlanır. Ticari amaçla da dahil kullanabilir, değiştirebilir ve paylaşabilirsin; yeter ki telif notunu koru. Hiçbir garanti verilmez.
