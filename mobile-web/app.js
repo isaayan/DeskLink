@@ -184,6 +184,7 @@
       fullscreen: "Tam Ekran",
       hideHud: "Sadece ekranı göster",
       showHud: "Menüyü Göster",
+      homeScreenHint: "Safari tam ekran açamıyor. Tam ekran için Paylaş düğmesi > Ana Ekrana Ekle'ye dokun ve DeskLink'i oradan aç.",
       settingsTitle: "Ayarlar",
       disconnect: "Bağlantıyı Kes",
       showPin: "PIN'i göster",
@@ -298,6 +299,7 @@
       fullscreen: "Fullscreen",
       hideHud: "Show only the screen",
       showHud: "Show menu",
+      homeScreenHint: "Safari cannot go full screen. For full screen, tap Share > Add to Home Screen and open DeskLink from there.",
       settingsTitle: "Settings",
       disconnect: "Disconnect",
       showPin: "Show PIN",
@@ -412,6 +414,7 @@
       fullscreen: "Vollbild",
       hideHud: "Nur den Bildschirm zeigen",
       showHud: "Menü anzeigen",
+      homeScreenHint: "Safari kann keinen Vollbildmodus. Tippe dafür auf Teilen > Zum Home-Bildschirm und öffne DeskLink von dort.",
       settingsTitle: "Einstellungen",
       disconnect: "Verbindung trennen",
       showPin: "PIN anzeigen",
@@ -557,6 +560,23 @@
 
   function features() {
     return window.DeskLinkFeatures || null;
+  }
+
+  // An iPhone browser has no full screen; a DeskLink added to the Home Screen opens without bars.
+  const inBrowserOnIphone = /iPhone|iPod/.test(navigator.userAgent)
+    && !navigator.standalone
+    && !(window.matchMedia && window.matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches)
+    && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+  function suggestHomeScreen(always) {
+    if (!inBrowserOnIphone || !features()) return;
+    if (!always) {
+      try {
+        if (localStorage.getItem("desklink_home_hint")) return;
+        localStorage.setItem("desklink_home_hint", "1");
+      } catch {}
+    }
+    features().notice(translations[currentLanguage].homeScreenHint, null, null, 10000);
   }
 
   function updateStatusLabel() {
@@ -1517,6 +1537,7 @@
     } catch {
       remoteScreen.classList.toggle("hud-hidden");
       hudShowBtn.classList.toggle("hidden", !remoteScreen.classList.contains("hud-hidden"));
+      if (remoteScreen.classList.contains("hud-hidden")) suggestHomeScreen(true);
     }
     setTimeout(() => {
       fitCanvasToViewport();
@@ -1566,6 +1587,10 @@
   }
   window.addEventListener("resize", handleViewportResize);
   window.addEventListener("orientationchange", () => setTimeout(handleViewportResize, 150));
+  // The first time the phone is turned while connected, say how to get rid of Safari's bars.
+  window.addEventListener("resize", () => {
+    if (innerWidth > innerHeight && ws && ws.readyState === WebSocket.OPEN) suggestHomeScreen(false);
+  });
   document.addEventListener("fullscreenchange", () => {
     fullscreenBtn.classList.toggle("active", Boolean(document.fullscreenElement));
     setTimeout(handleViewportResize, 120);
