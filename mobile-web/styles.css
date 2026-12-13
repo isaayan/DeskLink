@@ -2079,3 +2079,21 @@ h1, h2, h3, h4, .brand h1, .modal-header h3, .presenter-timer { font-family: var
   .voice-mic.listening, .deck-fired, .deck-sheet, .voice-sheet { animation: none; }
   .stat-bar span { transition: none; }
 }
+
+/* Scan the QR code in the DeskLink window: the quickest way in, so it sits right under the tabs */
+.scan-qr-btn {
+  display: flex; align-items: center; gap: 14px; width: 100%; margin: 14px 0 6px; padding: 14px 18px;
+  border: 0; border-radius: 20px; background: var(--sun); color: var(--navy); text-align: left;
+  font: inherit; cursor: pointer;
+}
+.scan-qr-btn .ui-icon { width: 30px; height: 30px; flex: none; stroke-width: 2; }
+.scan-qr-text { display: flex; flex-direction: column; gap: 2px; }
+.scan-qr-text > span { font-family: var(--font-display); font-size: 18px; font-weight: 750; line-height: 1.15; }
+.scan-qr-text small { font-size: 13px; opacity: .78; }
+.scan-qr-btn:hover { background: #ffe08a; }
+.scan-qr-btn:focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; }
+.scan-view { position: relative; aspect-ratio: 1; width: min(100%, 340px); margin: 6px auto 4px; border-radius: 22px; overflow: hidden; background: #0A0E26; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scan-frame { position: absolute; inset: 16%; border: 3px solid var(--sea); border-radius: 18px; box-shadow: 0 0 0 999px rgba(10, 14, 38, 0.35); pointer-events: none; }
+#scanState { text-align: center; }
+#scanState.scan-error { color: var(--coral); }

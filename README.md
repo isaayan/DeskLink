@@ -62,9 +62,11 @@
 
 ## Quick start
 
+The website has a [step-by-step guide](https://isaayan.github.io/DeskLink/#how) you can click through first.
+
 1. Get DeskLink from [Releases](https://github.com/isaayan/DeskLink/releases/latest), or [run it from source](#run-from-source).
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
-3. On the **Connect** page, pick where your phone is and scan that QR code:
+3. On the **Connect** page, pick where your phone is and scan that QR code with your phone's camera, or with **Scan the QR code** in the DeskLink app. Typing the address and PIN works too.
    - **Same Wi-Fi** works while the phone is on the computer's Wi-Fi. The window names the network.
    - **Anywhere** works on mobile data, another Wi-Fi or at home. Turn it on once; the computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
 4. Only need files? Connect with **Files** instead of **Connect** on the phone. From another computer, open **Settings > Connect to another computer**, or the [web app](https://isaayan.github.io/DeskLink/app/) in any browser.

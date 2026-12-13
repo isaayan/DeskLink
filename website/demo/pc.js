@@ -19,6 +19,8 @@
         song: "Pazar Sabahı", artist: "Örnek Orkestra",
         offline: ["Bu örnek bilgisayar internete bağlı değil.", "Seninki bu adresi tarayıcıda açardı."],
         wallpaper: "Duvar kâğıdını değiştir", closeAll: "Pencereleri kapat",
+        openFile: "Aç", setWallpaper: "Masaüstü arka planı yap", closeWindow: "Pencereyi kapat",
+        opened: "{name} açıldı. Penceredeki × ile kapatabilirsin.", wallpaperSet: "{name} artık masaüstü arka planı.",
         volume: "Ses", muted: "Sessiz",
         poke: "Burası bilgisayar. Onu telefondan kontrol et.",
         documents: "Belgeler", desktop: "Masaüstü", trip: "Tatil", saved: "Kaydedildi, açılmadı",
@@ -44,7 +46,7 @@
           paint: "Güzel çizim. Dokunuşların fare gibi çalıştı.",
           notes: "Yazdığın bilgisayara ulaştı.",
           music: "Çalıyor. Ses de telefondan ayarlanır.",
-          files: "Dosya masaüstüne geldi; küçük resminden içini görebilirsin. Bilgisayar onu yalnızca kaydetti, açmadı.",
+          files: "Dosya masaüstüne geldi; bilgisayar onu yalnızca kaydetti, açmadı. Açmak için çift dokun; fotoğrafa sağ tıklayıp arka plan yapabilirsin.",
           voice: "Söylediklerin bilgisayara yazıldı. Gerçekte imlecin olduğu yere yazar: Claude, not, arama kutusu.",
           panel: "Buton bilgisayarda çalıştı. Panel'e kendi butonlarını da ekleyebilirsin.",
         },
@@ -61,6 +63,8 @@
         song: "Sunday Morning", artist: "The Example Band",
         offline: ["This demo computer is not online.", "Yours would open this address."],
         wallpaper: "Change wallpaper", closeAll: "Close windows",
+        openFile: "Open", setWallpaper: "Set as desktop background", closeWindow: "Close window",
+        opened: "{name} is open. Close it with the × on its window.", wallpaperSet: "{name} is now the desktop background.",
         volume: "Volume", muted: "Muted",
         poke: "This is the computer. Use the phone to control it.",
         documents: "Documents", desktop: "Desktop", trip: "Trip", saved: "Saved, not opened",
@@ -85,7 +89,7 @@
           slides: "The slide changed. It works from across the room too.",
           paint: "Nice drawing. Your finger worked like a mouse.",
           notes: "Your words reached the computer.",
-          files: "The file landed on the desktop; its thumbnail shows what is inside. The computer only saved it; it did not open it.",
+          files: "The file landed on the desktop; the computer only saved it, it did not open it. Double-tap to open it, or right-click a photo to make it the background.",
           voice: "Your words were typed on the computer. For real, they go where the cursor is: Claude, a note, a search box.",
           panel: "The button worked on the computer. You can add your own buttons to the panel too.",
           music: "Playing. You can change the volume from the phone too.",
@@ -314,6 +318,16 @@
   }
 
   const body = {
+    viewer: (w, h, win) => {
+      const kind = sampleKind(win.file);
+      if (kind === "beach" || kind === "sunset") {
+        drawPhoto(g, kind, 0, 0, w, h);
+        return;
+      }
+      const text = kind === "note" ? T.notes2[win.file] : win.file;
+      text.split("\n").forEach((row, i) =>
+        label(row, 28, 44 + i * 38, i ? 24 : 28, i ? "#3b4166" : "#1a1f45", { weight: i ? 500 : 750, width: w - 56 }));
+    },
     slides: (w, h) => {
       drawSlide(0, 0, w, h - 44);
       for (let i = 0; i < 3; i += 1) box(w / 2 - 62 + i * 46, h - 26, 32, 9, 4, i === pc.slide ? COLORS.slides : "#c9cde6");
@@ -386,10 +400,42 @@
   };
   const dockSlot = (i) => ({ x: W / 2 - 138 + i * 58, y: H - BAR + 7, w: 46, h: 46 });
   const deskSlot = (i) => ({ x: 26, y: 18 + i * 114, w: 72, h: 72 });
-  const menuRows = () => [
-    { text: T.wallpaper, run: () => { pc.wallpaper = (pc.wallpaper + 1) % 3; } },
-    { text: T.closeAll, run: () => { pc.windows = []; } },
-  ];
+  const isPhoto = (name) => ["beach", "sunset"].includes(sampleKind(name));
+  const fileSlot = (i) => ({ x: 130, y: 14 + i * 114, w: 92, h: 104 });
+  const shownFiles = () => pc.received.slice(-4);
+  const fileAt = (p) => shownFiles().find((_, i) => inside(p, fileSlot(i)));
+  const say = (text, name) => { hint.textContent = text.replace("{name}", name); };
+
+  // What a right-click offers depends on what is under the pointer, like on a real desktop.
+  function menuRows() {
+    const target = pc.menu && pc.menu.target;
+    if (target && target.file) {
+      const rows = [{ text: T.openFile, run: () => openFile(target.file) }];
+      if (isPhoto(target.file)) rows.push({ text: T.setWallpaper, run: () => setWallpaper(target.file) });
+      return rows;
+    }
+    if (target && target.win) return [{ text: T.closeWindow, run: () => { pc.windows = pc.windows.filter((w) => w !== target.win); } }];
+    const rows = [{ text: T.wallpaper, run: () => { pc.wallpaper = typeof pc.wallpaper === "number" ? (pc.wallpaper + 1) % 3 : 0; } }];
+    if (pc.windows.length) rows.push({ text: T.closeAll, run: () => { pc.windows = []; } });
+    return rows;
+  }
+
+  function openFile(name) {
+    const existing = pc.windows.find((w) => w.file === name);
+    if (existing) raise(existing);
+    else {
+      const photo = isPhoto(name);
+      const [w, h] = photo ? [560, 420] : [460, 330];
+      const step = (pc.windows.length % 3) * 30;
+      pc.windows.push({ id: "viewer", file: name, w, h, x: 250 + step, y: clamp(20 + step, 0, H - BAR - h - 4) });
+    }
+    say(T.opened, name);
+  }
+
+  function setWallpaper(name) {
+    pc.wallpaper = { photo: sampleKind(name) };
+    say(T.wallpaperSet, name);
+  }
   const startRows = () => ICONS.map((id) => ({ id, text: T[id], run: () => open(id) }));
 
   function drawWindow(win, front) {
@@ -404,8 +450,8 @@
     g.clip();
     g.fillStyle = front ? "#e6e9fb" : "#d3d7ec";
     g.fillRect(win.x, win.y, win.w, TITLE);
-    icon(win.id, win.x + 12, win.y + 8, 24);
-    label(T[win.id], win.x + 46, win.y + 21, 21, "#1a1f45", { weight: 650 });
+    icon(win.file ? (isPhoto(win.file) ? "paint" : "notes") : win.id, win.x + 12, win.y + 8, 24);
+    label(win.file || T[win.id], win.x + 46, win.y + 21, 21, "#1a1f45", { weight: 650, width: win.w - 110 });
     g.strokeStyle = "#1a1f45";
     g.lineWidth = 3;
     g.beginPath();
@@ -417,7 +463,7 @@
     g.lineTo(cx - 7, cy + 7);
     g.stroke();
     g.translate(win.x, win.y + TITLE);
-    body[win.id](win.w, win.h - TITLE);
+    body[win.id](win.w, win.h - TITLE, win);
     g.restore();
   }
 
@@ -436,7 +482,11 @@
 
   function popupRect() {
     if (pc.start) return { x: W / 2 - 200, y: H - BAR - 248, w: 260, h: 240, rows: startRows() };
-    if (pc.menu) return { x: clamp(pc.menu.x, 0, W - 320), y: clamp(pc.menu.y, 0, H - 200), w: 310, h: 128, rows: menuRows() };
+    if (pc.menu) {
+      const rows = menuRows();
+      const h = 16 + rows.length * 56;
+      return { x: clamp(pc.menu.x, 0, W - 360), y: clamp(pc.menu.y, 0, H - BAR - h), w: 350, h, rows };
+    }
     return null;
   }
 
@@ -450,24 +500,31 @@
         drawSlide(0, 0, W, H);
       }
     } else {
-      const [back, hill] = WALLPAPERS[pc.wallpaper];
-      g.fillStyle = back;
-      g.fillRect(0, 0, W, H);
-      g.fillStyle = hill;
-      g.beginPath();
-      g.arc(W * 0.8, H * 1.15, 330, 0, 7);
-      g.fill();
-      g.fillStyle = "#ffffff1f";
-      g.beginPath();
-      g.arc(W * 0.42, H * 1.35, 400, 0, 7);
-      g.fill();
+      if (typeof pc.wallpaper === "object") {
+        drawPhoto(g, pc.wallpaper.photo, 0, 0, W, H);
+        g.fillStyle = "#0b102e33";
+        g.fillRect(0, 0, W, H);
+      } else {
+        const [back, hill] = WALLPAPERS[pc.wallpaper];
+        g.fillStyle = back;
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = hill;
+        g.beginPath();
+        g.arc(W * 0.8, H * 1.15, 330, 0, 7);
+        g.fill();
+        g.fillStyle = "#ffffff1f";
+        g.beginPath();
+        g.arc(W * 0.42, H * 1.35, 400, 0, 7);
+        g.fill();
+      }
       ICONS.forEach((id, i) => {
         const slot = deskSlot(i);
         icon(id, slot.x, slot.y, slot.w);
         label(T[id], slot.x + 36, slot.y + 90, 19, "#fff", { align: "center", weight: 600, width: 100 });
       });
-      pc.received.slice(-4).forEach((name, i) => {
+      shownFiles().forEach((name, i) => {
         const x = 140, y = 18 + i * 114;
+        if (pc.pick === name) box(fileSlot(i).x, fileSlot(i).y, fileSlot(i).w, fileSlot(i).h, 12, "#ffffff33");
         drawThumb(name, x, y);
         label(name, x + 36, y + 80, 15, "#fff", { align: "center", weight: 600, width: 150 });
         label(T.saved, x + 36, y + 99, 13, "#d6f7f3", { align: "center", width: 150 });
@@ -632,6 +689,15 @@
       return;
     }
     const win = [...pc.windows].reverse().find((w) => inside(pc, w));
+    const file = !win && fileAt(pc);
+    if (file) {
+      const again = pc.pick === file && Date.now() - pc.pickAt < 600;
+      pc.pick = file;
+      pc.pickAt = Date.now();
+      if (again) openFile(file);
+      return;
+    }
+    pc.pick = null;
     if (!win) {
       ICONS.forEach((id, i) => {
         const slot = deskSlot(i);
@@ -849,7 +915,9 @@
     else if (msg.type === "mouse_up") pc.drag = null;
     else if (msg.type === "click" && msg.button === "right") {
       pc.start = false;
-      pc.menu = pc.show ? null : { x: pc.x, y: pc.y };
+      const win = [...pc.windows].reverse().find((w) => inside(pc, w));
+      const file = !win && fileAt(pc);
+      pc.menu = pc.show ? null : { x: pc.x, y: pc.y, target: file ? { file } : win ? { win } : null };
     } else if (msg.type === "click") {
       press();
       pc.drag = null;

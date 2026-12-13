@@ -141,7 +141,7 @@
     tr: {
       appTitle: "DeskLink — Uzaktan Kontrol",
       brandBadge: "Bilgisayarın cebinde",
-      subtitle: "Bilgisayardaki DeskLink penceresinde Bağlan'ı aç ve QR kodu okut. Ya da adresi ve PIN'i buraya yaz.",
+      subtitle: "Bilgisayarda DeskLink'i aç. Bağlan sayfasındaki QR kodu aşağıdaki düğmeyle ya da telefonun kamerasıyla okut; istersen bilgileri elle yaz.",
       hostLabel: "Bilgisayar Adresi (IP:Port)",
       hostPlaceholder: "Örn: 192.168.1.35:8765",
       pinLabel: "Güvenlik PIN'i",
@@ -255,7 +255,7 @@
     en: {
       appTitle: "DeskLink — Remote Control",
       brandBadge: "Your computer, in your pocket",
-      subtitle: "Open Connect in the DeskLink window on your computer and scan the QR code. Or type the address and PIN here.",
+      subtitle: "Open DeskLink on your computer. Scan the QR code on its Connect page with the button below or your phone's camera, or type the details.",
       hostLabel: "Computer Address (IP:Port)",
       hostPlaceholder: "e.g. 192.168.1.35:8765",
       pinLabel: "Security PIN",
@@ -369,7 +369,7 @@
     de: {
       appTitle: "DeskLink — Fernsteuerung",
       brandBadge: "Dein Computer in der Tasche",
-      subtitle: "Öffne im DeskLink-Fenster auf dem Computer „Verbinden“ und scanne den QR-Code. Oder gib Adresse und PIN hier ein.",
+      subtitle: "Öffne DeskLink auf dem Computer. Scanne den QR-Code auf der Seite „Verbinden“ mit dem Knopf unten oder der Kamera-App, oder gib die Daten ein.",
       hostLabel: "Computer-Adresse (IP:Port)",
       hostPlaceholder: "z. B. 192.168.1.35:8765",
       pinLabel: "Sicherheits-PIN",
@@ -1818,6 +1818,7 @@
   };
   if (window.DeskLinkFeatures) window.DeskLinkFeatures.init(window.DeskLinkApp);
   if (window.DeskLinkPanel) window.DeskLinkPanel.init(window.DeskLinkApp);
+  if (window.DeskLinkScanner) window.DeskLinkScanner.init(window.DeskLinkApp);
 
   // Opened from a pairing link: the secret is after "#", so no server saw it.
   const pairing = window.DeskLinkRemote ? window.DeskLinkRemote.parseCode(location.hash) : null;

@@ -62,9 +62,11 @@
 
 ## Hızlı başlangıç
 
+Sitede önce tıklayarak deneyebileceğin [adım adım bir kılavuz](https://isaayan.github.io/DeskLink/tr/#how) var.
+
 1. DeskLink'i [Releases](https://github.com/isaayan/DeskLink/releases/latest) sayfasından indir veya [kaynaktan çalıştır](#kaynaktan-çalıştırma).
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
-3. **Bağlan** sayfasında telefonun nerede olduğunu seç ve o QR kodu okut:
+3. **Bağlan** sayfasında telefonun nerede olduğunu seç ve o QR kodu telefonun kamerasıyla ya da DeskLink uygulamasındaki **QR kodu tara** ile okut. Adresi ve PIN'i elle yazmak da olur.
    - **Aynı Wi-Fi**, telefon bilgisayarın Wi-Fi'ındayken çalışır. Pencere ağın adını da yazar.
    - **Her yerden**, mobil veride, başka bir Wi-Fi'da ya da evde çalışır. Bir kez açman yeter; bilgisayar her bağlantı için onayını ister. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
 4. Sadece dosya mı lazım? Telefonda **Bağlan** yerine **Dosyalar** ile bağlan. Başka bir bilgisayardan **Ayarlar > Başka bir bilgisayara bağlan**'ı ya da [web uygulamasını](https://isaayan.github.io/DeskLink/app/) herhangi bir tarayıcıda aç.
