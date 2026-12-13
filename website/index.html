@@ -28,7 +28,8 @@
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DeskLink","url":"https://isaayan.github.io/DeskLink/","description":"Free, open-source remote desktop and file transfer. Control a Windows, macOS or Linux computer from your phone or another computer, and send files and folders both ways, on your Wi-Fi or from anywhere.","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, iOS (browser)","downloadUrl":"https://github.com/isaayan/DeskLink/releases/latest","image":"https://isaayan.github.io/DeskLink/images/social.png","screenshot":"https://isaayan.github.io/DeskLink/images/remote-en.png","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"isaayan","url":"https://github.com/isaayan"},"sameAs":["https://github.com/isaayan/DeskLink"],"softwareVersion":"3.3.0","applicationSubCategory":"Remote desktop","featureList":["Type on the computer by voice, for example to Claude","Control panel with live processor, memory and graphics card load and temperatures, and custom buttons","Control your computer from your phone or another computer","Send files and folders between phone and computer, both ways","Files-only connections without the screen","End-to-end encryption on the same Wi-Fi and from anywhere; the PIN never crosses the network","Encrypted access from anywhere, approved on the computer","Per-device permissions: full control, watch only or files only","Touchpad, keyboard, presentation remote and media keys","Wake-on-LAN, lock, sleep, restart and shut down","Works on strict networks through an encrypted relay","Sharp picture when the screen is still, with pinch to zoom"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DeskLink","url":"https://isaayan.github.io/DeskLink/","description":"Free, open-source remote desktop and file transfer. Control a Windows, macOS or Linux computer from your phone or another computer, and send files and folders both ways, on your Wi-Fi or from anywhere.","inLanguage":"en","applicationCategory":"UtilitiesApplication","operatingSystem":"Windows, macOS, Linux, Android, iOS (browser)","downloadUrl":"https://github.com/isaayan/DeskLink/releases/latest","image":"https://isaayan.github.io/DeskLink/images/social.png","screenshot":"https://isaayan.github.io/DeskLink/images/remote-en.png","license":"https://opensource.org/licenses/MIT","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"isaayan","url":"https://github.com/isaayan"},"sameAs":["https://github.com/isaayan/DeskLink"],"softwareVersion":"3.3.0","applicationSubCategory":"Remote desktop","featureList":["Scan the QR code in the app to connect without typing","Step-by-step setup guide","Type on the computer by voice, for example to Claude","Control panel with live processor, memory and graphics card load and temperatures, and custom buttons","Control your computer from your phone or another computer","Send files and folders between phone and computer, both ways","Files-only connections without the screen","End-to-end encryption on the same Wi-Fi and from anywhere; the PIN never crosses the network","Encrypted access from anywhere, approved on the computer","Per-device permissions: full control, watch only or files only","Touchpad, keyboard, presentation remote and media keys","Wake-on-LAN, lock, sleep, restart and shut down","Works on strict networks through an encrypted relay","Sharp picture when the screen is still, with pinch to zoom"]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"HowTo","name":"How to control your computer from your phone with DeskLink","inLanguage":"en","totalTime":"PT2M","tool":[{"@type":"HowToTool","name":"Phone"},{"@type":"HowToTool","name":"Computer"}],"step":[{"@type":"HowToStep","position":1,"name":"Download DeskLink","text":"Get the file for your computer from the Releases page. It is free and needs no account.","url":"https://isaayan.github.io/DeskLink/#how"},{"@type":"HowToStep","position":2,"name":"Open it","text":"Windows or macOS may warn you because the file is not signed yet. On Windows click More info, then Run anyway; on macOS right-click and choose Open.","url":"https://isaayan.github.io/DeskLink/#how"},{"@type":"HowToStep","position":3,"name":"Allow it on your network","text":"Allow DeskLink on private networks when the firewall asks.","url":"https://isaayan.github.io/DeskLink/#how"},{"@type":"HowToStep","position":4,"name":"Open Connect, pick Same Wi-Fi","text":"The DeskLink window shows a QR code and the name of the Wi-Fi your phone must be on.","url":"https://isaayan.github.io/DeskLink/#how"},{"@type":"HowToStep","position":5,"name":"Scan it with your phone","text":"Use your phone's camera, or Scan the QR code in the DeskLink app. DeskLink opens in the browser, with nothing to install.","url":"https://isaayan.github.io/DeskLink/#how"},{"@type":"HowToStep","position":6,"name":"You are in","text":"Your screen is live on your phone. From anywhere, turn on Access from anywhere and approve the phone on the computer.","url":"https://isaayan.github.io/DeskLink/#how"}]}</script>
   <link rel="preload" href="fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -39,6 +40,7 @@
       <nav>
         <a class="logo" href="./"><img src="icon.svg" width="36" height="36" alt="">DeskLink</a>
         <a class="page" href="#features">Features</a>
+        <a class="page" href="#how">How to start</a>
         <a class="page" href="#download">Download</a>
         <a class="page" href="https://github.com/isaayan/DeskLink">GitHub</a>
         <div class="give">
@@ -83,14 +85,28 @@
   </div>
 
   <main>
-    <section class="band" id="how">
+    <section class="band guide" id="how">
       <div class="wrap">
-        <h2>Connected in three steps</h2>
-        <ol class="steps">
-          <li><h3>Open DeskLink</h3><p>Start it on your computer. Its window shows a QR code for each way to connect.</p></li>
-          <li><h3>Scan the QR code</h3><p>Pick Same Wi-Fi when your phone is on your Wi-Fi, or Anywhere when it is on mobile data or somewhere else. The window names the Wi-Fi to use. DeskLink opens in your browser, with nothing to install.</p></li>
-          <li><h3>Take control</h3><p>Tap, drag, scroll and type. Your screen is live on your phone.</p></li>
-        </ol>
+        <h2>How to start, step by step</h2>
+        <p class="lead">Try it once here. On your own computer it goes the same way and takes about two minutes.</p>
+        <div class="guide-pick">
+          <div class="seg" role="group" aria-label="Your phone is"><span class="seg-label">Your phone is</span><button type="button" data-path="wifi" aria-pressed="true">On the same Wi-Fi</button><button type="button" data-path="anywhere" aria-pressed="false">Anywhere else</button></div>
+          <div class="seg" role="group" aria-label="Your computer runs"><span class="seg-label">Your computer runs</span><button type="button" data-os="win" aria-pressed="true">Windows</button><button type="button" data-os="mac" aria-pressed="false">macOS</button><button type="button" data-os="linux" aria-pressed="false">Linux</button></div>
+        </div>
+        <div class="guide-box">
+          <ol class="guide-steps" aria-label="Guide steps">
+            <li><button type="button" aria-current="step"><span class="gs-title">Download DeskLink</span><span class="gs-text">Get the file for your computer from the Releases page. It is free and needs no account.</span></button></li>
+            <li><button type="button"><span class="gs-title">Open it</span><span class="gs-text">Windows may warn you because the file is not signed yet. Click More info, then Run anyway.</span></button></li>
+            <li><button type="button"><span class="gs-title">Allow it on your network</span><span class="gs-text">Windows Firewall asks once. Keep Private networks ticked and click Allow.</span></button></li>
+            <li><button type="button"><span class="gs-title">Open Connect, pick Same Wi-Fi</span><span class="gs-text">The DeskLink window shows a QR code and the name of the Wi-Fi your phone must be on.</span></button></li>
+            <li><button type="button"><span class="gs-title">Scan it with your phone</span><span class="gs-text">Use your phone's camera, or Scan the QR code in the DeskLink app. DeskLink opens in the browser, with nothing to install.</span></button></li>
+            <li><button type="button"><span class="gs-title">You are in</span><span class="gs-text">Your screen is live on your phone. Next time, open the same page and it connects by itself.</span></button></li>
+          </ol>
+          <div class="guide-stage">
+            <div class="guide-screen" aria-live="polite"></div>
+            <div class="guide-nav"><button class="btn line" type="button" data-guide="prev">Back</button><span data-guide="count">1 / 6</span><button class="btn" type="button" data-guide="next">Next</button></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -171,44 +187,52 @@
       </div>
     </section>
 
-    <section class="band" id="anywhere">
+    <section class="band away" id="anywhere">
       <div class="wrap">
-        <h2>Away from home, too</h2>
-        <p class="lead">Turn on Access from anywhere and pair your phone once with a QR code. After that it connects over mobile data or any Wi-Fi, through an encrypted direct link.</p>
-        <div class="list">
-          <div><h3>From anywhere</h3><p>No need to be on the same network first, and strict office or mobile networks work too. The servers in between only pass along encrypted data and cannot see your screen, keys or files.</p></div>
-          <div><h3>Files, both ways</h3><p>Find the report you left on your desktop, search by name, and send photos or whole folders to the computer. Up to 4 GB a file.</p></div>
-          <div><h3>You say yes</h3><p>Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything.</p></div>
-          <div><h3>Power and wake</h3><p>Lock, sleep, restart or shut down, with 15 seconds to change your mind. Turn it back on with Wake-on-LAN; DeskLink checks which settings your computer needs.</p></div>
+        <div class="away-intro">
+          <h2>Away from home, too</h2>
+          <p class="lead">Turn on Access from anywhere and pair your phone once with a QR code. After that it connects over mobile data or any Wi-Fi, through an encrypted direct link.</p>
+          <svg class="route" viewBox="0 0 360 120" aria-hidden="true">
+          <rect x="8" y="18" width="52" height="88" rx="12" class="r-dev"/><rect x="16" y="30" width="36" height="58" rx="4" class="r-scr"/>
+          <path d="M70 62 C130 0, 230 124, 282 60" class="r-path"/>
+          <circle cx="176" cy="61" r="20" class="r-lock-bg"/><path d="M169 61v-5a7 7 0 0 1 14 0v5" class="r-lock"/><rect x="166" y="60" width="20" height="14" rx="3" class="r-lock-body"/>
+          <rect x="286" y="26" width="66" height="48" rx="6" class="r-dev"/><rect x="293" y="33" width="52" height="34" rx="3" class="r-scr"/><path d="M276 84h86" class="r-base"/>
+        </svg>
+          <div class="actions"><a class="btn" href="app/">Open the phone app</a><a class="btn line" href="https://github.com/isaayan/DeskLink/blob/main/docs/REMOTE_ACCESS.md">How it works</a></div>
         </div>
-        <p class="lead"><a href="app/">Open the phone app in your browser</a> · <a href="https://github.com/isaayan/DeskLink/blob/main/docs/REMOTE_ACCESS.md">How it works, and what waking needs</a></p>
+        <ul class="feat">
+          <li><span class="ic c-sea" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg></span><h3>From anywhere</h3><p>No need to be on the same network first, and strict office or mobile networks work too. The servers in between only pass along encrypted data and cannot see your screen, keys or files.</p></li>
+          <li><span class="ic c-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4v13M3 13l4 4 4-4M17 20V7M13 11l4-4 4 4"/></svg></span><h3>Files, both ways</h3><p>Find the report you left on your desktop, search by name, and send photos or whole folders to the computer. Up to 4 GB a file.</p></li>
+          <li><span class="ic c-lilac" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.4-3 7.8-7 9-4-1.2-7-4.6-7-9V6l7-3Z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span><h3>You say yes</h3><p>Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything.</p></li>
+          <li><span class="ic c-coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></svg></span><h3>Power and wake</h3><p>Lock, sleep, restart or shut down, with 15 seconds to change your mind. Turn it back on with Wake-on-LAN; DeskLink checks which settings your computer needs.</p></li>
+        </ul>
       </div>
     </section>
 
-    <section class="band" id="your-way">
+    <section class="band rules" id="your-way">
       <div class="wrap">
         <h2>Your devices, your rules</h2>
         <p class="lead">Use it the way that suits you. Every choice is a setting on your computer, and the safe one is the default.</p>
-        <div class="list">
-          <div><h3>Phone or computer</h3><p>Phone to computer, computer to computer, or send a file from the computer to the phone. The same app runs on all of them.</p></div>
-          <div><h3>Just the files</h3><p>Connect for files only, without the screen. Drag files and folders onto the page to send them.</p></div>
-          <div><h3>What each device may do</h3><p>Full control, watch the screen only, or files only. Choose shared folders, where received files go, a size limit, and whether programs are refused.</p></div>
-          <div><h3>Browser or app</h3><p>Open it in any browser with nothing to install, or get the app for Android, Windows, macOS or Linux.</p></div>
-        </div>
+        <ul class="feat four">
+          <li><span class="ic c-navy" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="14" height="10" rx="2"/><path d="M6 18h6"/><rect x="17" y="8" width="5" height="12" rx="1.5"/></svg></span><h3>Phone or computer</h3><p>Phone to computer, computer to computer, or send a file from the computer to the phone. The same app runs on all of them.</p></li>
+          <li><span class="ic c-navy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></span><h3>Just the files</h3><p>Connect for files only, without the screen. Drag files and folders onto the page to send them.</p></li>
+          <li><span class="ic c-navy" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><h3>What each device may do</h3><p>Full control, watch the screen only, or files only. Choose shared folders, where received files go, a size limit, and whether programs are refused.</p></li>
+          <li><span class="ic c-navy" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></svg></span><h3>Browser or app</h3><p>Open it in any browser with nothing to install, or get the app for Android, Windows, macOS or Linux.</p></li>
+        </ul>
       </div>
     </section>
 
-    <section class="band">
+    <section class="band rest">
       <div class="wrap">
         <h2>And the rest</h2>
-        <div class="list">
-          <div><h3>Keyboard and shortcuts</h3><p>Type, undo, switch tabs and move between windows.</p></div>
-          <div><h3>You stay in charge</h3><p>Switch to view-only, remove a phone, or disconnect everyone from the computer.</p></div>
-          <div><h3>Several displays</h3><p>Switch between the screens connected to your computer.</p></div>
-          <div><h3>Three languages</h3><p>English, Turkish and German, in light or dark.</p></div>
-          <div><h3>Sharp when it stops</h3><p>The picture stays quick while things move and turns sharp as soon as they stop. Pinch to zoom in and slide around.</p></div>
-          <div><h3>One clear window</h3><p>On the computer, one window holds it all: how to connect, paired phones, shared files, waking and settings.</p></div>
-        </div>
+        <ul class="feat compact">
+          <li><span class="ic c-indigo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></span><h3>Keyboard and shortcuts</h3><p>Type, undo, switch tabs and move between windows.</p></li>
+          <li><span class="ic c-coral" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></span><h3>You stay in charge</h3><p>Switch to view-only, remove a phone, or disconnect everyone from the computer.</p></li>
+          <li><span class="ic c-sea" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="12" height="9" rx="1.5"/><rect x="10" y="9" width="12" height="9" rx="1.5"/></svg></span><h3>Several displays</h3><p>Switch between the screens connected to your computer.</p></li>
+          <li><span class="ic c-sun" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 7M11 5c-.7 3.5-3 6.5-6.5 8"/><path d="m13 21 4-9 4 9M14.5 18h5"/></svg></span><h3>Three languages</h3><p>English, Turkish and German, in light or dark.</p></li>
+          <li><span class="ic c-lilac" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.5-4.5M11 8v6M8 11h6"/></svg></span><h3>Sharp when it stops</h3><p>The picture stays quick while things move and turns sharp as soon as they stop. Pinch to zoom in and slide around.</p></li>
+          <li><span class="ic c-indigo" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></span><h3>One clear window</h3><p>On the computer, one window holds it all: how to connect, paired phones, shared files, waking and settings.</p></li>
+        </ul>
       </div>
     </section>
 
@@ -258,6 +282,7 @@
     </section>
   </main>
   <script src="demo/pc.js"></script>
+  <script src="guide.js"></script>
 <script src="give.js"></script>
 </body>
 </html>

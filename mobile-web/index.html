@@ -29,6 +29,7 @@
     <symbol id="icon-linked-screens" viewBox="0 0 24 24"><rect x="2.5" y="4" width="14" height="11" rx="2"/><path d="M7 19h5m-2.5-4v4"/><rect x="15.5" y="10" width="6" height="10" rx="1.5"/><path d="M17.5 17.5h2"/></symbol>
     <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
     <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"/></symbol>
+    <symbol id="icon-qr" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2"/></symbol>
     <symbol id="icon-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
     <symbol id="icon-eye-off" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.2A10.7 10.7 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.1 3.7M6.2 6.2C3.5 8 2 12 2 12s3.6 6 10 6c1 0 2-.2 2.8-.5"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
     <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
@@ -103,6 +104,11 @@
         <button class="connect-tab active" type="button" role="tab" data-connect-tab="local" data-f="tabLocal">Aynı ağ</button>
         <button class="connect-tab" type="button" role="tab" data-connect-tab="remote" data-f="tabRemote">Her yerden</button>
       </div>
+
+      <button id="scanQrBtn" class="scan-qr-btn" type="button">
+        <svg class="ui-icon"><use href="#icon-qr"/></svg>
+        <span class="scan-qr-text"><span data-f="scanQr">QR kodu tara</span><small data-f="scanQrSub">Bilgisayardaki DeskLink penceresinde</small></span>
+      </button>
 
       <div id="localPanel">
       <div class="field">
@@ -415,6 +421,21 @@
     </div>
   </div>
 
+  <div id="scanModal" class="modal-backdrop sheet-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 id="scanTitle" data-f="scanTitle">QR kodu tara</h3>
+        <button id="closeScanModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="scan-view">
+        <video id="scanVideo" class="hidden" playsinline muted></video>
+        <span class="scan-frame" aria-hidden="true"></span>
+      </div>
+      <p id="scanState" class="modal-help" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
   <div id="dlNotice" class="dl-notice hidden" role="status" aria-live="polite"></div>
 
   <!-- SETTINGS & MEDIA SHEET / DRAWER -->
@@ -525,7 +546,7 @@
   <script>
     // Load in order. From the computer the files are under assets/; elsewhere next to this page.
     (function () {
-      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "panel.js", "app.js"], base = "assets/";
+      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "panel.js", "scanner.js", "app.js"], base = "assets/";
       function load(i) {
         if (i >= files.length) return;
         var script = document.createElement("script");
