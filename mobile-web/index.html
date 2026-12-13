@@ -129,6 +129,7 @@
 
       <button id="connectBtn" class="btn-primary" type="button"><span data-i18n="connect">Bilgisayara Bağlan</span><svg class="ui-icon"><use href="#icon-arrow-right"/></svg></button>
       <button id="connectFilesBtn" class="btn-secondary" type="button"><svg class="ui-icon"><use href="#icon-folder"/></svg><span data-f="filesOnlyConnect">Yalnızca dosyalar</span></button>
+      <button id="connectPanelBtn" class="btn-secondary" type="button"><svg class="ui-icon"><use href="#icon-gauge"/></svg><span data-f="panelOnlyConnect">Yalnızca panel</span></button>
 
         <div class="tip-box">
           <strong data-i18n="tip">İpucu:</strong> <span data-i18n="tipText">Bilgisayarda DeskLink penceresini açtıktan sonra IP ve PIN'i gir — otomatik kaydedilir.</span>
@@ -349,6 +350,8 @@
       <div class="sheet-handle" aria-hidden="true"></div>
       <div class="modal-header">
         <h3 id="panelTitle" data-p="panel">Panel</h3>
+        <button id="panelVoice" class="seg-btn panel-only-btn" type="button"><svg class="ui-icon"><use href="#icon-mic"/></svg><span data-p="voice">Sesle</span></button>
+        <button id="panelShowScreen" class="seg-btn panel-only-btn" type="button" data-p="showScreen">Ekranı göster</button>
         <button id="closePanelModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-p-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
       </div>
       <div class="deck-clock" aria-live="off"><span id="deckTime">--:--</span><span id="deckDate"></span></div>
@@ -418,6 +421,7 @@
         <button id="pairYesBtn" class="btn-primary" type="button" data-f="pairYes">Eşleş ve bağlan</button>
       </div>
       <button id="pairFilesBtn" class="link-btn" type="button" data-f="pairFiles">Yalnızca dosyalar için eşleş</button>
+      <button id="pairPanelBtn" class="link-btn" type="button" data-f="pairPanel">Eşleş ve yalnızca paneli aç</button>
     </div>
   </div>
 

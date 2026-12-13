@@ -193,11 +193,18 @@
   // The real app keeps only a key made from the PIN; any stand-in will do here.
   window.DeskLinkSecure = { SecureSocket: DemoSocket, pinKey: (pin) => `demo-${String(pin).length}` };
 
-  window.addEventListener("load", () => {
-    const viewport = document.getElementById("viewport");
+  // Connect to the pretend computer; the page calls this again if the visitor disconnected.
+  window.DeskLinkDemoConnect = () => {
+    if (!document.getElementById("remoteScreen").classList.contains("hidden")) return;
+    document.querySelector('[data-connect-tab="local"]')?.click();
     document.getElementById("hostInput").value = "192.168.1.20:8765";
     document.getElementById("pinInput").value = "482917";
     document.getElementById("connectBtn").click();
+  };
+
+  window.addEventListener("load", () => {
+    const viewport = document.getElementById("viewport");
+    window.DeskLinkDemoConnect();
 
     // Let a mouse do what a finger does: tap, hold and drag.
     let pressed = false;

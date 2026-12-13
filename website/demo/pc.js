@@ -919,7 +919,14 @@
       const file = !win && fileAt(pc);
       pc.menu = pc.show ? null : { x: pc.x, y: pc.y, target: file ? { file } : win ? { win } : null };
     } else if (msg.type === "click") {
-      press();
+      // The trackpad's double-click button sends one click with count 2.
+      const win = [...pc.windows].reverse().find((w) => inside(pc, w));
+      const file = msg.count === 2 && !win && fileAt(pc);
+      if (file) {
+        pc.menu = null;
+        pc.pick = file;
+        openFile(file);
+      } else press();
       pc.drag = null;
     } else if (msg.type === "scroll" && top()?.id === "slides" && Math.abs(msg.dy) > 30) turn(msg.dy < 0 ? 1 : -1);
     else if (msg.type === "type") write(msg.text);
@@ -999,10 +1006,21 @@
   });
 
   // Take the demo phone to the screen the visitor asked about.
-  function drivePhone(id) {
+  function drivePhone(id, tries = 0) {
     let doc = null;
-    try { doc = document.querySelector(".demo-phone iframe").contentDocument; } catch {}
-    if (!doc || !doc.getElementById("remoteScreen") || doc.getElementById("remoteScreen").classList.contains("hidden")) return;
+    let win = null;
+    try {
+      win = document.querySelector(".demo-phone iframe").contentWindow;
+      doc = win.document;
+    } catch {}
+    if (!doc || !doc.getElementById("remoteScreen")) return;
+    if (doc.getElementById("remoteScreen").classList.contains("hidden")) {
+      // The visitor disconnected the demo phone: connect it again, then carry on.
+      if (tries > 8) return;
+      if (tries === 0) win.DeskLinkDemoConnect?.();
+      setTimeout(() => drivePhone(id, tries + 1), 250);
+      return;
+    }
     doc.querySelectorAll(".modal-backdrop:not(.hidden)").forEach((sheet) => sheet.classList.add("hidden"));
     if (!doc.getElementById("presenterScreen").classList.contains("hidden")) doc.getElementById("closePresenter").click();
     const trackpad = !doc.getElementById("touchpadStrip").classList.contains("hidden");
@@ -1011,8 +1029,46 @@
     if (target) doc.getElementById(target).click();
   }
 
+  // Received files also open from the computer itself, as they would at a desk.
+  const stagePoint = (e) => {
+    const r = stage.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
+  };
+  const stageFile = (p) => !pc.windows.some((w) => inside(p, w)) && fileAt(p);
+  stage.addEventListener("dblclick", (e) => {
+    const file = stageFile(stagePoint(e));
+    if (!file) return;
+    pc.menu = null;
+    pc.pick = file;
+    openFile(file);
+    dirty = true;
+  });
+  stage.addEventListener("contextmenu", (e) => {
+    const p = stagePoint(e);
+    const file = stageFile(p);
+    if (!file) return;
+    e.preventDefault();
+    moveTo(p.x, p.y);
+    pc.menu = { x: p.x, y: p.y, target: { file } };
+    dirty = true;
+  });
+
   // People will click the computer first, so point them to the phone.
-  stage.addEventListener("click", () => {
+  stage.addEventListener("click", (e) => {
+    const p = stagePoint(e);
+    const popup = pc.menu && popupRect();
+    if (popup && inside(p, popup)) {
+      moveTo(p.x, p.y);
+      press();
+      dirty = true;
+      return;
+    }
+    if (stageFile(p)) {
+      pc.menu = null;
+      pc.pick = stageFile(p);
+      dirty = true;
+      return;
+    }
     hint.textContent = T.poke;
     const phone = document.querySelector(".demo-phone");
     phone.classList.remove("look");

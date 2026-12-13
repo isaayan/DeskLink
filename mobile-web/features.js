@@ -550,6 +550,10 @@
       filesOnlyBtn.type = "button";
       filesOnlyBtn.addEventListener("click", () => app.connectRemote(pc, "files"));
       actions.appendChild(filesOnlyBtn);
+      const panelOnlyBtn = el("button", "seg-btn", t("panelOnlyBtn"));
+      panelOnlyBtn.type = "button";
+      panelOnlyBtn.addEventListener("click", () => app.connectRemote(pc, "panel"));
+      actions.appendChild(panelOnlyBtn);
       if (pc.wake && pc.wake.mac) {
         const wake = el("button", "seg-btn", t("wakeBtn"));
         wake.type = "button";
@@ -851,6 +855,12 @@
     }
     $("closeFilesModal").addEventListener("click", closeFilesSheet);
     $("connectFilesBtn").addEventListener("click", () => app.connectLocal("files"));
+    $("connectPanelBtn").addEventListener("click", () => app.connectLocal("panel"));
+    $("pairPanelBtn").addEventListener("click", () => {
+      const target = pendingPairing;
+      closePairing();
+      if (target) app.connectRemote(target, "panel");
+    });
     $("pairFilesBtn").addEventListener("click", () => {
       const target = pendingPairing;
       closePairing();

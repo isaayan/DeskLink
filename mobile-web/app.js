@@ -857,9 +857,10 @@
   }
 
   // ===== Connection & Unlimited Auto-Reconnect =====
+  const MODES = ["screen", "files", "panel"];
   function connect(host, pin, mode = "screen") {
     clearError();
-    currentMode = mode === "files" ? "files" : "screen";
+    currentMode = MODES.includes(mode) ? mode : "screen";
     const cleanHost = normalizeHost(host);
     if (!cleanHost) {
       showError(translations[currentLanguage].hostRequired);
@@ -885,7 +886,7 @@
     clearError();
     if (!window.DeskLinkRemote) return;
     currentRemote = target;
-    currentMode = mode === "files" ? "files" : "screen";
+    currentMode = MODES.includes(mode) ? mode : "screen";
     intentionalClose = false;
     openSocket(true);
   }
@@ -920,7 +921,7 @@
       socket = currentRemote
         ? new window.DeskLinkRemote.RemoteSocket(currentRemote, {
           onPaired: remotePaired,
-          mode: currentMode,
+          mode: currentMode === "files" ? "files" : "screen", // Panel only is a screen link with no picture.
           onWaiting: (seconds) => features() && features().notice(features().t("waitingApproval", { s: seconds }), null, null, seconds * 1000),
         })
         : new window.DeskLinkSecure.SecureSocket(url, currentPin);
@@ -961,6 +962,8 @@
       }
       connectScreen.classList.add("hidden");
       remoteScreen.classList.remove("hidden");
+      // Panel only: ask for no picture before the first one is made.
+      if (currentMode === "panel") sendCmd({ type: "video", on: false });
       applyLanguage(currentLanguage);
       statusDot.classList.remove("reconnecting");
       updateStatusLabel();

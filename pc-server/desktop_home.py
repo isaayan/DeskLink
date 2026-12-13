@@ -3,6 +3,7 @@
 Every page opens inside the one window; nothing here opens a second window.
 """
 
+import sys
 import threading
 import tkinter as tk
 import webbrowser
@@ -55,6 +56,15 @@ TEXT: Dict[str, Dict[str, str]] = {
         "other_pc": "Başka bir bilgisayara bağlan",
         "other_pc_help": "Bu bilgisayardan başka bir DeskLink bilgisayarını kontrol et ya da dosya alışverişi yap. Web uygulaması tarayıcında açılır.",
         "open_web_app": "Web uygulamasını aç",
+        "second": "Telefonu ikinci ekran yap",
+        "second_help_win": "Windows'a sanal bir ekran ekle: ücretsiz, açık kaynak ve imzalı Virtual Display Driver bunu yapar. Kurunca telefonda ekran düğmesine dokun ve yeni ekranı seç; telefon o ekranı gösterir, dokunarak kullanırsın.",
+        "second_help_mac": "Mac'e sanal bir ekran ekle: ücretsiz BetterDisplay uygulamasında yeni bir sanal ekran oluştur. Sonra telefonda ekran düğmesine dokun ve yeni ekranı seç.",
+        "second_help_linux": "Linux'ta sanal ekran ekleme yolu masaüstüne göre değişir. Rehberdeki adımları izle, sonra telefonda ekran düğmesinden yeni ekranı seç.",
+        "second_count": "Şu an {count} ekran görünüyor.",
+        "second_get": "Sürücüyü indir",
+        "second_get_mac": "BetterDisplay'i aç",
+        "second_copy": "Kurulum komutunu kopyala",
+        "second_guide": "Rehberi aç",
         "status_online": "Çalışıyor",
         "status_starting": "Başlıyor",
         "status_error": "Sunucu hatası",
@@ -101,11 +111,25 @@ TEXT: Dict[str, Dict[str, str]] = {
         "other_pc": "Connect to another computer",
         "other_pc_help": "Control another DeskLink computer from this one, or swap files with it. The web app opens in your browser.",
         "open_web_app": "Open the web app",
+        "second": "Use your phone as a second screen",
+        "second_help_win": "Add a virtual screen to Windows: the free, open-source and signed Virtual Display Driver does it. Once it is in, tap the screen button on your phone and pick the new screen; the phone shows it and you use it by touch.",
+        "second_help_mac": "Add a virtual screen to your Mac: create one in the free BetterDisplay app. Then tap the screen button on your phone and pick the new screen.",
+        "second_help_linux": "On Linux the way to add a virtual screen depends on the desktop. Follow the guide, then pick the new screen with the screen button on your phone.",
+        "second_count": "{count} screens are visible now.",
+        "second_get": "Get the driver",
+        "second_get_mac": "Open BetterDisplay",
+        "second_copy": "Copy the install command",
+        "second_guide": "Open the guide",
         "status_online": "Running",
         "status_starting": "Starting",
         "status_error": "Server error",
     },
 }
+VDD_URL = "https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest"
+VDD_WINGET = "winget install --id=VirtualDrivers.Virtual-Display-Driver -e"
+BETTERDISPLAY_URL = "https://github.com/waydabber/BetterDisplay/releases/latest"
+SECOND_SCREEN_GUIDE = "https://github.com/isaayan/DeskLink/blob/main/docs/SECOND_SCREEN.md"
+
 TEXT["de"] = dict(TEXT["en"], **{
     "nav_connect": "Verbinden",
     "nav_remote": "Überall",
@@ -346,4 +370,32 @@ class Home:
         row = tk.Frame(card, bg=COLORS["surface"])
         row.pack(fill="x", padx=22, pady=(0, 20))
         button(row, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL), self.fonts).pack(side="left")
+        self._second_screen(body)
         tk.Frame(body, bg=COLORS["bg"], height=18).pack()
+
+    def _second_screen(self, body) -> None:
+        """How to give the phone a screen of its own; DeskLink then shows it like any other."""
+        card = self.card(body)
+        self.text(card, self.t("second"), 12, "text", True, pady=(18, 4))
+        platform = "win" if sys.platform == "win32" else "mac" if sys.platform == "darwin" else "linux"
+        self.text(card, self.t(f"second_help_{platform}"), 10, pady=(0, 6))
+        try:
+            count = max(1, len(server.state.get_monitors()) - 1)  # The first entry is "all screens".
+        except Exception:
+            count = 1
+        self.text(card, self.t("second_count", count=count), 10, pady=(0, 12))
+        row = tk.Frame(card, bg=COLORS["surface"])
+        row.pack(fill="x", padx=22, pady=(0, 20))
+        if platform == "win":
+            button(row, self.t("second_get"), lambda: webbrowser.open(VDD_URL), self.fonts, "primary").pack(side="left")
+            button(row, self.t("second_copy"), self._copy_second_command, self.fonts).pack(side="left", padx=(8, 0))
+        elif platform == "mac":
+            button(row, self.t("second_get_mac"), lambda: webbrowser.open(BETTERDISPLAY_URL), self.fonts, "primary").pack(side="left")
+        button(row, self.t("second_guide"), lambda: webbrowser.open(SECOND_SCREEN_GUIDE), self.fonts).pack(side="left", padx=(8, 0))
+
+    def _copy_second_command(self) -> None:
+        try:
+            self.gui.root.clipboard_clear()
+            self.gui.root.clipboard_append(VDD_WINGET)
+        except tk.TclError:
+            pass

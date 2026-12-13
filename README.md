@@ -31,7 +31,8 @@
 | **You say yes** | Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
 | **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
 | **Type by voice** | Tap the microphone and talk; your words are typed on the computer wherever the cursor is, for example a message to Claude. Optionally it presses Enter for you. Works in the browser app over https; elsewhere, use your keyboard's microphone. |
-| **Control panel** | Live processor, memory, disk, network and graphics card load and temperatures, a big clock, and a deck of buttons for media, windows and editing. Add your own buttons for shortcuts, text or websites. |
+| **Control panel** | Live processor, memory, disk, network and graphics card load and temperatures, a big clock, and a deck of buttons for media, windows and editing. Add your own buttons for shortcuts, text or websites. Connect with **Panel only** and an old phone becomes a desk panel: no screen is sent at all. |
+| **Second screen** | Add a free virtual screen to the computer and your phone shows it as a second display. See [how](docs/SECOND_SCREEN.md). |
 | **Touch or touchpad** | Tap the screen directly, or use your phone as a laptop touchpad. Pinch to zoom up to 5x. |
 | **Keyboard and shortcuts** | Type, copy and paste, switch tabs and windows, control volume and media. |
 | **Presentation remote** | Large next and previous buttons, a timer and a black screen. |
