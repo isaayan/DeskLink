@@ -99,6 +99,14 @@ The app uses the project's relay by default. You can run your own and type its a
 
 If you only want to move files, connect with **Files** (next to **Connect** in **Anywhere**) or **Files only** (under **Connect** in **Same network**). No screen is sent and the mouse, keyboard and power buttons are off; the file browser fills the whole page and closing it disconnects. File transfer during a normal screen connection keeps working as before.
 
+## Panel only, without the picture
+
+To use a phone, for example an old one on your desk, only as a control panel, connect with **Panel** (next to **Connect** in **Anywhere**), **Panel only** (under **Connect** in **Same network**) or **Pair and open only the panel** when pairing. The phone asks the computer for no picture, so nothing is captured or sent. The panel fills the page: clock, live stats, your buttons and **Voice**. **Show the screen** switches to the normal view; closing the panel disconnects. This is a screen connection without the picture, so the phone's access level still applies: a watch-only phone sees the stats but its buttons do nothing.
+
+## Second screen
+
+Add a virtual screen to the computer and pick it on the phone. See [Use your phone as a second screen](SECOND_SCREEN.md).
+
 ## Files
 
 Click **Files** on the computer to choose which folders the phone may open. By default these are Desktop, Documents and Downloads; folders moved to OneDrive are found too. You can add or remove any folder, or switch file access off completely.

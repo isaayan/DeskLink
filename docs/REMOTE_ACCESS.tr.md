@@ -98,6 +98,14 @@ Uygulama varsayılan olarak projenin aracısını kullanır. İstersen kendinink
 
 Sadece dosya taşımak istiyorsan **Her yerden** sekmesinde **Bağlan**'ın yanındaki **Dosyalar** ile, **Aynı ağ** sekmesinde **Bağlan**'ın altındaki **Yalnızca dosyalar** ile bağlan. Ekran gönderilmez; fare, klavye ve güç düğmeleri kapalıdır. Dosya tarayıcısı tüm sayfayı kaplar, kapatınca bağlantı kesilir. Normal ekran bağlantısındaki dosya aktarımı eskisi gibi çalışır.
 
+## Görüntü olmadan yalnızca panel
+
+Bir telefonu, örneğin masandaki eski bir telefonu, yalnızca kontrol paneli olarak kullanmak için **Her yerden** sekmesinde **Bağlan**'ın yanındaki **Panel** ile, **Aynı ağ** sekmesinde **Yalnızca panel** ile ya da eşleşirken **Eşleş ve yalnızca paneli aç** ile bağlan. Telefon bilgisayardan görüntü istemez; hiçbir şey yakalanmaz ya da gönderilmez. Panel tüm sayfayı kaplar: saat, canlı değerler, kendi düğmelerin ve **Sesle**. **Ekranı göster** normal görünüme geçer; paneli kapatınca bağlantı kesilir. Bu görüntüsüz bir ekran bağlantısıdır, yani telefonun izin seviyesi yine geçerlidir: yalnızca izleyebilen bir telefon değerleri görür ama düğmeleri bir şey yapmaz.
+
+## İkinci ekran
+
+Bilgisayara sanal bir ekran ekle ve telefonda onu seç. Bkz. [Telefonu ikinci ekran yap](SECOND_SCREEN.tr.md).
+
 ## Dosyalar
 
 Bilgisayarda **Dosyalar**'a tıklayıp telefonun hangi klasörleri açabileceğini seç. Varsayılan olarak Masaüstü, Belgeler ve İndirilenler paylaşılır; OneDrive'a taşınmış klasörler de bulunur. İstediğin klasörü ekleyip çıkarabilir ya da dosya erişimini tamamen kapatabilirsin.
