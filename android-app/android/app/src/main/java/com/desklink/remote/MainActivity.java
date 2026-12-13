@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DeskLinkNativePlugin.class);
+        registerPlugin(DeskLinkMediaPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

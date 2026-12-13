@@ -1818,6 +1818,7 @@
     },
     mode: () => currentMode,
     isHostedApp: () => isHostedApp,
+    isAnywhere: () => Boolean(currentRemote),
   };
   if (window.DeskLinkFeatures) window.DeskLinkFeatures.init(window.DeskLinkApp);
   if (window.DeskLinkPanel) window.DeskLinkPanel.init(window.DeskLinkApp);

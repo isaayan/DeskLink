@@ -47,6 +47,9 @@
 
   function uploadSettled(item, ok, folder) {
     if (!item) return;
+    if (item.onDone) {
+      try { item.onDone(ok); } catch {}
+    }
     if (ok) {
       batch.done += 1;
       batch.folder = folder || batch.folder;
@@ -408,12 +411,18 @@
     for (const item of items) {
       const file = item instanceof File ? item : item.file;
       const dir = item instanceof File ? "" : item.dir || "";
+      const backup = item instanceof File ? null : item.backup || null;
+      const onDone = item instanceof File ? null : item.onDone || null;
       if (file.size > filePerms.max_bytes) {
         notice(t("tooBig", { name: file.name, size: formatSize(filePerms.max_bytes) }), null, null, 8000);
+        if (onDone) onDone(false);
         continue;
       }
       const id = nextId++;
-      uploads.set(id, { id, name: file.name, size: file.size, sent: 0, file, dir, target, started: false, cancelled: false });
+      uploads.set(id, {
+        id, name: file.name, size: file.size, sent: 0, file, dir, target: backup ? null : target, backup, onDone,
+        started: false, cancelled: false,
+      });
       batch.total += 1;
       batch.bytes += file.size;
     }
@@ -431,7 +440,9 @@
       item.started = true;
       running += 1;
       const put = { type: "fs_put", id: item.id, name: item.name, size: item.size };
-      if (item.target) Object.assign(put, item.target);
+      // A backup goes to the computer's backup folder, sorted by phone and month.
+      if (item.backup) Object.assign(put, { backup: true, key: item.backup.key, taken: item.backup.taken });
+      else if (item.target) Object.assign(put, item.target);
       if (item.dir) put.dir = item.dir;
       send(put);
     }
@@ -716,6 +727,7 @@
         }
         return true;
       case "fs_made":
+      case "fs_backup_missing":
         messageListeners.some((listener) => listener(msg));
         return true;
       case "fs_roots":

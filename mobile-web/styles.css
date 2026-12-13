@@ -2346,3 +2346,61 @@ body.panel-only-mode #panelTitle { margin-right: auto; }
 .remote-screen.hud-hidden .floating-hud-btn:focus-visible {
   opacity: 1;
 }
+
+/* ----- Phone backup ----- */
+.backup-sheet .backup-intro,
+.backup-sheet .backup-auto {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.backup-every {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.backup-every .seg-btn {
+  min-height: 42px;
+}
+
+.backup-wifi {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.backup-wifi input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--sea);
+  flex-shrink: 0;
+}
+
+.backup-wifi > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.backup-sheet .backup-status {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.backup-sheet .btn-primary {
+  width: 100%;
+}

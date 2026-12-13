@@ -95,6 +95,7 @@ _WINDOWS_FOLDERS = {
     "desktop": "B4BFCC3A-DB2C-424C-B029-7FE99A87C641",
     "documents": "FDD39AD0-238F-46AF-ADB4-6C85480369C7",
     "downloads": "374DE290-123F-4565-9164-39C4925E467B",
+    "pictures": "33E28130-4E1E-4676-835A-98395C3BC3BB",
 }
 
 
@@ -106,7 +107,8 @@ def known_folder(name: str) -> Path:
                 return found
         except (OSError, AttributeError, ValueError):
             pass
-    return Path.home() / {"desktop": "Desktop", "documents": "Documents", "downloads": "Downloads"}[name]
+    return Path.home() / {"desktop": "Desktop", "documents": "Documents", "downloads": "Downloads",
+                          "pictures": "Pictures"}[name]
 
 
 def default_roots() -> List[Dict[str, str]]:
@@ -125,6 +127,13 @@ def inbox_dir() -> Path:
 
 
 HISTORY_LIMIT = 200
+BACKUP_INDEX = ".desklink-backup.json"
+MAX_BACKUP_CHECK = 5000
+
+
+def backup_dir() -> Path:
+    """Phone backups: one folder per phone, then one per month."""
+    return known_folder("pictures") / "DeskLink Backup"
 
 
 def clean_roots(raw: object) -> List[Dict[str, str]]:
@@ -305,6 +314,8 @@ class Upload:
     handle: object
     received: int = 0
     size_released: bool = False
+    backup_key: str = ""          # Set for a backup: remembered once the file is in
+    backup_index: Optional[Path] = None
 
 
 @dataclass
@@ -319,6 +330,7 @@ class FileService:
     allow_upload: bool = True   # The phone may send files to this computer
     max_bytes: int = MAX_FILE_BYTES
     block_risky: bool = False   # Refuse programs and scripts from the phone
+    backup: Path = field(default_factory=backup_dir)
     history: deque = field(default_factory=lambda: deque(maxlen=HISTORY_LIMIT))
     history_path: Optional[Path] = None  # Where the list of received files is kept
 
@@ -376,6 +388,9 @@ class FileService:
         # Network paths are refused: Windows would send this computer's sign-in to that server.
         usable = inbox and Path(inbox).is_absolute() and not inbox.startswith(("\\\\", "//"))
         self.inbox = Path(inbox) if usable else inbox_dir()
+        backup = str(raw.get("backup") or "").strip()
+        usable = backup and Path(backup).is_absolute() and not backup.startswith(("\\\\", "//"))
+        self.backup = Path(backup) if usable else backup_dir()
 
     def to_config(self) -> Dict[str, object]:
         return {
@@ -386,6 +401,7 @@ class FileService:
             "block_risky": self.block_risky,
             "max_bytes": self.max_bytes,
             "inbox": str(self.inbox) if self.inbox != inbox_dir() else "",
+            "backup": str(self.backup) if self.backup != backup_dir() else "",
         }
 
     def permissions(self) -> Dict[str, object]:
@@ -661,6 +677,9 @@ class FileService:
         target = self.upload_folder(root_id, rel)
         target.mkdir(parents=True, exist_ok=True)
         folder = self._subfolder(target, subdir)
+        return self._begin(target, folder, clean, total)
+
+    def _begin(self, target: Path, folder: Path, clean: str, total: int) -> Upload:
         free = shutil.disk_usage(target).free
         with self._lock:
             # Count uploads already running, so several together cannot fill the disk.
@@ -677,6 +696,94 @@ class FileService:
             handle = open(part, "xb")
             self._reserved += total
         return Upload(path=part, final=final, size=total, handle=handle)
+
+    # ----- Phone backups -----
+    def _backup_base(self, device: object) -> Path:
+        name = safe_name(str(device or "").strip() or "Phone")
+        if _hidden_name(name):
+            name = "Phone"
+        return self.backup / name
+
+    @staticmethod
+    def _month(taken: object) -> str:
+        try:
+            when = float(taken)
+        except (TypeError, ValueError, OverflowError):
+            when = time.time()
+        if not (946684800 <= when <= time.time() + 86400):  # 2000 .. tomorrow
+            when = time.time()
+        return time.strftime("%Y-%m", time.localtime(when))
+
+    def _read_index(self, base: Path) -> set:
+        try:
+            raw = json.loads((base / BACKUP_INDEX).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return set()
+        return {key for key in raw if isinstance(key, str)} if isinstance(raw, list) else set()
+
+    def backup_missing(self, device: object, items: object) -> List[str]:
+        """Which of the phone's photos and videos the computer does not have yet."""
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        if not self.allow_upload:
+            raise FileAccessError("upload_off")
+        if not isinstance(items, list) or len(items) > MAX_BACKUP_CHECK:
+            raise FileAccessError("bad_request")
+        base = self._backup_base(device)
+        known = self._read_index(base)
+        missing = []
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            key = item.get("key")
+            if not isinstance(key, str) or not key or len(key) > 300 or key in known:
+                continue
+            # A file already there with the same name and size counts too, even without the list.
+            try:
+                same = base / self._month(item.get("taken")) / safe_name(str(item.get("name") or ""))
+                if same.is_file() and same.stat().st_size == int(item.get("size") or -1):
+                    continue
+            except (OSError, ValueError, TypeError):
+                pass
+            missing.append(key)
+        return missing
+
+    def start_backup(self, name: object, size: object, device: object, taken: object, key: object) -> Upload:
+        if not self.enabled:
+            raise FileAccessError("files_off")
+        if not self.allow_upload:
+            raise FileAccessError("upload_off")
+        if not isinstance(key, str) or not key or len(key) > 300:
+            raise FileAccessError("bad_request")
+        try:
+            total = int(size)
+        except (TypeError, ValueError, OverflowError):
+            raise FileAccessError("bad_size")
+        if total < 0 or total > min(self.max_bytes, MAX_FILE_BYTES):
+            raise FileAccessError("too_large")
+        clean = safe_name(str(name or ""))
+        if Path(clean).suffix.casefold() in RISKY_EXTENSIONS:
+            raise FileAccessError("blocked_type")  # A backup is for photos and videos, never programs.
+        base = self._backup_base(device)
+        folder = base / self._month(taken)
+        folder.mkdir(parents=True, exist_ok=True)
+        if not _is_within(folder.resolve(), self.backup.resolve()):
+            raise FileAccessError("bad_path")
+        upload = self._begin(folder, folder, clean, total)
+        upload.backup_key = key
+        upload.backup_index = base / BACKUP_INDEX
+        return upload
+
+    def remember_backup(self, upload: Upload) -> None:
+        if not upload.backup_key or upload.backup_index is None:
+            return
+        with self._lock:
+            known = self._read_index(upload.backup_index.parent)
+            known.add(upload.backup_key)
+            try:
+                upload.backup_index.write_text(json.dumps(sorted(known)), encoding="utf-8")
+            except OSError:
+                pass
 
     def _release(self, upload: Upload) -> None:
         with self._lock:
