@@ -1,5 +1,49 @@
-# Güvenlik / Security
+# Security policy
 
-**TR:** Güvenlik açığını herkese açık issue olarak yazma. Depodaki **Security → Report a vulnerability** düğmesini kullan. Düğme görünmüyorsa ayrıntı vermeden bir issue aç ve özel iletişim iste. Yalnızca en son sürüm desteklenir. 8765 portunu internete açma; dışarıdan erişim için "Her yerden erişim"i kullan.
+## Supported versions
 
-**EN:** Do not report vulnerabilities in a public issue. Use **Security → Report a vulnerability** in this repository. If that button is missing, open an issue without details asking for a private contact. Only the latest version is supported. Never expose port 8765 to the internet; use "Access from anywhere" instead.
+Only the [latest release](https://github.com/isaayan/DeskLink/releases/latest) gets security fixes. Please update before reporting.
+
+## Reporting a vulnerability
+
+Do not report vulnerabilities in a public issue.
+
+1. Open the **Security** tab of this repository and choose **Report a vulnerability**.
+2. Describe the problem, the version, your platform and the steps to reproduce it.
+3. If the button is missing, open an issue without any details and ask for a private contact.
+
+You will get an answer as soon as possible. Once a fix is released, the report can be made public, and you will be credited if you want.
+
+## Safe use
+
+- Never forward port `8765` on your router. Use **Anywhere** to connect from outside; it opens no ports.
+- On Wi-Fi you do not trust, use the app or **Anywhere** instead of the same Wi-Fi page.
+- Keep your PIN private. You can change it in **Settings** at any time.
+
+How the connection is protected is described in the [README](README.md#security).
+
+---
+
+# Güvenlik politikası
+
+## Desteklenen sürümler
+
+Güvenlik düzeltmeleri yalnızca [en son sürüme](https://github.com/isaayan/DeskLink/releases/latest) gelir. Bildirmeden önce lütfen güncelle.
+
+## Açık bildirme
+
+Güvenlik açığını herkese açık bir issue olarak yazma.
+
+1. Bu deponun **Security** sekmesini aç ve **Report a vulnerability** seç.
+2. Sorunu, sürümü, platformunu ve tekrar etme adımlarını yaz.
+3. Düğme görünmüyorsa ayrıntı vermeden bir issue aç ve özel iletişim iste.
+
+En kısa sürede yanıt verilir. Düzeltme yayınlandıktan sonra bildirim herkese açılabilir; istersen adın teşekkürlerde geçer.
+
+## Güvenli kullanım
+
+- Modeminde `8765` portunu asla dışarı açma. Dışarıdan bağlanmak için **Her yerden**'i kullan; hiçbir port açmaz.
+- Güvenmediğin bir Wi-Fi'da aynı Wi-Fi sayfası yerine uygulamayı ya da **Her yerden**'i kullan.
+- PIN'ini kimseyle paylaşma. **Ayarlar**'dan istediğin zaman değiştirebilirsin.
+
+Bağlantının nasıl korunduğu [README'de](README.tr.md#güvenlik) anlatılıyor.
