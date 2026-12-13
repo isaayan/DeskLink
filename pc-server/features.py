@@ -51,7 +51,8 @@ def unpack(data: bytes):
 class SessionFiles:
     """Transfers belonging to one connected phone."""
 
-    def __init__(self, files_only: bool = False) -> None:
+    def __init__(self, files_only: bool = False, device_name: str = "") -> None:
+        self.device_name = device_name
         self.downloads: Dict[int, asyncio.Task] = {}
         self.uploads: Dict[int, files.Upload] = {}
         # A files-only connection can move files (and wake another computer), nothing else.
@@ -138,6 +139,12 @@ class Features:
             await self._start_upload(msg, transfers, reply)
         elif kind == "fs_put_end":
             await self._finish_upload(msg, transfers, reply)
+        elif kind == "fs_backup_check":
+            missing = await self._run(self.files.backup_missing, transfers.device_name, msg.get("items"))
+            await reply({"type": "fs_backup_missing", "keys": missing})
+        elif kind == "fs_mkdir":
+            made = await self._run(self.files.make_folder, msg.get("root"), msg.get("path", ""), msg.get("name"))
+            await reply({"type": "fs_made", **made})
         elif kind == "fs_put_cancel":
             upload = transfers.uploads.pop(transfer_id(msg.get("id")) or 0, None)
             if upload:
@@ -215,10 +222,16 @@ class Features:
             raise files.FileAccessError("bad_id")
         if len(transfers.uploads) >= MAX_UPLOADS:
             raise files.FileAccessError("busy")
-        upload = await self._run(
-            self.files.start_upload, msg.get("name"), msg.get("size"), msg.get("root"), msg.get("path"),
-            msg.get("dir"),
-        )
+        if msg.get("backup") is True:
+            upload = await self._run(
+                self.files.start_backup, msg.get("name"), msg.get("size"), transfers.device_name,
+                msg.get("taken"), msg.get("key"),
+            )
+        else:
+            upload = await self._run(
+                self.files.start_upload, msg.get("name"), msg.get("size"), msg.get("root"), msg.get("path"),
+                msg.get("dir"),
+            )
         transfers.uploads[ident] = upload
         await reply({"type": "fs_put_ready", "id": ident})
 
@@ -241,6 +254,10 @@ class Features:
         if upload is None:
             raise files.FileAccessError("bad_id")
         final = await self._run(self.files.finish_upload, upload)
+        if upload.backup_key:
+            await self._run(self.files.remember_backup, upload)
+        else:
+            self.files.record_received(final, upload.size, transfers.device_name)
         await reply({"type": "fs_saved", "id": ident, "name": final.name, "folder": final.parent.name})
         try:
             self.on_file_received(str(final))

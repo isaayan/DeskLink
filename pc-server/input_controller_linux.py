@@ -83,7 +83,7 @@ def mouse_button(button: str, action: str) -> None:
         mouse_controller.press(selected_button)
     elif action == "up":
         mouse_controller.release(selected_button)
-    elif action == "click":
+    elif action in ("click", "click2"):
         mouse_controller.click(selected_button)
     elif action == "dblclick":
         mouse_controller.click(selected_button, count=2)

@@ -23,7 +23,7 @@
         opened: "{name} açıldı. Penceredeki × ile kapatabilirsin.", wallpaperSet: "{name} artık masaüstü arka planı.",
         volume: "Ses", muted: "Sessiz",
         poke: "Burası bilgisayar. Onu telefondan kontrol et.",
-        documents: "Belgeler", desktop: "Masaüstü", trip: "Tatil", saved: "Kaydedildi, açılmadı",
+        documents: "Belgeler", desktop: "Masaüstü", trip: "Tatil", backup: "Resimler › DeskLink Backup", saved: "Kaydedildi, açılmadı",
         files: ["tatil-plani.txt", "butce.xlsx", "bilet.pdf", "kumsal.jpg"],
         notes2: { "tatil-plani.txt": "Tatil planı\n1. gün: kumsal\n2. gün: tekne turu\n3. gün: dönüş", "alisveris-listesi.txt": "Alışveriş\nSüt, ekmek\nÇilek\nMangal kömürü" },
         samples: [["tatil-foto.jpg", "sunset"], ["alisveris-listesi.txt", "note"]],
@@ -67,7 +67,7 @@
         opened: "{name} is open. Close it with the × on its window.", wallpaperSet: "{name} is now the desktop background.",
         volume: "Volume", muted: "Muted",
         poke: "This is the computer. Use the phone to control it.",
-        documents: "Documents", desktop: "Desktop", trip: "Trip", saved: "Saved, not opened",
+        documents: "Documents", desktop: "Desktop", trip: "Trip", backup: "Pictures › DeskLink Backup", saved: "Saved, not opened",
         files: ["trip-plan.txt", "budget.xlsx", "ticket.pdf", "beach.jpg"],
         notes2: { "trip-plan.txt": "Trip plan\nDay 1: the beach\nDay 2: boat tour\nDay 3: home", "shopping-list.txt": "Shopping\nMilk, bread\nStrawberries\nCharcoal" },
         samples: [["holiday-photo.jpg", "sunset"], ["shopping-list.txt", "note"]],
@@ -844,14 +844,18 @@
         const button = tries.find((b) => b.dataset.try === "files");
         button?.classList.add("done");
       }, 700);
+    } else if (msg.type === "fs_backup_check") {
+      // The pretend computer has none of them yet.
+      reply({ type: "fs_backup_missing", keys: (Array.isArray(msg.items) ? msg.items : []).map((i) => i.key) });
     } else if (msg.type === "fs_put") {
       pending.set(msg.id, String(msg.name || "").split(/[\\/]/).pop() || "file");
+      if (msg.backup) backups.add(msg.id);
       reply({ type: "fs_put_ready", id: msg.id });
     } else if (msg.type === "fs_put_end") {
       const name = pending.get(msg.id) || "file";
       pending.delete(msg.id);
       pc.received = [...pc.received.filter((n) => n !== name), name];
-      reply({ type: "fs_saved", id: msg.id, name, folder: T.desktop });
+      reply({ type: "fs_saved", id: msg.id, name, folder: backups.delete(msg.id) ? T.backup : T.desktop });
       finish("files");
       hint.textContent = T.done.files;
       dirty = true;
@@ -860,6 +864,7 @@
     return true;
   }
   const pending = new Map();
+  const backups = new Set();
 
   // Made-up but lively numbers: busier while music plays or the pointer moves.
   function stats() {

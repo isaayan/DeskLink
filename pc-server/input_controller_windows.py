@@ -262,7 +262,7 @@ def mouse_button(button: str, action: str) -> None:
         _send_inputs([_ev(down_flag)])
     elif action == "up":
         _send_inputs([_ev(up_flag)])
-    elif action == "click":
+    elif action in ("click", "click2"):
         _send_inputs([_ev(down_flag), _ev(up_flag)])
     elif action == "dblclick":
         _send_inputs([_ev(down_flag), _ev(up_flag)])

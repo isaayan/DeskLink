@@ -31,6 +31,7 @@ esac
     --collect-all mss \
     --collect-all qrcode \
     --collect-all pynput \
+    --collect-all pystray \
     --hidden-import input_controller_linux \
     --distpath dist-linux \
     --workpath build-linux/work \

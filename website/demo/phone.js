@@ -247,6 +247,19 @@
     // Sending picks a sample instead of opening the visitor's own files.
     document.getElementById("filesFolderBtn")?.remove();
     document.addEventListener("click", (e) => {
+      if (e.target.closest?.("#backupNow")) {
+        // A backup in the demo sends the sample photo, never the visitor's own pictures.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const input = document.getElementById("backupPicker");
+        const sample = (link?.samples() || []).find((s) => s.kind !== "note");
+        if (!input || !sample) return;
+        const files = new DataTransfer();
+        files.items.add(new File(["photo"], sample.name, { type: "image/jpeg", lastModified: Date.now() }));
+        input.files = files.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return;
+      }
       if (!e.target.closest?.("#filesUploadBtn")) return;
       e.preventDefault();
       e.stopImmediatePropagation();

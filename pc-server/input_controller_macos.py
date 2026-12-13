@@ -170,6 +170,10 @@ def mouse_button(button: str, action: str) -> None:
     elif action == "click":
         _mouse_event(button, True)
         _mouse_event(button, False)
+    elif action == "click2":
+        # The second click of a double click: macOS needs the click count.
+        _mouse_event(button, True, 2)
+        _mouse_event(button, False, 2)
     elif action == "dblclick":
         _mouse_event(button, True)
         _mouse_event(button, False)

@@ -28,6 +28,9 @@
 | --- | --- |
 | **From anywhere** | Connect over mobile data or any Wi-Fi with an encrypted direct link. Pair once with a QR code or link; no need to be on the same network first. |
 | **Files** | Get files you left on the computer, search them, and send files from your phone, or from another computer. Connect for files only, without the screen. You choose which folders are shared, what the phone may do and how big a file can be. Received files are only saved, never opened or run, and Windows marks them as downloaded from the internet. |
+| **Send where you want** | Pick the folder on the computer before sending, for example photos to Pictures and PDFs to a work folder, or make a new one from the phone. A bar shows how far a batch has got. Received files land in a DeskLink folder on the Desktop unless you choose otherwise. |
+| **Phone backup** | Back up photos and videos to the computer every day, week or month, only on the same Wi-Fi if you like. Each phone gets its own folder, sorted by month, and nothing is copied twice. The Android app finds new photos by itself; on other phones you pick them. |
+| **Always ready** | DeskLink starts with the computer and keeps running in the tray when you close the window, so the phone can connect without you opening anything. |
 | **You say yes** | Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
 | **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
 | **Type by voice** | Tap the microphone and talk; your words are typed on the computer wherever the cursor is, for example a message to Claude. Optionally it presses Enter for you. Works in the browser app over https; elsewhere, use your keyboard's microphone. |
@@ -59,7 +62,7 @@
 | macOS 12+ | Intel and Apple silicon |
 | Linux | x64 and ARM64; X11/Xorg only, no Wayland |
 | Android | App (APK) or browser |
-| iPhone and iPad | Browser |
+| iPhone and iPad | Browser; an iPhone app is on its way to the App Store |
 
 ## Quick start
 
@@ -92,11 +95,14 @@ Once connected, the phone shows the computer's screen. The bar at the bottom hol
 | Slide two fingers up, down or sideways | Scroll |
 | Pinch | Zoom in and out; slide while zoomed to look around |
 
+- **Double-click:** tap the same spot twice quickly.
+- **Landscape:** turn the phone and the screen fills the height, with the buttons in a slim column on the side. The eye button shows only the computer's screen; tap the faint button in the corner to bring the buttons back.
 - **Touch or touchpad:** the button at the top switches modes. In touchpad mode your finger moves the pointer like a laptop touchpad, and buttons appear for left, double and right click.
 - **Sharp picture:** while you move, the picture stays fast. When the screen stops for a moment, a sharp frame follows, so zooming in on small text works.
 - **Keyboard and Voice:** type with the phone's keyboard, or tap **Voice** and speak. The text is typed on the computer.
 - **Panel:** live clock, processor, graphics card, memory, disk and network, with media, window and shortcut buttons. Add your own buttons for shortcuts, text or websites. To use an old phone only as a panel, connect with **Panel**; the computer then never captures the screen.
-- **Files:** browse the shared folders, download, and send files or whole folders to the computer. Received files are only saved, never opened or run.
+- **Files:** browse the shared folders, download, and send files or whole folders to the computer. **To:** chooses the folder they go to. Received files are only saved, never opened or run. For a folder to appear there, tick "The phone may also save files into this folder" for it on the computer.
+- **Backup:** in Files, **Backup > Set up** picks how often. Backups go to Pictures > DeskLink Backup > phone > month.
 - **Screens:** if the computer has more than one display, pick which one to see. A phone can also be [a second screen](docs/SECOND_SCREEN.md).
 - **Power:** lock, sleep, restart or shut down. A sleeping computer can be woken with Wake-on-LAN; see [how to wake the computer](docs/REMOTE_ACCESS.md).
 

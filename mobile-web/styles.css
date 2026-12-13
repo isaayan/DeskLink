@@ -2106,3 +2106,301 @@ body.panel-only-mode .deck-sheet { max-width: 760px; height: 100dvh; max-height:
 body.panel-only-mode .deck-sheet .sheet-handle { display: none; }
 body.panel-only-mode .deck-sheet .modal-header { gap: 8px; flex-wrap: wrap; }
 body.panel-only-mode #panelTitle { margin-right: auto; }
+
+/* ----- Where files go, and how far along they are ----- */
+.files-dest {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  font-size: 13px;
+}
+
+.files-dest-where {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.files-dest-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.dest-sheet {
+  max-height: min(86dvh, 640px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dest-sheet .files-list {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+}
+
+.dest-heading {
+  margin: 10px 4px 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dest-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.dest-actions:empty {
+  display: none;
+}
+
+.dest-actions > button {
+  flex: 1;
+}
+
+.transfer-pill {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 210;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(92vw, 420px);
+  padding: 10px 14px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--r-md);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.transfer-pill-bar {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--bg-input);
+}
+
+.transfer-pill-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--sea);
+  transition: width 200ms linear;
+}
+
+.transfer-pill.failed {
+  border-color: var(--danger-border);
+}
+
+.transfer-pill.failed .transfer-pill-bar > span {
+  background: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transfer-pill-bar > span {
+    transition: none;
+  }
+}
+
+/* ----- Landscape: the screen gets the full height, controls sit in a slim column ----- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .remote-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "view bar"
+      "view dock"
+      "strip strip"
+      "kb kb";
+  }
+
+  .remote-screen > .viewport {
+    grid-area: view;
+    grid-row: 1 / 3;
+  }
+
+  .remote-screen > .top-bar {
+    grid-area: bar;
+    width: 92px;
+    height: auto;
+    margin: calc(4px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) 2px 4px;
+    padding: 6px;
+    border-radius: 18px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .remote-screen > .top-bar .status-pill {
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .remote-screen > .top-bar .status-text {
+    max-width: 62px;
+  }
+
+  .remote-screen > .top-bar .top-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 36px);
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .remote-screen > .top-bar .icon-btn {
+    width: 36px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .remote-screen > .top-bar .mode-label {
+    display: none;
+  }
+
+  .remote-screen > .bottom-dock {
+    grid-area: dock;
+    align-self: start;
+    width: 92px;
+    margin: 2px calc(4px + env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) 4px;
+    padding: 6px;
+    border-radius: 18px;
+    overflow-y: auto;
+    max-height: 100%;
+  }
+
+  .remote-screen > .bottom-dock .dock-heading {
+    display: none;
+  }
+
+  .remote-screen > .bottom-dock .dock-primary {
+    grid-template-columns: repeat(2, 36px);
+    justify-content: center;
+  }
+
+  .remote-screen > .bottom-dock .dock-primary .chip-btn {
+    min-height: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .remote-screen > .bottom-dock .dock-primary .chip-btn > span {
+    display: none;
+  }
+
+  /* "More" opens as a panel over the screen, next to the column. */
+  .remote-screen > .bottom-dock .dock-more:not(.hidden) {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    right: calc(108px + env(safe-area-inset-right));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 45;
+    width: min(420px, 60vw);
+    align-content: start;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    background: var(--bg-surface);
+  }
+
+  .remote-screen > .touchpad-strip {
+    grid-area: strip;
+  }
+
+  .remote-screen > .keyboard-drawer {
+    grid-area: kb;
+  }
+
+  /* Only the screen: everything else is gone, a faint button brings it back. */
+  .remote-screen.hud-hidden {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "view" "view" "strip" "kb";
+  }
+}
+
+.remote-screen.hud-hidden .floating-hud-btn {
+  opacity: 0.35;
+  transition: opacity 200ms ease;
+}
+
+.remote-screen.hud-hidden .floating-hud-btn:hover,
+.remote-screen.hud-hidden .floating-hud-btn:focus-visible {
+  opacity: 1;
+}
+
+/* ----- Phone backup ----- */
+.backup-sheet .backup-intro,
+.backup-sheet .backup-auto {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.backup-every {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.backup-every .seg-btn {
+  min-height: 42px;
+}
+
+.backup-wifi {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.backup-wifi input {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  accent-color: var(--sea);
+  flex-shrink: 0;
+}
+
+.backup-wifi > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.backup-sheet .backup-status {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.backup-sheet .btn-primary {
+  width: 100%;
+}

@@ -26,6 +26,38 @@
   let binaryChain = Promise.resolve();
   let listState = { tab: "recent", root: null, path: "" };
   const rootNames = {};
+  // One "batch" is everything sent since the last time nothing was being sent.
+  let batch = { total: 0, done: 0, failed: 0, bytes: 0, bytesDone: 0, folder: "" };
+  const progressListeners = [];
+  const messageListeners = [];
+
+  function batchSummary() {
+    let sent = batch.bytesDone;
+    for (const item of uploads.values()) sent += item.sent || 0;
+    return { ...batch, sent: Math.min(sent, batch.bytes), active: uploads.size };
+  }
+
+  function emitProgress(finished) {
+    const summary = batchSummary();
+    for (const listener of progressListeners) {
+      try { listener(summary, Boolean(finished)); } catch {}
+    }
+    if (finished) batch = { total: 0, done: 0, failed: 0, bytes: 0, bytesDone: 0, folder: "" };
+  }
+
+  function uploadSettled(item, ok, folder) {
+    if (!item) return;
+    if (item.onDone) {
+      try { item.onDone(ok); } catch {}
+    }
+    if (ok) {
+      batch.done += 1;
+      batch.folder = folder || batch.folder;
+    } else {
+      batch.failed += 1;
+    }
+    batch.bytesDone += item.size || 0;
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -156,6 +188,7 @@
     const limit = $("filesLimit");
     limit.textContent = canSend ? t("limitText", { size: formatSize(filePerms.max_bytes) }) : "";
     limit.classList.toggle("hidden", !canSend);
+    $("filesUploadLabel").dataset.here = uploadTarget ? "1" : "0";
     $("filesUploadLabel").textContent = uploadTarget ? t("uploadHere") : t("upload");
   }
 
@@ -368,19 +401,33 @@
   }
 
   // items: File objects, or { file, dir } where dir is the folder inside a sent folder.
-  async function sendFiles(items) {
-    const target = uploadTarget;
+  // target: where on the computer; left out, the open folder or the chosen destination.
+  async function sendFiles(items, explicitTarget) {
+    let target = explicitTarget;
+    if (target === undefined) {
+      const chosen = window.DeskLinkSendTo && window.DeskLinkSendTo.destination();
+      target = uploadTarget || chosen || null;
+    }
     for (const item of items) {
       const file = item instanceof File ? item : item.file;
       const dir = item instanceof File ? "" : item.dir || "";
+      const backup = item instanceof File ? null : item.backup || null;
+      const onDone = item instanceof File ? null : item.onDone || null;
       if (file.size > filePerms.max_bytes) {
         notice(t("tooBig", { name: file.name, size: formatSize(filePerms.max_bytes) }), null, null, 8000);
+        if (onDone) onDone(false);
         continue;
       }
       const id = nextId++;
-      uploads.set(id, { id, name: file.name, size: file.size, sent: 0, file, dir, target, started: false, cancelled: false });
+      uploads.set(id, {
+        id, name: file.name, size: file.size, sent: 0, file, dir, target: backup ? null : target, backup, onDone,
+        started: false, cancelled: false,
+      });
+      batch.total += 1;
+      batch.bytes += file.size;
     }
     startQueuedUploads();
+    emitProgress(false);
   }
 
   // The computer takes three uploads at a time; the rest wait here.
@@ -393,7 +440,9 @@
       item.started = true;
       running += 1;
       const put = { type: "fs_put", id: item.id, name: item.name, size: item.size };
-      if (item.target) Object.assign(put, item.target);
+      // A backup goes to the computer's backup folder, sorted by phone and month.
+      if (item.backup) Object.assign(put, { backup: true, key: item.backup.key, taken: item.backup.taken });
+      else if (item.target) Object.assign(put, item.target);
       if (item.dir) put.dir = item.dir;
       send(put);
     }
@@ -465,12 +514,15 @@
   function cancelUpload(id) {
     const item = uploads.get(id);
     if (item) item.cancelled = true;
+    if (item) uploadSettled(item, false);
     uploads.delete(id);
     if (item && item.started) send({ type: "fs_put_cancel", id });
     startQueuedUploads();
   }
 
   function renderTransfers() {
+    if (uploads.size) emitProgress(false);
+    else if (batch.total) emitProgress(true);
     const box = $("filesTransfers");
     if (!box) return;
     box.replaceChildren();
@@ -674,17 +726,26 @@
           updateFilesOnlyLabel();
         }
         return true;
+      case "fs_made":
+      case "fs_backup_missing":
+        messageListeners.some((listener) => listener(msg));
+        return true;
       case "fs_roots":
         filePerms = {
           browse: msg.browse !== false,
           upload: msg.upload !== false,
           max_bytes: Number(msg.max_bytes) > 0 ? Number(msg.max_bytes) : 4 * 1024 ** 3,
         };
-        for (const root of msg.roots || []) rootWrite[root.id] = Boolean(root.write);
+        for (const root of msg.roots || []) {
+          rootWrite[root.id] = Boolean(root.write);
+          rootNames[root.id] = rootName(root);
+        }
         updateUploadUi();
+        if (messageListeners.some((listener) => listener(msg))) return true;
         if (listState.tab === "folders" && !listState.root) renderRoots(msg.roots || []);
         return true;
       case "fs_list":
+        if (messageListeners.some((listener) => listener(msg))) return true;
         renderListing(msg);
         return true;
       case "fs_recent":
@@ -706,9 +767,11 @@
         pumpUpload(msg.id);
         return true;
       case "fs_saved": {
+        uploadSettled(uploads.get(msg.id), true, msg.folder || "DeskLink");
         uploads.delete(msg.id);
         startQueuedUploads();
-        notice(t("savedPc", { name: msg.name, folder: msg.folder || "DeskLink" }));
+        // With the progress bar on screen, one message at the end says it all.
+        if (!progressListeners.length) notice(t("savedPc", { name: msg.name, folder: msg.folder || "DeskLink" }));
         // Show the new files once all of them are in the folder that is open.
         if (!uploads.size && listState.tab === "folders" && listState.root && uploadTarget) {
           requestList(listState.root, listState.path);
@@ -724,9 +787,11 @@
       case "fs_error": {
         if (msg.id) {
           dropDownload(msg.id);
+          if (uploads.has(msg.id)) uploadSettled(uploads.get(msg.id), false);
           uploads.delete(msg.id);
           startQueuedUploads();
         }
+        if (messageListeners.some((listener) => listener(msg))) return true;
         if (["fs_list", "fs_recent", "fs_search", "fs_roots"].includes(msg.op) && !$("filesModal").classList.contains("hidden")) {
           setListMessage(errorText(msg.code));
         } else {
@@ -773,6 +838,7 @@
 
   function onDisconnected() {
     for (const id of [...downloads.keys()]) dropDownload(id);
+    for (const item of uploads.values()) uploadSettled(item, false);
     uploads.clear();
     renderTransfers();
     $("filesModal").classList.add("hidden");
@@ -952,6 +1018,21 @@
   window.DeskLinkFeatures = {
     init, onMessage, onBinary, onDisconnected, applyLanguage, notice, t, setTab, startPairing,
     openFilesOnly, closeFilesOnly,
+  };
+  // For sendto.js and backup.js: send files somewhere, follow progress, read file messages.
+  window.DeskLinkFiles = {
+    send: (items, target) => sendFiles(items, target),
+    request: (msg) => send(msg),
+    onProgress: (listener) => progressListeners.push(listener),
+    onMessage: (listener) => messageListeners.push(listener),
+    rootName: (id) => rootNames[id] || id,
+    writableRoots: () => Object.keys(rootWrite).filter((id) => rootWrite[id]),
+    canUpload: () => filePerms.upload !== false,
+    openFiles: () => openFiles(),
+    hostname: () => meta.hostname || "",
+    connected: () => Boolean(app && app.isOpen()),
+    formatSize,
+    notice,
   };
   if (window.DeskLinkApp) init(window.DeskLinkApp);
 })();

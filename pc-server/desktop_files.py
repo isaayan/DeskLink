@@ -3,6 +3,7 @@
 Kept apart from desktop_panels.py so each window stays a readable size.
 """
 
+import time
 import tkinter as tk
 import webbrowser
 from pathlib import Path
@@ -39,6 +40,12 @@ TEXT: Dict[str, Dict[str, str]] = {
             "Yalnızca dosyalar ile bağlan. Dosyaları sürükleyip bırakarak gönderebilir, öbür bilgisayardaki "
             "dosyaları indirebilirsin."
         ),
+        "received_title": "Gelen dosyalar",
+        "received_empty": "Henüz dosya gelmedi. Telefondan gönderdiklerin burada listelenir.",
+        "received_show": "Göster",
+        "received_clear": "Listeyi temizle",
+        "received_from": "{device} · {when} · {size}",
+        "received_missing": "taşınmış ya da silinmiş",
         "open_web_app": "Web uygulamasını aç",
         "opens_in_browser": "Web uygulaması tarayıcında açılır.",
         "size_100": "100 MB",
@@ -70,6 +77,12 @@ TEXT: Dict[str, Dict[str, str]] = {
             "and connect with Files only. Drag and drop files to send them, or download the other "
             "computer's files."
         ),
+        "received_title": "Received files",
+        "received_empty": "Nothing received yet. Files you send from the phone are listed here.",
+        "received_show": "Show",
+        "received_clear": "Clear list",
+        "received_from": "{device} · {when} · {size}",
+        "received_missing": "moved or deleted",
         "open_web_app": "Open the web app",
         "opens_in_browser": "The web app opens in your browser.",
         "size_100": "100 MB",
@@ -78,6 +91,14 @@ TEXT: Dict[str, Dict[str, str]] = {
     },
 }
 TEXT["de"] = dict(TEXT["en"])
+
+def _size_text(size: int) -> str:
+    for unit in ("B", "KB", "MB", "GB"):
+        if size < 1024 or unit == "GB":
+            return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"
+        size /= 1024
+    return f"{size} B"
+
 
 SIZE_LABELS = dict(zip(files.SIZE_LIMITS, ("size_100", "size_1g", "size_4g")))
 
@@ -162,6 +183,8 @@ class FilesWindow:
         if service.inbox != files.inbox_dir():
             p._button(line, self.t("reset"), self._reset_inbox, side="left", padx=(6, 0))
 
+        self._received(body)
+
         p._label(body, self.t("shared"), 11, True, pady=(4, 6))
         card = p._card(body)
         for root in service.roots:
@@ -186,6 +209,45 @@ class FilesWindow:
         line.pack(fill="x", padx=36, pady=(0, 24))
         p._button(line, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL))
         p._label(body, self.t("opens_in_browser"), 9, color="muted", pady=(0, 24))
+
+    def _received(self, body) -> None:
+        """The newest files the phones sent, each with a button that shows it in its folder."""
+        from desktop_panels import reveal_path
+
+        p, items = self.p, server.state.files.received()
+        head = tk.Frame(body, bg=p.colors["bg"])
+        head.pack(fill="x", padx=36, pady=(4, 6))
+        tk.Label(head, text=self.t("received_title"), font=(p.font, 11, "bold"), fg=p.colors["text"],
+                 bg=p.colors["bg"]).pack(side="left")
+        if items:
+            p._button(head, self.t("received_clear"), self._clear_received, side="right", padx=0)
+        card = p._card(body)
+        if not items:
+            p._label(card, self.t("received_empty"), 9, color="muted", padx=14, pady=12)
+            return
+        for item in items[:12]:
+            path = Path(item["path"])
+            line = tk.Frame(card, bg=card["bg"])
+            line.pack(fill="x", padx=14, pady=(8, 0))
+            exists = path.exists()
+            if exists:
+                p._button(line, self.t("received_show"), lambda x=str(path): reveal_path(x), side="right", padx=0)
+            text = tk.Frame(line, bg=card["bg"])
+            text.pack(side="left", fill="x", expand=True)
+            tk.Label(text, text=path.name, font=(p.font, 10, "bold"), fg=p.colors["text"], bg=card["bg"],
+                     anchor="w").pack(anchor="w")
+            when = time.strftime("%d.%m %H:%M", time.localtime(item.get("time") or 0))
+            sub = self.t("received_from", device=item.get("device") or "?", when=when,
+                         size=_size_text(int(item.get("size") or 0)))
+            if not exists:
+                sub += " · " + self.t("received_missing")
+            tk.Label(text, text=f"{path.parent} · {sub}", font=(p.font, 8), fg=p.colors["muted"], bg=card["bg"],
+                     anchor="w", wraplength=440, justify="left").pack(anchor="w")
+        tk.Frame(card, bg=card["bg"], height=10).pack()
+
+    def _clear_received(self) -> None:
+        server.state.files.clear_history()
+        self.refresh()
 
     def _size_var(self, value: int) -> tk.IntVar:
         # Kept on the instance so Tk does not drop it while the window is open.
