@@ -164,7 +164,7 @@
         <button id="modeBtn" class="icon-btn mode-pill" type="button" title="Dokunmatik / Touchpad" data-i18n-title="touch"><svg class="ui-icon"><use href="#icon-touch"/></svg><span class="mode-label" data-i18n="touch">Dokunmatik</span></button>
         <button id="zoomBtn" class="icon-btn mono-btn" type="button" title="Yakınlaştır" data-i18n-title="zoom">1x</button>
         <button id="fullscreenBtn" class="icon-btn square-btn" type="button" title="Tam Ekran" aria-label="Tam Ekran" data-i18n-title="fullscreen" data-i18n-aria-label="fullscreen"><svg class="ui-icon"><use href="#icon-expand"/></svg></button>
-        <button id="hudHideBtn" class="icon-btn square-btn" type="button" title="HUD Gizle" aria-label="HUD Gizle" data-i18n-title="hideHud" data-i18n-aria-label="hideHud"><svg class="ui-icon"><use href="#icon-menu"/></svg></button>
+        <button id="hudHideBtn" class="icon-btn square-btn" type="button" title="Sadece ekran" aria-label="Sadece ekran" data-i18n-title="hideHud" data-i18n-aria-label="hideHud"><svg class="ui-icon"><use href="#icon-eye-off"/></svg></button>
         <button id="settingsBtn" class="icon-btn square-btn" type="button" title="Ayarlar" aria-label="Ayarlar" data-i18n-title="settingsTitle" data-i18n-aria-label="settingsTitle"><svg class="ui-icon"><use href="#icon-settings"/></svg></button>
         <button id="disconnectBtn" class="icon-btn square-btn danger" type="button" title="Bağlantıyı Kes" aria-label="Bağlantıyı Kes" data-i18n-title="disconnect" data-i18n-aria-label="disconnect"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
       </div>
@@ -437,6 +437,8 @@
         <span class="scan-frame" aria-hidden="true"></span>
       </div>
       <p id="scanState" class="modal-help" role="status" aria-live="polite"></p>
+      <button id="scanPhotoBtn" class="btn-secondary" type="button" data-f="scanPhoto">Fotoğraftan oku</button>
+      <input id="scanPhotoInput" type="file" accept="image/*" hidden />
     </div>
   </div>
 
@@ -550,7 +552,7 @@
   <script>
     // Load in order. From the computer the files are under assets/; elsewhere next to this page.
     (function () {
-      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "panel.js", "scanner.js", "app.js"], base = "assets/";
+      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "sendto.js", "panel.js", "jsqr.js", "scanner.js", "app.js"], base = "assets/";
       function load(i) {
         if (i >= files.length) return;
         var script = document.createElement("script");

@@ -40,3 +40,34 @@ class PhoneScannerRules(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+JSQR = SCANNER.parent / "jsqr.js"
+DECODE = """
+const jsQR = require(process.argv[1]);
+const [w, h, ...px] = JSON.parse(require("fs").readFileSync(0, "utf8"));
+const found = jsQR(Uint8ClampedArray.from(px), w, h);
+console.log(JSON.stringify(found ? found.data : null));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "Node.js is not installed")
+class PhoneQrReader(unittest.TestCase):
+    """Browsers without their own QR reader (iPhone Safari, desktop browsers) use jsQR."""
+
+    def decode(self, text):
+        import qrcode
+
+        image = qrcode.make(text, box_size=6, border=4).convert("RGBA")
+        data = [image.width, image.height, *image.tobytes()]
+        out = subprocess.run(["node", "-e", DECODE, str(JSQR)], input=json.dumps(data),
+                             capture_output=True, text=True, timeout=60, check=True)
+        return json.loads(out.stdout)
+
+    def test_reads_the_same_wifi_code(self):
+        url = "http://192.168.1.35:8765/#pin=482913"
+        self.assertEqual(self.decode(url), url)
+
+    def test_reads_the_anywhere_code(self):
+        url = "https://isaayan.github.io/DeskLink/app/#c=abcdefghijklmnopqrstuvwxyz0123456789"
+        self.assertEqual(self.decode(url), url)
