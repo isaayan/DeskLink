@@ -28,6 +28,9 @@
 | --- | --- |
 | **Her yerden** | Mobil veriden ya da herhangi bir Wi-Fi'dan şifreli, doğrudan bağlantıyla bağlan. QR kod ya da linkle bir kez eşleş; önce aynı ağda olman gerekmez. |
 | **Dosyalar** | Bilgisayarda unuttuğun dosyaları al, ara; telefondan ya da başka bir bilgisayardan dosya gönder. Ekran olmadan yalnızca dosyalar için bağlan. Hangi klasörlerin paylaşılacağını, telefonun neler yapabileceğini ve dosya boyutu sınırını sen seçersin. |
+| **İstediğin yere gönder** | Göndermeden önce bilgisayardaki klasörü seç; örneğin fotoğraflar Resimler'e, PDF'ler iş klasörüne. Telefondan yeni klasör de açabilirsin. Gönderirken bir çubuk ne kadarının gittiğini gösterir. Başka bir yer seçmezsen gelen dosyalar Masaüstü'ndeki DeskLink klasörüne gider. |
+| **Telefon yedeği** | Fotoğraf ve videoları her gün, hafta ya da ay bilgisayara yedekle; istersen yalnızca aynı Wi-Fi'dayken. Her telefonun ay ay ayrılmış kendi klasörü olur, hiçbir şey iki kez kopyalanmaz. Android uygulaması yeni fotoğrafları kendisi bulur; diğer telefonlarda sen seçersin. |
+| **Hep hazır** | DeskLink bilgisayarla birlikte açılır, pencereyi kapatınca da sistem tepsisinde çalışmaya devam eder; telefon, sen hiçbir şey açmadan bağlanabilir. |
 | **Onay sende** | Her yerden gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar, evde kimse yokken yalnızca dosyalar ya da her şey için bağlanabilir. |
 | **Güç ve uyandırma** | Bilgisayarı kilitle, uyut, yeniden başlat ya da kapat; Wake-on-LAN ile yeniden aç. |
 | **Sesle yaz** | Mikrofona dokun ve konuş; söylediklerin bilgisayarda imlecin olduğu yere yazılır, örneğin Claude'a bir mesaj. İstersen Enter'a da o basar. Tarayıcıdaki uygulamada https üzerinden çalışır; başka yerlerde klavyenin mikrofonunu kullan. |
@@ -59,7 +62,7 @@
 | macOS 12+ | Intel ve Apple silicon |
 | Linux | x64 ve ARM64; yalnızca X11/Xorg, Wayland yok |
 | Android | Uygulama (APK) veya tarayıcı |
-| iPhone ve iPad | Tarayıcı |
+| iPhone ve iPad | Tarayıcı; iPhone uygulaması App Store'a hazırlanıyor |
 
 ## Hızlı başlangıç
 
@@ -92,11 +95,14 @@ Bağlanınca telefon bilgisayarın ekranını gösterir. Alttaki çubukta klavye
 | İki parmağı aşağı, yukarı ya da yana kaydır | Kaydırır |
 | İki parmakla yakınlaştır | Yakınlaştırır ve uzaklaştırır; yakınken parmaklarını kaydırarak etrafa bakarsın |
 
+- **Çift tık:** aynı yere hızlıca iki kez dokun.
+- **Yan çevirince:** telefonu yan çevirince ekran tüm yüksekliği kaplar, düğmeler yanda ince bir sütuna geçer. Göz düğmesi yalnızca bilgisayarın ekranını gösterir; köşedeki soluk düğmeye dokununca düğmeler geri gelir.
 - **Dokunmatik ya da touchpad:** üstteki düğme modu değiştirir. Touchpad modunda parmağın imleci dizüstü touchpad'i gibi oynatır; sol, çift ve sağ tık düğmeleri çıkar.
 - **Net görüntü:** hareket varken görüntü akıcı kalır. Ekran bir an durunca net bir kare gelir; küçük yazıları yakınlaştırınca okunur.
 - **Klavye ve Sesle:** telefonun klavyesiyle yaz ya da **Sesle**'ye basıp konuş. Yazı bilgisayarda yazılır.
 - **Panel:** canlı saat, işlemci, ekran kartı, bellek, disk ve ağ; medya, pencere ve kısayol düğmeleri. Kısayol, yazı ya da site için kendi düğmelerini ekleyebilirsin. Eski bir telefonu sadece panel olarak kullanmak için **Panel** ile bağlan; bilgisayar o zaman ekranı hiç yakalamaz.
-- **Dosyalar:** paylaşılan klasörlere göz at, dosya indir, bilgisayara dosya ya da klasör gönder. Gelen dosyalar sadece kaydedilir, asla açılmaz ya da çalıştırılmaz.
+- **Dosyalar:** paylaşılan klasörlere göz at, dosya indir, bilgisayara dosya ya da klasör gönder. **Nereye** satırı dosyaların gideceği klasörü seçer. Gelen dosyalar sadece kaydedilir, asla açılmaz ya da çalıştırılmaz. Bir klasörün orada görünmesi için bilgisayarda o klasöre "Telefon bu klasöre de dosya kaydedebilsin" işaretini koy.
+- **Yedekleme:** Dosyalar'da **Yedekleme > Ayarla** ile ne sıklıkla yedekleneceğini seç. Yedekler Resimler > DeskLink Backup > telefon > ay klasörüne gider.
 - **Ekranlar:** bilgisayarda birden fazla ekran varsa hangisini göreceğini seç. Telefon [ikinci ekran](docs/SECOND_SCREEN.tr.md) da olabilir.
 - **Güç:** kilitle, uyut, yeniden başlat ya da kapat. Uyuyan bilgisayar Wake-on-LAN ile uyandırılabilir; [bilgisayarı uzaktan açma](docs/REMOTE_ACCESS.tr.md) bölümüne bak.
 
