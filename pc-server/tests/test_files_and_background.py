@@ -108,9 +108,12 @@ class DoubleClickTests(unittest.TestCase):
         self.assertFalse(server._second_click("left", {"x": "nan?", "y": None}))
 
     def test_pair_reaches_the_input_controller(self):
-        with patch.object(server.ic, "mouse_button") as mouse_button, patch.object(server.ic, "move_abs"):
-            server._handle_mouse_button("click", {"type": "click", "x": 0.3, "y": 0.3}, server.state.current_monitor_rect())
-            server._handle_mouse_button("click", {"type": "click", "x": 0.3, "y": 0.3}, server.state.current_monitor_rect())
+        mon = server.state.current_monitor_rect()
+        # A fixed clock: a slow test machine must not turn the pair into two single clicks.
+        with patch.object(server.ic, "mouse_button") as mouse_button, patch.object(server.ic, "move_abs"), \
+                patch.object(server, "_make_cursor_msg"), patch.object(server.time, "monotonic", return_value=100.0):
+            server._handle_mouse_button("click", {"type": "click", "x": 0.3, "y": 0.3}, mon)
+            server._handle_mouse_button("click", {"type": "click", "x": 0.3, "y": 0.3}, mon)
         self.assertEqual([c.args[1] for c in mouse_button.call_args_list], ["click", "click2"])
 
 
