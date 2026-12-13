@@ -651,6 +651,7 @@
       if (typeof msg.view_only === "boolean") viewOnly = msg.view_only;
       watching = watchOnly || viewOnly;
       $("voiceBtn").classList.toggle("hidden", watching);
+      $("panelVoice").classList.toggle("hidden", watching);
       $("deckWatch").classList.toggle("hidden", !watching);
       return false;
     }

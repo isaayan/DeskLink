@@ -57,6 +57,12 @@
     }
     const local = localTarget(text);
     if (!local) return false;
+    // A code from somewhere else could point at another device on this network,
+    // so say where it goes before anything is sent there.
+    if (!window.confirm(t("scanConfirm").replace("{host}", local.host))) {
+      close();
+      return true;
+    }
     setState("scanOpening");
     if (app.isHostedApp()) {
       // A secure page cannot open an unencrypted connection itself;
