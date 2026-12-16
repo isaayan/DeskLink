@@ -2458,3 +2458,50 @@ body.panel-only-mode #panelTitle { margin-right: auto; }
 .backup-sheet .btn-primary {
   width: 100%;
 }
+
+/* ----- Phone to phone ----- */
+.phones-open {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 0;
+  border-top: 1px solid var(--border-strong);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.phones-open.hidden { display: none; }
+.phones-open + .connect-error { margin-top: 4px; }
+.phones-card { max-height: 92dvh; overflow-y: auto; }
+.phones-body { display: flex; flex-direction: column; gap: 12px; }
+.phones-body > .btn-primary, .phones-body > .btn-secondary { margin-top: 0; }
+.phones-body .modal-help { margin: 0; }
+.phones-note { margin: 0; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
+.phones-code { display: block; width: min(260px, 72vw, 46dvh); height: auto; margin: 4px auto; border-radius: 14px; image-rendering: pixelated; }
+.phones-status { margin: 0; text-align: center; font-weight: 600; }
+.phones-text { display: flex; gap: 8px; }
+.phones-text input { flex: 1; min-width: 0; min-height: 46px; padding: 10px 14px; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-input, #0E1233); color: var(--text-primary); font: inherit; font-size: 16px; }
+.phones-text .kb-send-btn { min-height: 46px; }
+.phones-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; max-height: 38dvh; overflow-y: auto; }
+.phones-empty { padding: 14px 0; color: var(--text-muted); font-size: 14px; text-align: center; }
+.phones-item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border-strong); }
+.phones-item:last-child { border-bottom: 0; }
+.phones-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.phones-item-name { overflow: hidden; overflow-wrap: anywhere; font-weight: 600; font-size: 14.5px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.phones-item-state { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.phones-item-btn, .app-update-btn { flex: none; min-height: 36px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: var(--r-pill); background: transparent; color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+
+/* ----- App version and updates (phone apps only) ----- */
+.app-update { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-strong); color: var(--text-muted); font-size: 13px; }
+.app-update-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.app-update.waiting .app-update-text { color: var(--text-primary); font-weight: 600; }
+.app-update-privacy { display: inline-flex; align-items: center; min-height: 36px; color: var(--text-muted); text-decoration: underline; }
+.app-update-auto { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 4px; cursor: pointer; }

@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import UIKit
 
 /// What the page cannot do on its own on an iPhone: send a Wake-on-LAN packet, and save
 /// downloaded files where the Files app shows them (On My iPhone › DeskLink › Downloads).
@@ -8,6 +9,8 @@ public class DeskLinkNativePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "DeskLinkNativePlugin"
     public let jsName = "DeskLinkNative"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "storeVersion", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openStore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "wake", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveStart", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "saveChunk", returnType: CAPPluginReturnPromise),
@@ -34,6 +37,44 @@ public class DeskLinkNativePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let queue = DispatchQueue(label: "desklink.native.io")
     private var saves: [String: Save] = [:]
+
+    // MARK: App Store version
+
+    /// This version, and the one in the App Store once the app is published there.
+    /// The App Store installs updates itself; the page only says that one is waiting.
+    @objc func storeVersion(_ call: CAPPluginCall) {
+        let installed = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        var parts = URLComponents(string: "https://itunes.apple.com/lookup")
+        parts?.queryItems = [URLQueryItem(name: "bundleId", value: Bundle.main.bundleIdentifier ?? "")]
+        guard let url = parts?.url else {
+            call.resolve(["version": installed])
+            return
+        }
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        URLSession.shared.dataTask(with: request) { data, _, _ in
+            var result: [String: Any] = ["version": installed]
+            if let data = data,
+               let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let app = (answer["results"] as? [[String: Any]])?.first,
+               let latest = app["version"] as? String, let id = app["trackId"] as? Int {
+                result["latest"] = latest
+                result["id"] = id
+            }
+            call.resolve(result)
+        }.resume()
+    }
+
+    @objc func openStore(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id"), id > 0,
+              let url = URL(string: "https://apps.apple.com/app/id\(id)") else {
+            call.reject("bad_id")
+            return
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url)
+            call.resolve()
+        }
+    }
 
     // MARK: Wake-on-LAN
 

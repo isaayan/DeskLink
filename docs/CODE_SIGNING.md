@@ -26,13 +26,17 @@ Contributions from anyone else come in as pull requests, and [CODEOWNERS](../.gi
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-DeskLink only sends your screen, input and files between your computer and the phones you connect. It has no account, no analytics and no telemetry. It opens a web address only when you ask it to from your phone.
+DeskLink only sends your screen, input and files between your computer and the phones you connect, or between two phones you connect to each other. It has no account, no analytics and no telemetry. It opens a web address only when you ask it to from your phone.
+
+**Updates:** while automatic updates are on, the computer app and the Android app ask GitHub a few times a day whether there is a new version, and download it from there. The iPhone app asks the App Store. GitHub and Apple see your IP address, as with any visit to their sites; nothing about you or your computer is sent. Switch it off under **Settings > Updates** on the computer, or at the bottom of the connect screen in the Android app. See [Updates](UPDATES.md).
+
+**Phone to phone** uses the same relay as remote access, only while its screen is open.
 
 **Remote access** is off until you turn it on. While it is on, the computer stays connected to a relay server that introduces phones to it. The relay sees the computer's id and the IP addresses involved, never the screen, input or files, which travel encrypted end to end. Details are in [Remote access](REMOTE_ACCESS.md#privacy).
 
 ## Install and uninstall
 
-DeskLink does not install anything and does not change your system settings. It does not start with your computer unless you set that up yourself.
+DeskLink is a single app and has no installer. It starts in the background with your computer; you can switch that off under **Settings > Running in the background**, which also removes its start entry.
 
 To remove it:
 

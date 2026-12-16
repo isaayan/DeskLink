@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(DeskLinkNativePlugin.class);
         registerPlugin(DeskLinkMediaPlugin.class);
+        registerPlugin(DeskLinkUpdatePlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

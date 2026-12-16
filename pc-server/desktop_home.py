@@ -426,6 +426,7 @@ class Home:
         button(row, self.t("open_web_app"), lambda: webbrowser.open(remote.APP_URL), self.fonts).pack(side="left")
         self._second_screen(body)
         self._background(body)
+        gui.updates.build_card(self, body)
         tk.Frame(body, bg=COLORS["bg"], height=18).pack()
 
     def _background(self, body) -> None:

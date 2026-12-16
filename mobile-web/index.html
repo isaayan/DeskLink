@@ -59,6 +59,7 @@
     <symbol id="icon-backspace" viewBox="0 0 24 24"><path d="M9 5H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-7-7 7-7Z"/><path d="m12 9 6 6m0-6-6 6"/></symbol>
     <symbol id="icon-windows" viewBox="0 0 24 24"><path d="m3 5 8-1v7H3V5Zm10-1 8-1v8h-8V4ZM3 13h8v7l-8-1v-6Zm10 0h8v8l-8-1v-7Z"/></symbol>
     <symbol id="icon-clipboard" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 5a3 3 0 0 1 6 0M9 12h6m-6 4h4"/></symbol>
+    <symbol id="icon-phones" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="13" rx="1.8"/><rect x="14" y="7" width="7" height="13" rx="1.8"/><path d="M12.5 3.5H16M11.5 20.5H8"/></symbol>
     <symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
     <symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/></symbol>
     <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
@@ -146,6 +147,7 @@
         <button id="addCodeBtn" class="btn-primary" type="button"><span data-f="addConnect">Eşleş ve bağlan</span><svg class="ui-icon"><use href="#icon-arrow-right"/></svg></button>
         <p class="remote-hint" data-f="remoteHint"></p>
       </div>
+      <button id="phonesBtn" class="phones-open hidden" type="button"><svg class="ui-icon"><use href="#icon-phones"/></svg><span id="phonesBtnText">Başka bir telefona bağlan</span></button>
       <div id="connectError" class="connect-error hidden" role="alert"></div>
       <a id="getAppLink" class="get-app-link" href="https://github.com/isaayan/DeskLink/releases/latest" target="_blank" rel="noopener noreferrer" data-f="getApp">Uygulamayı indir: Android, Windows, macOS, Linux</a>
 
@@ -566,7 +568,7 @@
   <script>
     // Load in order. From the computer the files are under assets/; elsewhere next to this page.
     (function () {
-      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "sendto.js", "backup.js", "panel.js", "jsqr.js", "scanner.js", "app.js"], base = "assets/";
+      var files = ["securelink.js", "transport.js", "features-text.js", "features.js", "sendto.js", "backup.js", "panel.js", "jsqr.js", "qrcode.js", "scanner.js", "phonelink.js", "phones.js", "update.js", "app.js"], base = "assets/";
       function load(i) {
         if (i >= files.length) return;
         var script = document.createElement("script");

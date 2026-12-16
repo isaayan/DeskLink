@@ -35,13 +35,13 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>DeskLink connects to your computer on this Wi-Fi so you can control it and send files.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>DeskLink uses the camera only to scan the QR code shown in the DeskLink window on your computer.</string>
+	<string>DeskLink uses the camera only to scan the QR code shown on your computer or on the phone you connect to.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>DeskLink uses the microphone only when you tap Talk, to type on your computer by speaking.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>DeskLink turns what you say into text and types it on your computer when you tap Talk.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>DeskLink sends the photos and videos you choose to your computer.</string>
+	<string>DeskLink sends the photos and videos you choose to your computer or to the phone you connect to.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

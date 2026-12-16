@@ -35,6 +35,7 @@
   // Link fragment: r=<id>.<key>[.<relay>]
   function parseCode(raw) {
     let text = String(raw || "").trim();
+    if (/(^|#)p=/.test(text)) return null; // Another phone's code: phonelink.js reads those.
     const hashAt = text.indexOf("#");
     if (hashAt >= 0) text = text.slice(hashAt + 1);
     const params = new URLSearchParams(text.startsWith("r=") ? text : `r=${text}`);
@@ -152,7 +153,8 @@
   // ----- The socket -----
   class RemoteSocket {
     // target: { pc_id, relay, device, secret } or { pc_id, relay, key } to pair.
-    // hooks: { mode: "screen" | "files", onPaired(msg), onWaiting(seconds) }
+    // hooks: { mode: "screen" | "files", onPaired(msg), onWaiting(seconds),
+    //          peer: true when the other end is a phone (phonelink.js) }
     constructor(target, hooks = {}) {
       this.target = target;
       this.hooks = hooks;
@@ -225,24 +227,31 @@
       this.offered = true;
       const peer = new RTCPeerConnection({ iceServers: servers });
       this.peer = peer;
-      const channel = peer.createDataChannel("desklink", { ordered: true });
+      this.useChannel(peer.createDataChannel("desklink", { ordered: true }));
+      peer.onconnectionstatechange = () => {
+        if (peer.connectionState === "failed") this.finish(CODES.failed, "ice");
+      };
+      await peer.setLocalDescription(await peer.createOffer());
+      await waitForIce(peer, 4000);
+      await this.sendOffer(peer.localDescription.sdp);
+    }
+
+    useChannel(channel) {
       channel.binaryType = "arraybuffer";
       channel.bufferedAmountLowThreshold = 1024 * 1024;
       this.channel = channel;
       channel.onopen = () => this.opened();
       channel.onmessage = (event) => this.onChannelMessage(event.data);
       channel.onclose = () => this.finish(this.closeCode || 1006, "closed");
-      peer.onconnectionstatechange = () => {
-        if (peer.connectionState === "failed") this.finish(CODES.failed, "ice");
-      };
-      await peer.setLocalDescription(await peer.createOffer());
-      await waitForIce(peer, 4000);
-      const sdp = peer.localDescription.sdp;
+      if (channel.readyState === "open") this.opened();
+    }
+
+    async sendOffer(sdp) {
       this.nonce = nonce();
       this.offerPrint = fingerprints(sdp);
       const key = this.target.secret || this.target.key;
       // A files-only request is part of what is signed, so nobody in between can widen it.
-      const parts = ["offer", this.target.pc_id, this.nonce, this.offerPrint];
+      const parts = [this.hooks.peer ? "phone-offer" : "offer", this.target.pc_id, this.nonce, this.offerPrint];
       if (this.mode === "files") parts.push("files");
       const sig = await sign(key, parts);
       this.relay.send(JSON.stringify({
@@ -259,7 +268,8 @@
     async accept(msg) {
       const key = this.target.secret || this.target.key;
       const expected = await sign(key, [
-        "answer", this.target.pc_id, this.nonce, this.offerPrint, fingerprints(String(msg.sdp || "")),
+        this.hooks.peer ? "phone-answer" : "answer",
+        this.target.pc_id, this.nonce, this.offerPrint, fingerprints(String(msg.sdp || "")),
       ]);
       if (!sameText(msg.sig, expected)) {
         // Not signed with our secret: someone in between, not our computer.
@@ -270,13 +280,14 @@
     }
 
     opened() {
+      if (this.readyState !== 0) return;
       clearTimeout(this.timeout);
       // The relay's job is done; the rest goes directly and encrypted.
       try {
         this.relay.onclose = null;
         this.relay.close();
       } catch {}
-      if (this.target.device) this.ready();
+      if (this.target.device || this.hooks.peer) this.ready();
       // When pairing, wait for the computer to hand over this phone's secret.
     }
 
@@ -385,5 +396,10 @@
     removeComputer,
     fingerprints,
     relayUrl,
+    phoneName,
+    sign,
+    sameText,
+    iceServers,
+    waitForIce,
   };
 })();

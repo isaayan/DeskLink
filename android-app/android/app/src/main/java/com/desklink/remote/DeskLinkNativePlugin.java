@@ -165,7 +165,7 @@ public class DeskLinkNativePlugin extends Plugin {
     @PluginMethod
     public void saveStart(PluginCall call) {
         String name = safeName(call.getString("name"));
-        Double declared = call.getDouble("size");
+        long declared = call.getData().optLong("size", -1);
         io.execute(() -> {
             synchronized (saves) {
                 if (saves.size() >= MAX_SAVES) {
@@ -175,8 +175,8 @@ public class DeskLinkNativePlugin extends Plugin {
             }
             try {
                 Save save = open(name);
-                if (declared != null && declared >= 0 && declared < MAX_SAVE_BYTES) {
-                    save.limit = declared.longValue();
+                if (declared >= 0 && declared < MAX_SAVE_BYTES) {
+                    save.limit = declared;
                 }
                 String id = UUID.randomUUID().toString();
                 synchronized (saves) {

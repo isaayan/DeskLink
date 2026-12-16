@@ -9,9 +9,11 @@ import desktop_app
 import desktop_files
 import desktop_home
 import desktop_panels
+import desktop_updates
 
 WEB = Path(__file__).resolve().parents[2] / "mobile-web"
-TABLES = {"app.js": "translations", "features-text.js": "T", "panel.js": "T", "sendto.js": "TEXT", "backup.js": "TEXT"}
+TABLES = {"app.js": "translations", "features-text.js": "T", "panel.js": "T", "sendto.js": "TEXT", "backup.js": "TEXT",
+          "update.js": "TEXT", "phonelink.js": "TEXT"}
 # Prints every text table of the phone app as JSON, without running the rest of the file.
 READ_TABLES = """
 const fs = require("fs"), path = require("path"), vm = require("vm");
@@ -57,7 +59,7 @@ class LanguageTests(unittest.TestCase):
 
     def test_desktop_window(self):
         self.check("desktop_app", desktop_app.LANGUAGES)
-        for module in (desktop_home, desktop_files, desktop_panels):
+        for module in (desktop_home, desktop_files, desktop_panels, desktop_updates):
             self.check(module.__name__, module.TEXT)
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")

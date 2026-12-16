@@ -20,10 +20,12 @@ import files
 import remote
 import security
 import server
+import tls_roots
 import desktop_background
 import desktop_ui
 from desktop_home import Home
 from desktop_panels import Panels
+from desktop_updates import Updates
 
 
 APP_DIR = (
@@ -171,6 +173,7 @@ def load_config() -> dict:
         "max_width": 1280,
         "language": "tr",
         "autostart": True,
+        "auto_update": True,
         "hidden_notice_shown": False,
     }
     move_legacy_config(LEGACY_CONFIG_PATH, CONFIG_PATH)
@@ -200,7 +203,7 @@ def load_config() -> dict:
                 if isinstance(language, str) and language.lower() in LANGUAGES:
                     defaults["language"] = language.lower()
 
-                for key in ("autostart", "hidden_notice_shown"):
+                for key in ("autostart", "auto_update", "hidden_notice_shown"):
                     if isinstance(saved.get(key), bool):
                         defaults[key] = saved[key]
 
@@ -321,6 +324,7 @@ class DeskLinkGUI:
         self._load_feature_settings()
         self.panels = Panels(self)
         self.home = Home(self)
+        self.updates = Updates(self, user_data_dir() / "updates")
         server.state.save_settings = lambda: self.root.after(0, self.panels._save)
         server.state.on_event = lambda event, info: self.root.after(0, lambda: self.panels.on_event(event, info))
         server.state.approve_device = lambda request: self.panels.approve(asyncio.get_running_loop(), request)
@@ -344,6 +348,7 @@ class DeskLinkGUI:
         self._setup_background()
         self.root.bind_all("<MouseWheel>", lambda e: self.page and self.page.scroll(e))
         self.root.after(500, self._poll_status)
+        self.updates.start()
 
     def _load_feature_settings(self):
         server.state.remote_settings = remote.RemoteSettings.from_config(self.cfg.get("remote"))
@@ -677,6 +682,7 @@ class DeskLinkGUI:
 
 
 def main():
+    tls_roots.ensure()
     if sys.platform == "win32":
         import ctypes
 

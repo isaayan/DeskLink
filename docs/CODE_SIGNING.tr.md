@@ -26,13 +26,17 @@ Başkalarından gelen katkılar pull request olarak gelir ve [CODEOWNERS](../.gi
 
 Bu program, kullanıcı veya programı kuran ya da çalıştıran kişi özellikle istemedikçe başka ağ sistemlerine hiçbir bilgi göndermez.
 
-DeskLink ekranını, girdilerini ve dosyalarını yalnızca bilgisayarın ile bağladığın telefonlar arasında taşır. Hesap, analiz veya telemetri yoktur. Bir web adresini yalnızca sen telefonundan istediğinde açar.
+DeskLink ekranını, girdilerini ve dosyalarını yalnızca bilgisayarın ile bağladığın telefonlar ya da birbirine bağladığın iki telefon arasında taşır. Hesap, analiz veya telemetri yoktur. Bir web adresini yalnızca sen telefonundan istediğinde açar.
+
+**Güncellemeler:** Otomatik güncelleme açıkken bilgisayar uygulaması ve Android uygulaması günde birkaç kez GitHub'a yeni sürüm olup olmadığını sorar ve yeni sürümü oradan indirir. iPhone uygulaması App Store'a sorar. GitHub ve Apple, sitelerine her girişte olduğu gibi IP adresini görür; sana ya da bilgisayarına dair bir bilgi gönderilmez. Bilgisayarda **Ayarlar > Güncellemeler** bölümünden, Android uygulamasında bağlantı ekranının altından kapatabilirsin. Bkz. [Güncellemeler](UPDATES.tr.md).
+
+**Telefondan telefona** bağlantı, uzaktan erişimle aynı aracı sunucuyu yalnızca o ekran açıkken kullanır.
 
 **Uzaktan erişim**, sen açana kadar kapalıdır. Açıkken bilgisayar, telefonları onunla tanıştıran bir aracı sunucuya bağlı kalır. Aracı, bilgisayarın kimliğini ve IP adreslerini görür; uçtan uca şifreli giden ekranı, girdileri ve dosyaları asla görmez. Ayrıntılar [Uzaktan erişim](REMOTE_ACCESS.tr.md#gizlilik) belgesinde.
 
 ## Kurulum ve kaldırma
 
-DeskLink bir şey kurmaz ve sistem ayarlarını değiştirmez. Sen ayarlamadıkça bilgisayarınla birlikte başlamaz.
+DeskLink tek bir uygulamadır, kurulum programı yoktur. Bilgisayarla birlikte arka planda başlar; bunu **Ayarlar > Arka planda çalışma** bölümünden kapatabilirsin, başlangıç kaydı da silinir.
 
 Kaldırmak için:
 
