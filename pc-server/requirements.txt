@@ -6,6 +6,8 @@ Pillow>=10.4.0
 qrcode>=7.4.2
 # The phone's panel: load, memory, disk, network and temperatures
 psutil>=5.9
+# Certificates for HTTPS on Macs and Linux systems that keep theirs elsewhere
+certifi
 # Remote access: WebRTC data channel to the phone
 aiortc>=1.9
 pyobjc-framework-Quartz>=10; sys_platform == "darwin"
