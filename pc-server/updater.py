@@ -253,8 +253,10 @@ def _remove(path: Path) -> None:
 
 
 def _beside(app: Path, ending: str) -> Path:
-    # Windows reads a signature only from a file that still ends in .exe.
-    return app.with_name(app.stem + ending + ".exe" if app.suffix.lower() == ".exe" else app.name + ending)
+    # Windows and macOS read a signature only from something that still ends in .exe or .app.
+    if app.suffix.lower() in (".exe", ".app"):
+        return app.with_name(app.stem + ending + app.suffix)
+    return app.with_name(app.name + ending)
 
 
 def prepare(package: Path, app: Path) -> Path:

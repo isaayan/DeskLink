@@ -5,7 +5,7 @@ const srcDir = path.resolve(__dirname, "..", "mobile-web");
 const dstDir = path.resolve(__dirname, "www");
 
 fs.mkdirSync(dstDir, { recursive: true });
-for (const file of ["index.html", "styles.css", "securelink.js", "transport.js", "features-text.js", "features.js", "sendto.js", "backup.js", "panel.js", "jsqr.js", "scanner.js", "app.js", "manifest.json"]) {
+for (const file of ["index.html", "styles.css", "securelink.js", "transport.js", "features-text.js", "features.js", "sendto.js", "backup.js", "panel.js", "jsqr.js", "qrcode.js", "scanner.js", "phonelink.js", "phones.js", "update.js", "app.js", "manifest.json"]) {
   const src = path.join(srcDir, file);
   const dst = path.join(dstDir, file);
   if (fs.existsSync(src)) {
@@ -14,11 +14,15 @@ for (const file of ["index.html", "styles.css", "securelink.js", "transport.js",
       // In bundled APK, styles.css and app.js live directly next to index.html
       content = content
         .replace('href="assets/styles.css" onerror="this.href=\'styles.css\'"', 'href="styles.css"')
-        .replace('base = "assets/";', 'base = "";');
+        .replace('base = "assets/";', 'base = "";')
+        // Capacitor's own part of the page comes first: without it no native feature is found.
+        .replace('var files = ["', 'var files = ["capacitor.js", "');
+      if (!content.includes('"capacitor.js"')) throw new Error("index.html no longer lists its scripts as expected");
     }
     fs.writeFileSync(dst, content, "utf8");
   }
 }
+fs.copyFileSync(require.resolve("@capacitor/core/dist/capacitor.js"), path.join(dstDir, "capacitor.js"));
 // The website's typefaces, under their open font licence.
 const fontSrc = path.join(srcDir, "fonts");
 const fontDst = path.join(dstDir, "fonts");

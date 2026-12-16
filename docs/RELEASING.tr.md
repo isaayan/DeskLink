@@ -25,3 +25,7 @@ Windows ve macOS Release iş akışları imza doğrulanmadan paket yayımlamaz:
 ## Uzaktan erişim için aracı sunucu
 
 Aracı sunucu sürüm iş akışının parçası değildir. Bir kez, sonra yalnızca `relay/` değiştiğinde [relay/README.md](../relay/README.md) dosyasındaki gibi `npx wrangler deploy` ile yayımla. Adresi `pc-server/remote.py` ve `mobile-web/transport.js` dosyalarındaki `DEFAULT_RELAY` ile aynı olmalı. `/app/` adresindeki telefon uygulaması, web sitesiyle birlikte Pages iş akışıyla yayımlanır.
+
+## Yayın herkese kendiliğinden gider
+
+Yüklü uygulamalar kendilerini en son yayından günceller. Bu yüzden dosya adları ve `SHA256SUMS.txt` aynı kalmalı. Bütün dosyalar yüklenene kadar yayın taslak olarak bekler. Hatalı bir yayın saatler içinde herkese ulaşır; düzeltmek için daha yüksek numaralı yeni bir sürüm çıkar, çünkü uygulamalar daha düşük bir sürüme dönmez. Bkz. [Güncellemeler](UPDATES.tr.md).

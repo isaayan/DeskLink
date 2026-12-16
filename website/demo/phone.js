@@ -16,6 +16,8 @@
 
   // A demo should not keep the visitor's screen on or take it over.
   Object.defineProperty(navigator, "wakeLock", { value: undefined });
+  // Two real phones cannot meet inside the demo.
+  addEventListener("load", () => document.getElementById("phonesBtn")?.remove());
   Element.prototype.requestFullscreen = () => Promise.reject(new Error("Not in the demo"));
   // Nothing is saved to the visitor's device: a download ends in a preview instead.
   Object.defineProperty(window, "showSaveFilePicker", { value: undefined });

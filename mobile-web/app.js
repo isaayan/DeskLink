@@ -647,6 +647,8 @@
     if (window.DeskLinkPanel) window.DeskLinkPanel.applyLanguage();
     if (window.DeskLinkSendTo) window.DeskLinkSendTo.applyLanguage();
     if (window.DeskLinkBackup) window.DeskLinkBackup.applyLanguage();
+    if (window.DeskLinkPhones) window.DeskLinkPhones.applyLanguage();
+    if (window.DeskLinkUpdate) window.DeskLinkUpdate.applyLanguage();
     if (statusText && statusDot.classList.contains("reconnecting")) {
       statusText.textContent = t.reconnecting;
     } else if (statusText && !remoteScreen.classList.contains("hidden")) {
@@ -1981,10 +1983,13 @@
   if (window.DeskLinkFeatures) window.DeskLinkFeatures.init(window.DeskLinkApp);
   if (window.DeskLinkPanel) window.DeskLinkPanel.init(window.DeskLinkApp);
   if (window.DeskLinkScanner) window.DeskLinkScanner.init(window.DeskLinkApp);
+  if (window.DeskLinkPhones) window.DeskLinkPhones.init(window.DeskLinkApp);
+  if (window.DeskLinkUpdate) window.DeskLinkUpdate.init(window.DeskLinkApp);
 
   // Opened from a pairing link: the secret is after "#", so no server saw it.
   const pairing = window.DeskLinkRemote ? window.DeskLinkRemote.parseCode(location.hash) : null;
-  if (location.hash.includes("r=")) history.replaceState(null, "", location.pathname + location.search);
+  if (window.DeskLinkPhones) window.DeskLinkPhones.openLink(location.hash);
+  if (/^#[rp]=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
 
   const savedHost = readStorage("desklink_host", "");
   // Older versions kept the PIN itself; keep only its key from now on.

@@ -12,7 +12,8 @@ import desktop_panels
 import desktop_updates
 
 WEB = Path(__file__).resolve().parents[2] / "mobile-web"
-TABLES = {"app.js": "translations", "features-text.js": "T", "panel.js": "T", "sendto.js": "TEXT", "backup.js": "TEXT"}
+TABLES = {"app.js": "translations", "features-text.js": "T", "panel.js": "T", "sendto.js": "TEXT", "backup.js": "TEXT",
+          "update.js": "TEXT", "phonelink.js": "TEXT"}
 # Prints every text table of the phone app as JSON, without running the rest of the file.
 READ_TABLES = """
 const fs = require("fs"), path = require("path"), vm = require("vm");

@@ -32,9 +32,9 @@ Sonra App Store Connect'te:
 
 1. TestFlight'tan kendi iPhone'unda dene.
 2. Mağaza sayfasını doldur: açıklama, anahtar kelimeler, destek adresi (`https://github.com/isaayan/DeskLink/issues`), gizlilik politikası adresi (`https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.tr.md`), ekran görüntüleri (6,9" ve 13" iPad).
-3. **App Privacy:** DeskLink hiçbir veri toplamaz. Telefondan, kullanıcının kendi bilgisayarı dışında hiçbir yere bir şey gitmez.
+3. **App Privacy:** DeskLink hiçbir veri toplamaz. Telefondan, kullanıcının kendi bilgisayarı ya da bağlandığı telefon dışında hiçbir yere bir şey gitmez.
 4. **Şifreleme (export compliance):** uygulama, kullanıcının kendi bilgisayarına giden bağlantıyı standart algoritmalarla şifreler. Soruları kendi durumuna göre yanıtla; bu genellikle standart şifreleme muafiyetine girer.
-5. **İnceleyiciye not:** uygulamanın inceleyicinin kendi bilgisayarını kontrol ettiğini anlat; ücretsiz masaüstü indirmesini ve [canlı demoyu](https://isaayan.github.io/DeskLink/tr/#demo) ekle, gerçek bir bağlantının kısa bir ekran kaydını iliştir.
+5. **İnceleyiciye not:** uygulamanın inceleyicinin kendi bilgisayarını kontrol ettiğini, **Başka bir telefona bağlan** bölümünün bilgisayar olmadan web uygulamasıyla denenebildiğini anlat; ücretsiz masaüstü indirmesini ve [canlı demoyu](https://isaayan.github.io/DeskLink/tr/#demo) ekle, gerçek bir bağlantının kısa bir ekran kaydını iliştir.
 6. İncelemeye gönder.
 
 ## Uygulamanın kullanabildiği izinler

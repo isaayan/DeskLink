@@ -45,6 +45,10 @@
 
   function handle(text) {
     const features = window.DeskLinkFeatures;
+    if (window.DeskLinkPhones && window.DeskLinkPhones.handleCode(text)) {
+      close();
+      return true;
+    }
     const pairing = window.DeskLinkRemote && window.DeskLinkRemote.parseCode(text);
     if (pairing && features) {
       close();
@@ -251,5 +255,5 @@
     });
   }
 
-  window.DeskLinkScanner = { init, localTarget, readWithJsQr };
+  window.DeskLinkScanner = { init, open, localTarget, readWithJsQr };
 })();

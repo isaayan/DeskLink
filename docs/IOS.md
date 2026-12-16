@@ -32,9 +32,9 @@ Then, in App Store Connect:
 
 1. Test the build in TestFlight on your own iPhone.
 2. Fill in the listing: description, keywords, support URL (`https://github.com/isaayan/DeskLink/issues`), privacy policy URL (`https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.md`), screenshots (6.9" and 13" iPad).
-3. **App Privacy:** DeskLink collects no data. Nothing leaves the phone except to the user's own computer.
+3. **App Privacy:** DeskLink collects no data. Nothing leaves the phone except to the user's own computer or to a phone the user connects to.
 4. **Export compliance:** the app encrypts the link to the user's own computer with standard algorithms. Answer the questions for your case; this usually qualifies for the exemption for standard encryption.
-5. **Notes for the reviewer:** explain that the app controls the reviewer's own computer, link the free desktop download and the [live demo](https://isaayan.github.io/DeskLink/#demo), and attach a short screen recording of a real connection.
+5. **Notes for the reviewer:** explain that the app controls the reviewer's own computer, that **Connect to another phone** works with the web app and needs no computer, link the free desktop download and the [live demo](https://isaayan.github.io/DeskLink/#demo), and attach a short screen recording of a real connection.
 6. Submit for review.
 
 ## What the app may use

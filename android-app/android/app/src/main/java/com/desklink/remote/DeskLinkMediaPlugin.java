@@ -84,6 +84,11 @@ public class DeskLinkMediaPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /** A whole number from the page. getLong alone ignores every number small enough to be an int. */
+    static long whole(PluginCall call, String name) {
+        return Math.max(0L, call.getData().optLong(name, 0L));
+    }
+
     /** Photos and videos added after "since" (seconds), oldest first. */
     @PluginMethod
     public void list(PluginCall call) {
@@ -91,7 +96,7 @@ public class DeskLinkMediaPlugin extends Plugin {
             call.reject("not_allowed");
             return;
         }
-        final long since = Math.max(0L, call.getLong("since", 0L));
+        final long since = whole(call, "since");
         io.execute(() -> {
             try {
                 JSArray items = new JSArray();
@@ -145,7 +150,7 @@ public class DeskLinkMediaPlugin extends Plugin {
     @PluginMethod
     public void read(PluginCall call) {
         final String uri = call.getString("uri", "");
-        final long offset = Math.max(0L, call.getLong("offset", 0L));
+        final long offset = whole(call, "offset");
         final int length = Math.max(1, Math.min(MAX_CHUNK, call.getInt("length", 65536)));
         if (!allowed() || !uri.startsWith("content://media/")) {
             call.reject("not_allowed");
