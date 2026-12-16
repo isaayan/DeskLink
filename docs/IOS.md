@@ -32,10 +32,12 @@ Then, in App Store Connect:
 
 1. Test the build in TestFlight on your own iPhone.
 2. Fill in the listing: description, keywords, support URL (`https://github.com/isaayan/DeskLink/issues`), privacy policy URL (`https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.md`), screenshots (6.9" and 13" iPad).
-3. **App Privacy:** DeskLink collects no data. Nothing leaves the phone except to the user's own computer or to a phone the user connects to.
-4. **Export compliance:** the app encrypts the link to the user's own computer with standard algorithms. Answer the questions for your case; this usually qualifies for the exemption for standard encryption.
-5. **Notes for the reviewer:** explain that the app controls the reviewer's own computer, that **Connect to another phone** works with the web app and needs no computer, link the free desktop download and the [live demo](https://isaayan.github.io/DeskLink/#demo), and attach a short screen recording of a real connection.
-6. Submit for review.
+3. **Age rating:** answer by what the app does. Two connected phones can send each other text and files, so read the questions about messaging and shared content carefully.
+4. **App Privacy:** DeskLink collects no data. Nothing leaves the phone except to the user's own computer or to a phone the user connects to.
+5. **Export compliance:** the app encrypts the link to the user's own computer with standard algorithms. The app brings its own standard encryption besides Apple's, so do not answer that it only uses the system's. Follow what App Store Connect asks for, and France has its own question.
+6. **Notes for the reviewer:** explain that the app controls the reviewer's own computer, that **Connect to another phone** works with the web app and needs no computer, link the free desktop download and the [live demo](https://isaayan.github.io/DeskLink/#demo), and attach a short screen recording of a real connection.
+7. **EU trader status:** Apple asks this before the app can appear in the EU. Read its description and answer for yourself.
+8. Submit for review.
 
 ## What the app may use
 
