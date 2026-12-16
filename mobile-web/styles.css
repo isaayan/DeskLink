@@ -2503,4 +2503,5 @@ body.panel-only-mode #panelTitle { margin-right: auto; }
 .app-update { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-strong); color: var(--text-muted); font-size: 13px; }
 .app-update-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .app-update.waiting .app-update-text { color: var(--text-primary); font-weight: 600; }
+.app-update-privacy { display: inline-flex; align-items: center; min-height: 36px; color: var(--text-muted); text-decoration: underline; }
 .app-update-auto { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-top: 4px; cursor: pointer; }

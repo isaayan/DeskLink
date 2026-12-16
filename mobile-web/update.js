@@ -18,6 +18,7 @@
       check: "Denetle",
       openStore: "App Store'u aç",
       openPage: "İndirme sayfası",
+      privacy: "Gizlilik politikası",
       allowFirst: "Açılan ekranda DeskLink için izni aç, geri dön ve yeniden Güncelle'ye dokun. Bunu bir kez yapman yeterli.",
       error_network: "Yeni sürüme bakılamadı. Bağlantını kontrol edip yeniden dene.",
       error_checksum: "İnen dosya doğrulanamadı, kurulmadı.",
@@ -39,6 +40,7 @@
       check: "Check",
       openStore: "Open the App Store",
       openPage: "Download page",
+      privacy: "Privacy policy",
       allowFirst: "On the screen that opens, allow DeskLink, come back and tap Update again. You only do this once.",
       error_network: "Could not look for a new version. Check your connection and try again.",
       error_checksum: "The download could not be verified and was not installed.",
@@ -60,6 +62,7 @@
       check: "Suchen",
       openStore: "App Store öffnen",
       openPage: "Download-Seite",
+      privacy: "Datenschutz",
       allowFirst: "Erlaube DeskLink auf der nächsten Seite das Installieren, komm zurück und tippe erneut auf Aktualisieren. Das ist nur einmal nötig.",
       error_network: "Die Suche nach einer neuen Version ging nicht. Prüfe deine Verbindung und versuche es erneut.",
       error_checksum: "Der Download konnte nicht geprüft werden und wurde nicht installiert.",
@@ -71,6 +74,11 @@
 
   const LATEST = "https://api.github.com/repos/isaayan/DeskLink/releases/latest";
   const PAGE = "https://github.com/isaayan/DeskLink/releases/latest";
+  // The App Store asks for the privacy policy inside the app, too.
+  const PRIVACY = {
+    tr: "https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.tr.md#gizlilik-politikası",
+    en: "https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.md#privacy-policy",
+  };
   const APK = "DeskLink-Android.apk";
   const LOOK_EVERY = 6 * 3600 * 1000;
   const AUTO_KEY = "desklink_auto_update";
@@ -300,6 +308,11 @@
       label.append(check, el("span", "", t("auto")));
       box.appendChild(label);
     }
+    const privacy = el("a", "app-update-privacy", t("privacy"));
+    privacy.href = PRIVACY[app.lang()] || PRIVACY.en;
+    privacy.target = "_blank";
+    privacy.rel = "noopener";
+    box.appendChild(privacy);
   }
 
   function set(next) {
