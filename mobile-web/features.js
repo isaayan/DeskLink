@@ -883,6 +883,12 @@
       node.placeholder = t(node.dataset.fPlaceholder);
     });
     renderComputers();
+    updateUploadUi();
+    updateFilesOnlyLabel();
+    renderTransfers();
+    renderWakeList();
+    // Ask again for what is open, so its folder names and dates follow the language too.
+    if (!$("filesModal").classList.contains("hidden") && listState.tab !== "search") showTab(listState.tab);
   }
 
   function bind() {

@@ -16,8 +16,8 @@ You will get an answer as soon as possible. Once a fix is released, the report c
 
 ## Safe use
 
-- Never forward port `8765` on your router. Use **Anywhere** to connect from outside; it opens no ports.
-- On Wi-Fi you do not trust, use the app or **Anywhere** instead of the same Wi-Fi page.
+- Never forward port `8765` on your router. Use **Remote access** to connect from outside; it opens no ports.
+- On Wi-Fi you do not trust, use the app or **Remote access** instead of the same Wi-Fi page.
 - Keep your PIN private. You can change it in **Settings** at any time.
 
 How the connection is protected is described in the [README](README.md#security).
@@ -42,8 +42,8 @@ En kısa sürede yanıt verilir. Düzeltme yayınlandıktan sonra bildirim herke
 
 ## Güvenli kullanım
 
-- Modeminde `8765` portunu asla dışarı açma. Dışarıdan bağlanmak için **Her yerden**'i kullan; hiçbir port açmaz.
-- Güvenmediğin bir Wi-Fi'da aynı Wi-Fi sayfası yerine uygulamayı ya da **Her yerden**'i kullan.
+- Modeminde `8765` portunu asla dışarı açma. Dışarıdan bağlanmak için **Uzaktan erişim**'i kullan; hiçbir port açmaz.
+- Güvenmediğin bir Wi-Fi'da aynı Wi-Fi sayfası yerine uygulamayı ya da **Uzaktan erişim**'i kullan.
 - PIN'ini kimseyle paylaşma. **Ayarlar**'dan istediğin zaman değiştirebilirsin.
 
 Bağlantının nasıl korunduğu [README'de](README.tr.md#güvenlik) anlatılıyor.

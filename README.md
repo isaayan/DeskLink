@@ -26,12 +26,12 @@
 
 | | |
 | --- | --- |
-| **From anywhere** | Connect over mobile data or any Wi-Fi with an encrypted direct link. Pair once with a QR code or link; no need to be on the same network first. |
+| **Remote access** | Connect over mobile data or any Wi-Fi with an encrypted direct link. Pair once with a QR code or link; no need to be on the same network first. |
 | **Files** | Get files you left on the computer, search them, and send files from your phone, or from another computer. Connect for files only, without the screen. You choose which folders are shared, what the phone may do and how big a file can be. Received files are only saved, never opened or run, and Windows marks them as downloaded from the internet. |
 | **Send where you want** | Pick the folder on the computer before sending, for example photos to Pictures and PDFs to a work folder, or make a new one from the phone. A bar shows how far a batch has got. Received files land in a DeskLink folder on the Desktop unless you choose otherwise. |
 | **Phone backup** | Back up photos and videos to the computer every day, week or month, only on the same Wi-Fi if you like. Each phone gets its own folder, sorted by month, and nothing is copied twice. The Android app finds new photos by itself; on other phones you pick them. |
 | **Always ready** | DeskLink starts with the computer and keeps running in the tray when you close the window, so the phone can connect without you opening anything. |
-| **You say yes** | Every connection from anywhere is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
+| **You say yes** | Every remote connection is approved on the computer. Phones you trust can connect while nobody is home, for files only or for everything. |
 | **Power and wake** | Lock, sleep, restart or shut down the computer, and wake it again with Wake-on-LAN. |
 | **Type by voice** | Tap the microphone and talk; your words are typed on the computer wherever the cursor is, for example a message to Claude. Optionally it presses Enter for you. Works in the browser app over https; elsewhere, use your keyboard's microphone. |
 | **Control panel** | Live processor, memory, disk, network and graphics card load and temperatures, a big clock, and a deck of buttons for media, windows and editing. Add your own buttons for shortcuts, text or websites. Connect with **Panel only** and an old phone becomes a desk panel: no screen is sent at all. |
@@ -72,7 +72,7 @@ The website has a [step-by-step guide](https://isaayan.github.io/DeskLink/#how) 
 2. Open it on your computer. Allow it through the firewall on **private networks** if asked.
 3. On the **Connect** page, pick where your phone is and scan that QR code with your phone's camera, or with **Scan the QR code** in the DeskLink app. Typing the address and PIN works too.
    - **Same Wi-Fi** works while the phone is on the computer's Wi-Fi. The window names the network.
-   - **Anywhere** works on mobile data, another Wi-Fi or at home. Turn it on once; the computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
+   - **Remote** works on mobile data, another Wi-Fi or at home. Turn it on once; the computer asks you to allow each connection. Read [how it works and how to wake the computer](docs/REMOTE_ACCESS.md).
 4. Only need files or the control panel? Connect with **Files** or **Panel** instead of **Connect** on the phone. From another computer, open **Settings > Connect to another computer**, or the [web app](https://isaayan.github.io/DeskLink/app/) in any browser.
 
 Each device gets its own settings on the computer: full control, watch only or files only, and whether it may connect while nobody is there. The file settings choose the shared folders, where received files go, the size limit and whether programs are refused. See [Files](docs/REMOTE_ACCESS.md#files) for the limits.
@@ -80,7 +80,7 @@ Each device gets its own settings on the computer: full control, watch only or f
 Downloads are not signed yet, so Windows and macOS may warn you on first launch. Read our [code signing policy](docs/CODE_SIGNING.md), which also covers privacy and how to uninstall.
 
 > [!IMPORTANT]
-> The page the phone opens on the same Wi-Fi is served over plain `http`, so someone who controls that network could change it. The connection itself is encrypted, but on Wi-Fi you do not trust, use the app or **Anywhere**. Never expose port `8765` to the internet.
+> The page the phone opens on the same Wi-Fi is served over plain `http`, so someone who controls that network could change it. The connection itself is encrypted, but on Wi-Fi you do not trust, use the app or **Remote access**. Never expose port `8765` to the internet.
 
 ## How to use
 
@@ -156,9 +156,9 @@ Maintainers: see [publishing a release](docs/RELEASING.md).
 
 ## Security
 
-- DeskLink listens on port `8765` on all network interfaces for phones on the same Wi-Fi. Never forward this port on your router; **Anywhere** opens no ports.
+- DeskLink listens on port `8765` on all network interfaces for phones on the same Wi-Fi. Never forward this port on your router; **Remote access** opens no ports.
 - The same Wi-Fi connection is encrypted end to end too, and the PIN never crosses the network. The phone proves it knows the PIN with SPAKE2; the screen, keyboard and files are encrypted with ChaCha20 and sealed with HMAC-SHA256. Someone listening on the network sees neither the PIN nor the picture, and wrong PIN attempts are counted and locked out.
-- **Anywhere** connections are WebRTC, encrypted end to end. The relay only introduces the two devices and never sees the screen or files. Each new device must be paired once, and the computer asks you to allow connections.
+- **Remote access** connections are WebRTC, encrypted end to end. The relay only introduces the two devices and never sees the screen or files. Each new device must be paired once, and the computer asks you to allow connections.
 - Files from the phone are only saved, never opened or run. On Windows they are marked as downloaded from the internet, so SmartScreen warns before running them, and nothing can be written to startup folders.
 - The phone keeps a key derived from the PIN, not the PIN itself.
 - Settings, including the PIN, are stored in `%LOCALAPPDATA%\DeskLink\config.json` on Windows, `~/.config/DeskLink/config.json` on Linux and `~/Library/Application Support/DeskLink/config.json` on macOS, and are never uploaded.

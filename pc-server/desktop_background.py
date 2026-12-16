@@ -157,6 +157,15 @@ class TrayIcon:
     def supported() -> bool:
         return sys.platform != "darwin"
 
+    def set_labels(self, labels: dict) -> None:
+        """The menu follows the language chosen in the window."""
+        self._labels = labels
+        if self._icon is not None:
+            try:
+                self._icon.update_menu()
+            except Exception:
+                logger.exception("Could not update the tray menu")
+
     def start(self) -> bool:
         if not self.supported():
             return False
@@ -166,8 +175,8 @@ class TrayIcon:
 
             image = Image.open(self._image_path)
             menu = pystray.Menu(
-                pystray.MenuItem(self._labels["open"], lambda: self._on_open(), default=True),
-                pystray.MenuItem(self._labels["quit"], lambda: self._on_quit()),
+                pystray.MenuItem(lambda item: self._labels["open"], lambda: self._on_open(), default=True),
+                pystray.MenuItem(lambda item: self._labels["quit"], lambda: self._on_quit()),
             )
             self._icon = pystray.Icon("DeskLink", image, self._title, menu)
             threading.Thread(target=self._icon.run, name="DeskLinkTray", daemon=True).start()

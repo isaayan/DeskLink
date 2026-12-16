@@ -1,6 +1,6 @@
 <h1 align="center"><img src="website/icon.svg" width="72" alt=""><br>DeskLink</h1>
 
-<p align="center"><b>Bilgisayarını telefonundan ya da başka bir bilgisayardan kontrol et, dosyaları iki yönde gönder: kendi Wi-Fi ağında ya da her yerden.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, abonelik yok, süre sınırı yok.</p>
+<p align="center"><b>Bilgisayarını telefonundan ya da başka bir bilgisayardan kontrol et, dosyaları iki yönde gönder: kendi Wi-Fi ağında ya da uzaktan.</b><br>Ücretsiz ve açık kaynaklı. Hesap yok, abonelik yok, süre sınırı yok.</p>
 
 <p align="center"><a href="README.md">English</a> &nbsp;|&nbsp; <b>Türkçe</b></p>
 
@@ -26,12 +26,12 @@
 
 | | |
 | --- | --- |
-| **Her yerden** | Mobil veriden ya da herhangi bir Wi-Fi'dan şifreli, doğrudan bağlantıyla bağlan. QR kod ya da linkle bir kez eşleş; önce aynı ağda olman gerekmez. |
+| **Uzaktan erişim** | Mobil veriden ya da herhangi bir Wi-Fi'dan şifreli, doğrudan bağlantıyla bağlan. QR kod ya da linkle bir kez eşleş; önce aynı ağda olman gerekmez. |
 | **Dosyalar** | Bilgisayarda unuttuğun dosyaları al, ara; telefondan ya da başka bir bilgisayardan dosya gönder. Ekran olmadan yalnızca dosyalar için bağlan. Hangi klasörlerin paylaşılacağını, telefonun neler yapabileceğini ve dosya boyutu sınırını sen seçersin. |
 | **İstediğin yere gönder** | Göndermeden önce bilgisayardaki klasörü seç; örneğin fotoğraflar Resimler'e, PDF'ler iş klasörüne. Telefondan yeni klasör de açabilirsin. Gönderirken bir çubuk ne kadarının gittiğini gösterir. Başka bir yer seçmezsen gelen dosyalar Masaüstü'ndeki DeskLink klasörüne gider. |
 | **Telefon yedeği** | Fotoğraf ve videoları her gün, hafta ya da ay bilgisayara yedekle; istersen yalnızca aynı Wi-Fi'dayken. Her telefonun ay ay ayrılmış kendi klasörü olur, hiçbir şey iki kez kopyalanmaz. Android uygulaması yeni fotoğrafları kendisi bulur; diğer telefonlarda sen seçersin. |
 | **Hep hazır** | DeskLink bilgisayarla birlikte açılır, pencereyi kapatınca da sistem tepsisinde çalışmaya devam eder; telefon, sen hiçbir şey açmadan bağlanabilir. |
-| **Onay sende** | Her yerden gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar, evde kimse yokken yalnızca dosyalar ya da her şey için bağlanabilir. |
+| **Onay sende** | Uzaktan gelen her bağlantı bilgisayarda onaylanır. Güvendiğin telefonlar, evde kimse yokken yalnızca dosyalar ya da her şey için bağlanabilir. |
 | **Güç ve uyandırma** | Bilgisayarı kilitle, uyut, yeniden başlat ya da kapat; Wake-on-LAN ile yeniden aç. |
 | **Sesle yaz** | Mikrofona dokun ve konuş; söylediklerin bilgisayarda imlecin olduğu yere yazılır, örneğin Claude'a bir mesaj. İstersen Enter'a da o basar. Tarayıcıdaki uygulamada https üzerinden çalışır; başka yerlerde klavyenin mikrofonunu kullan. |
 | **Kontrol paneli** | İşlemci, bellek, disk, ağ ve ekran kartı yükü ile sıcaklıkları canlı; büyük bir saat ve medya, pencere ve düzenleme butonları. Kısayol, yazı ya da site için kendi butonlarını ekle. **Yalnızca panel** ile bağlanınca eski bir telefon masa paneline dönüşür; ekran hiç gönderilmez. |
@@ -72,7 +72,7 @@ Sitede önce tıklayarak deneyebileceğin [adım adım bir kılavuz](https://isa
 2. Bilgisayarında aç. Güvenlik duvarı sorarsa **özel ağlara** izin ver.
 3. **Bağlan** sayfasında telefonun nerede olduğunu seç ve o QR kodu telefonun kamerasıyla ya da DeskLink uygulamasındaki **QR kodu tara** ile okut. Adresi ve PIN'i elle yazmak da olur.
    - **Aynı Wi-Fi**, telefon bilgisayarın Wi-Fi'ındayken çalışır. Pencere ağın adını da yazar.
-   - **Her yerden**, mobil veride, başka bir Wi-Fi'da ya da evde çalışır. Bir kez açman yeter; bilgisayar her bağlantı için onayını ister. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
+   - **Uzaktan**, mobil veride, başka bir Wi-Fi'da ya da evde çalışır. Bir kez açman yeter; bilgisayar her bağlantı için onayını ister. [Nasıl çalıştığını ve bilgisayarı nasıl uzaktan açacağını](docs/REMOTE_ACCESS.tr.md) oku.
 4. Sadece dosyalar ya da kontrol paneli mi lazım? Telefonda **Bağlan** yerine **Dosyalar** ya da **Panel** ile bağlan. Başka bir bilgisayardan **Ayarlar > Başka bir bilgisayara bağlan**'ı ya da [web uygulamasını](https://isaayan.github.io/DeskLink/app/) herhangi bir tarayıcıda aç.
 
 Bilgisayarda her cihazın kendi ayarları var: tam kontrol, yalnızca izleme ya da yalnızca dosyalar; ve kimse yokken bağlanıp bağlanamayacağı. Dosya ayarlarında paylaşılan klasörleri, gelen dosyaların yerini, boyut sınırını ve programların reddedilip reddedilmeyeceğini seçersin. Sınırlar için [Dosyalar](docs/REMOTE_ACCESS.tr.md#dosyalar) bölümüne bak.
@@ -80,7 +80,7 @@ Bilgisayarda her cihazın kendi ayarları var: tam kontrol, yalnızca izleme ya 
 İndirmeler henüz imzalı olmadığı için Windows ve macOS ilk açılışta uyarı gösterebilir. Gizliliği ve kaldırmayı da anlatan [kod imzalama politikamızı](docs/CODE_SIGNING.tr.md) oku.
 
 > [!IMPORTANT]
-> Aynı Wi-Fi'da telefonun açtığı sayfa düz `http` ile gelir; o ağı kontrol eden biri sayfayı değiştirebilir. Bağlantının kendisi şifrelidir, ama güvenmediğin Wi-Fi'larda uygulamayı ya da **Her yerden**'i kullan. `8765` portunu internete açma.
+> Aynı Wi-Fi'da telefonun açtığı sayfa düz `http` ile gelir; o ağı kontrol eden biri sayfayı değiştirebilir. Bağlantının kendisi şifrelidir, ama güvenmediğin Wi-Fi'larda uygulamayı ya da **Uzaktan erişim**'i kullan. `8765` portunu internete açma.
 
 ## Nasıl kullanılır
 
@@ -188,9 +188,9 @@ DeskLink/
 
 ## Güvenlik
 
-- DeskLink, telefon bağlantısı için `0.0.0.0:8765` üzerinde tüm ağ arayüzlerini dinler. Yönlendiricide port yönlendirmesi yapma; dışarıdan erişim için "Her yerden erişim"i kullan, o hiçbir port açmaz.
+- DeskLink, telefon bağlantısı için `0.0.0.0:8765` üzerinde tüm ağ arayüzlerini dinler. Yönlendiricide port yönlendirmesi yapma; dışarıdan erişim için "Uzaktan erişim"i kullan, o hiçbir port açmaz.
 - Aynı ağdaki bağlantı da uçtan uca şifrelidir: PIN ağa hiç gönderilmez. Telefon PIN'i bildiğini SPAKE2 ile kanıtlar, ekran, klavye ve dosyalar ChaCha20 ile şifrelenip HMAC-SHA256 ile mühürlenir. Ağı dinleyen biri ne PIN'i ne de görüntüyü görebilir; yanlış PIN denemeleri sayılır ve kilitlenir.
-- Bu sayfa bilgisayardan `http` ile gelir. Ağına saldırgan girebiliyorsa (ör. herkese açık Wi-Fi) en güvenli yol uygulama ya da "Her yerden" bağlantısıdır.
+- Bu sayfa bilgisayardan `http` ile gelir. Ağına saldırgan girebiliyorsa (ör. herkese açık Wi-Fi) en güvenli yol uygulama ya da "Uzaktan erişim"dir.
 - Telefondan gelen dosyalar yalnızca kaydedilir, asla açılmaz ya da çalıştırılmaz. Windows onları internetten indirilmiş gibi işaretler (çalıştırmadan önce SmartScreen uyarır), başlangıç klasörlerine de hiçbir şey yazılamaz.
 - Telefon PIN'in kendisini değil, ondan türetilen bir anahtarı saklar.
 - PIN bilgin Windows'ta `%LOCALAPPDATA%\DeskLink\config.json`, Linux'ta `~/.config/DeskLink/config.json`, macOS'ta `~/Library/Application Support/DeskLink/config.json` dosyasında saklanır; yapılandırma dosyaları `.gitignore` ile GitHub'a yüklenmez.

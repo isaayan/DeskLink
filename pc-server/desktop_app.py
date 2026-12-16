@@ -142,11 +142,11 @@ LANGUAGES = {
         "copy": "Kopieren",
         "copied": "Adresse kopiert",
         "pin_saved": "PIN aktualisiert",
-        "connected": "Verbundene Telefone",
+        "connected": "Verbundene Handys",
         "language": "Sprache",
         "tray_open": "DeskLink öffnen",
         "tray_quit": "Beenden",
-        "hidden_notice": "DeskLink läuft im Hintergrund weiter; dein Telefon kann sich weiter verbinden.",
+        "hidden_notice": "DeskLink läuft im Hintergrund weiter; dein Handy kann sich weiter verbinden.",
         "invalid_pin": "Die PIN muss mindestens 6 Ziffern enthalten.",
         "local_network": "Lokales Netzwerk",
         "settings": "Einstellungen",
@@ -155,7 +155,7 @@ LANGUAGES = {
         "pin_save_error": "Die PIN konnte nicht gespeichert werden. Prüfe die Ordnerberechtigungen.",
         "settings_save_error": "Stream-Einstellungen konnten nicht gespeichert werden. Prüfe die Ordnerberechtigungen.",
         "view_only": "Nur ansehen",
-        "kick": "Telefone trennen",
+        "kick": "Handys trennen",
         "already_running": "DeskLink läuft bereits.",
         "no_port": "Kein freier Netzwerk-Port gefunden.",
     },
@@ -448,8 +448,12 @@ class DeskLinkGUI:
                 LANGUAGES[language]["language_save_error"],
             )
         for widget in self.root.winfo_children():
-            widget.destroy()
+            # Someone may be waiting for an answer in an approval window: leave those open.
+            if not isinstance(widget, tk.Toplevel):
+                widget.destroy()
         self._build_ui()
+        if self.tray:
+            self.tray.set_labels(self._tray_labels())
 
     def _connection_url(self) -> str:
         # After "#" the PIN stays on the phone: browsers never send that part over the network.
@@ -609,10 +613,13 @@ class DeskLinkGUI:
         self.server_thread.start()
 
     # ----- Running in the background -----
-    def _setup_background(self):
+    def _tray_labels(self) -> dict:
         text = LANGUAGES[self.language]
+        return {"open": text["tray_open"], "quit": text["tray_quit"]}
+
+    def _setup_background(self):
         self.tray = desktop_background.TrayIcon(
-            ICON_PATH, "DeskLink", {"open": text["tray_open"], "quit": text["tray_quit"]},
+            ICON_PATH, "DeskLink", self._tray_labels(),
             on_open=lambda: self.root.after(0, self.show_window),
             on_quit=lambda: self.root.after(0, self.quit_app),
         )

@@ -45,7 +45,7 @@ MOBILE_WEB_DIR = (
 )
 
 
-VERSION = "3.5.0"
+VERSION = "3.5.1"
 logger = logging.getLogger("desklink")
 
 # mss 11 removes the lowercase alias; older versions only have that one.
@@ -78,6 +78,11 @@ def get_local_ip() -> str:
 _input_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="desklink-input")
 
 
+# A phone says something at least every two seconds. If it holds a mouse button and
+# falls silent for this long, it is gone and the button is let go.
+SILENT_SECONDS = 6.0
+
+
 class ClientSession:
     """One connected phone."""
 
@@ -92,12 +97,18 @@ class ClientSession:
         self.tasks: Set[asyncio.Task] = set()
         # The phone may ask for no picture, e.g. when it is used only as a panel.
         self.video_off = False
+        self.last_heard = time.monotonic()
 
-    def track_button(self, msg: Dict[str, Any]) -> None:
-        if msg.get("type") == "mouse_down":
+    def run_input(self, msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Run one command and remember which buttons it leaves pressed. Input thread only."""
+        kind = msg.get("type")
+        if kind == "mouse_down":
             self.held_buttons.add(_message_button(msg))
-        elif msg.get("type") == "mouse_up":
+        reply = handle_input_command(msg)
+        if kind == "mouse_up":
+            # Only now: if letting go failed, the button still counts as pressed.
             self.held_buttons.discard(_message_button(msg))
+        return reply
 
     def release_buttons(self) -> None:
         """A phone that vanishes mid-drag must not leave a button pressed."""
@@ -106,6 +117,10 @@ class ClientSession:
                 ic.mouse_button(self.held_buttons.pop(), "up")
             except Exception:
                 logger.exception("Could not release mouse button")
+
+    def release_if_silent(self) -> None:
+        if self.held_buttons and time.monotonic() - self.last_heard > SILENT_SECONDS:
+            _input_executor.submit(self.release_buttons)
 
     def kick(self, code: int) -> None:
         """Disconnect this phone. Safe to call from any thread."""
@@ -673,7 +688,8 @@ def _handle_mouse_button(
     cmd: str, msg: Dict[str, Any], mon: dict
 ) -> Optional[Dict[str, Any]]:
     if "x" in msg and "y" in msg:
-        if not _move_to_message_point(msg, mon):
+        # Letting go always works, even at a point that makes no sense.
+        if not _move_to_message_point(msg, mon) and cmd != "mouse_up":
             return None
         if cmd == "click":
             time.sleep(0.01)
@@ -779,8 +795,11 @@ def handle_input_command(msg: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             try:
                 mons = state.get_monitors()
                 m_idx = int(msg["monitor"])
-                if 0 <= m_idx < len(mons):
+                if 0 <= m_idx < len(mons) and m_idx != state.active_monitor:
                     state.active_monitor = m_idx
+                    for session in list(state.clients):  # The picture is shared: tell every phone.
+                        if session.info.get("mode") != "files":
+                            session.post({"type": "meta", "active_monitor": m_idx})
             except (TypeError, ValueError, OverflowError):
                 pass
         state.notify()
@@ -1137,6 +1156,8 @@ async def _run_session(transport, session: ClientSession) -> None:
                         "label": "Tüm Ekranlar" if i == 0 else f"Ekran {i}",
                         "width": m["width"],
                         "height": m["height"],
+                        "left": m["left"],
+                        "top": m["top"],
                     }
                     for i, m in enumerate(mons)
                 ],
@@ -1232,6 +1253,7 @@ async def _run_session(transport, session: ClientSession) -> None:
         try:
             while not stop_event.is_set():
                 kind, raw = await transport.receive()
+                session.last_heard = time.monotonic()
                 if kind == "bytes":
                     await state.features.receive_chunk(raw, session.transfers, safe_send_text)
                     continue
@@ -1288,10 +1310,7 @@ async def _run_session(transport, session: ClientSession) -> None:
                 else:
                     plan.touched()
                 try:
-                    session.track_button(msg)
-                    reply = await loop.run_in_executor(
-                        _input_executor, handle_input_command, msg
-                    )
+                    reply = await loop.run_in_executor(_input_executor, session.run_input, msg)
                 except (PermissionError, RuntimeError):
                     raise
                 except Exception:
@@ -1309,9 +1328,15 @@ async def _run_session(transport, session: ClientSession) -> None:
         finally:
             stop_event.set()
 
+    async def watch_held_buttons():
+        while not stop_event.is_set():
+            await asyncio.sleep(1)
+            session.release_if_silent()
+
     tasks = [
         asyncio.create_task(stream_frames()),
         asyncio.create_task(receive_commands()),
+        asyncio.create_task(watch_held_buttons()),
         asyncio.create_task(session.closed.wait()),
     ]
     try:

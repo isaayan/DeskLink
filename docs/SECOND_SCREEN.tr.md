@@ -2,7 +2,7 @@
 
 DeskLink bilgisayardaki her ekranı zaten gösterebiliyor. Telefonuna kendi ekranını vermek için bilgisayara sanal bir ekran ekle, sonra telefonda onu seç. Bilgisayar onu gerçek bir monitör gibi görür: pencereleri üstüne sürükle, telefonda gör ve dokunarak kullan.
 
-En hızlısı aynı Wi-Fi'da çalışır; Her yerden de çalışır.
+En hızlısı aynı Wi-Fi'da çalışır; uzaktan da çalışır.
 
 ## Windows 10 ve 11
 
@@ -16,7 +16,7 @@ En hızlısı aynı Wi-Fi'da çalışır; Her yerden de çalışır.
 
    İkisi de DeskLink'te **Ayarlar > Telefonu ikinci ekran yap** bölümünde var.
 2. Windows'ta **Ayarlar > Sistem > Ekran**'ı aç. Yeni ekran orada; **Bu ekranları genişlet**'i seç ve çözünürlüğünü ayarla. Yan tutulan bir telefon için 1920 x 1080 ya da 2400 x 1080 iyi olur.
-3. Telefonda DeskLink ile bağlan, üstteki ekran düğmesine dokun ve yeni ekranı seç.
+3. Telefonda DeskLink ile bağlan, hızlı kontrollerdeki ekran düğmesine (**Ekran 1**) dokun ve yeni ekranı seç.
 
 Sonradan kaldırmak için Virtual Display Driver'ı **Ayarlar > Uygulamalar**'dan kaldır.
 

@@ -1,4 +1,4 @@
-# Access from anywhere, files and waking your computer
+# Remote access, files and waking your computer
 
 **English** | [Türkçe](REMOTE_ACCESS.tr.md)
 
@@ -6,22 +6,22 @@ DeskLink lets you reach your computer when your phone is on mobile data or anoth
 
 ## Turn it on
 
-1. On the computer, open DeskLink and click **Anywhere** in the side bar.
+1. On the computer, open DeskLink and click **Remote access** in the side bar.
 2. Switch it on. After a moment the status says **Ready for phones**.
-3. On the **Connect** page, pick **Anywhere** and scan the QR code with your phone, or send yourself the link. Both look like
+3. On the **Connect** page, pick **Remote** and scan the QR code with your phone, or send yourself the link. Both look like
    `https://isaayan.github.io/DeskLink/app/#r=123456789.ABCD…`.
 4. The phone pairs once and remembers the computer. After that, open
-   `isaayan.github.io/DeskLink/app/` (or the Android app), go to **Anywhere** and tap **Connect**.
+   `isaayan.github.io/DeskLink/app/` (or the Android app), go to **Remote** and tap **Connect**.
 
 Each link pairs **one** phone. As soon as a phone pairs, the computer makes a new link, so an old screenshot or message is useless. Until it is used, keep the link private, the way you would a house key. If it leaks, click **New key**: the old link stops working, and phones you already paired keep working. Up to 20 phones can be paired.
 
-Before a phone pairs with a computer it has not seen, it shows that computer's **Computer id** and the server it goes through, and asks first. Check that the id matches the one on the **Anywhere** page on your own computer. If someone else sent you the link, cancel: what you type and the files you send would go to their computer. A link that uses a server other than DeskLink's own gets an extra warning.
+Before a phone pairs with a computer it has not seen, it shows that computer's **Computer id** and the server it goes through, and asks first. Check that the id matches the one on the **Remote access** page on your own computer. If someone else sent you the link, cancel: what you type and the files you send would go to their computer. A link that uses a server other than DeskLink's own gets an extra warning.
 
 Under **Paired phones** you can see every phone and remove one. A removed phone is disconnected at once and cannot come back without a new link.
 
 ## Saying yes on the computer
 
-From 3.1, **every** connection from anywhere is approved on the computer, not just the first pairing. When a phone connects, the computer shows who it is and whether it wants the screen or only files, with **Allow** and **Deny**. Nobody answering within a minute counts as no. The phone shows "Waiting for approval on the computer" in the meantime.
+From 3.1, **every** remote connection is approved on the computer, not just the first pairing. When a phone connects, the computer shows who it is and whether it wants the screen or only files, with **Allow** and **Deny**. Nobody answering within a minute counts as no. The phone shows "Waiting for approval on the computer" in the meantime.
 
 If the connection drops and the same phone comes back within two minutes, it is let in without a second question.
 
@@ -45,7 +45,7 @@ A files-only phone can never open the screen, whatever the other settings say, a
 
 ### Same network
 
-Same-network connections are protected by the PIN. If you want a yes on the computer for those too, tick **Also ask when a device on the same Wi-Fi connects** (shown even when Access from anywhere is off). A device that drops off the Wi-Fi and comes back within two minutes is not asked again.
+Same-network connections are protected by the PIN. If you want a yes on the computer for those too, tick **Also ask when a device on the same Wi-Fi connects** (shown even when Remote access is off). A device that drops off the Wi-Fi and comes back within two minutes is not asked again.
 
 You can switch off **Ask on this computer before a phone pairs or connects** altogether, but then every paired phone, and anyone who gets hold of an unused link, can connect with nobody there. The computer asks you to confirm.
 
@@ -88,7 +88,7 @@ The free Cloudflare relay can offer TURN if its owner adds a Cloudflare Realtime
 
 ## Running your own relay
 
-The app uses the project's relay by default. You can run your own and type its address in **Access from anywhere → Relay server**. Phones paired with that computer use the same address automatically.
+The app uses the project's relay by default. You can run your own and type its address in **Remote access → Relay server**. Phones paired with that computer use the same address automatically.
 
 | Option | Cost | Effort |
 | --- | --- | --- |
@@ -97,11 +97,11 @@ The app uses the project's relay by default. You can run your own and type its a
 
 ## Files only, without the screen
 
-If you only want to move files, connect with **Files** (next to **Connect** in **Anywhere**) or **Files only** (under **Connect** in **Same network**). No screen is sent and the mouse, keyboard and power buttons are off; the file browser fills the whole page and closing it disconnects. File transfer during a normal screen connection keeps working as before.
+If you only want to move files, connect with **Files** (next to **Connect** in **Remote**) or **Files only** (under **Connect** in **Same network**). No screen is sent and the mouse, keyboard and power buttons are off; the file browser fills the whole page and closing it disconnects. File transfer during a normal screen connection keeps working as before.
 
 ## Panel only, without the picture
 
-To use a phone, for example an old one on your desk, only as a control panel, connect with **Panel** (next to **Connect** in **Anywhere**), **Panel only** (under **Connect** in **Same network**) or **Pair and open only the panel** when pairing. The phone asks the computer for no picture, so nothing is captured or sent. The panel fills the page: clock, live stats, your buttons and **Voice**. **Show the screen** switches to the normal view; closing the panel disconnects. This is a screen connection without the picture, so the phone's access level still applies: a watch-only phone sees the stats but its buttons do nothing.
+To use a phone, for example an old one on your desk, only as a control panel, connect with **Panel** (next to **Connect** in **Remote**), **Panel only** (under **Connect** in **Same network**) or **Pair and open only the panel** when pairing. The phone asks the computer for no picture, so nothing is captured or sent. The panel fills the page: clock, live stats, your buttons and **Voice**. **Show the screen** switches to the normal view; closing the panel disconnects. This is a screen connection without the picture, so the phone's access level still applies: a watch-only phone sees the stats but its buttons do nothing.
 
 ## Second screen
 
@@ -153,7 +153,7 @@ This works on the same Wi-Fi and from anywhere.
 
 The web app also runs in a computer's browser, so one computer can exchange files with another:
 
-1. Turn on **Access from anywhere** on the computer that has the files, and copy its link.
+1. Turn on **Remote access** on the computer that has the files, and copy its link.
 2. On the other computer, click **Connect to another computer** in DeskLink (or open `isaayan.github.io/DeskLink/app/`), paste the link and pair. On the same network, use the address and PIN instead.
 3. Connect with **Files** to swap files, or with **Connect** to see and control the other computer. Drag files or folders onto the page to send them.
 
@@ -189,7 +189,7 @@ DeskLink tries the options that need no extra hardware first, and offers the res
 
 **1. Use sleep instead of shutdown.** Works with no setup on most computers, and is the most reliable. In the phone's power menu, use **Sleep**. A sleeping computer wakes from a magic packet on the same network.
 
-**2. Wake from the Android app on the same Wi-Fi.** No extra hardware. The app sends the packet straight onto your home network. Browsers cannot send these packets, so this needs the Android app. Tap **Wake** next to the computer in **Anywhere**.
+**2. Wake from the Android app on the same Wi-Fi.** No extra hardware. The app sends the packet straight onto your home network. Browsers cannot send these packets, so this needs the Android app. Tap **Wake** next to the computer in **Remote**.
 
 **3. Wake from the Android app over the internet.** No extra hardware, but you change a router setting.
 
@@ -200,7 +200,7 @@ DeskLink tries the options that need no extra hardware first, and offers the res
 
 **4. Wake through another computer at home (a helper).** This works from anywhere and needs no router changes. It needs a second computer at home that stays on and runs DeskLink, such as another PC or an old laptop.
 
-- Turn on **Access from anywhere** on the helper too, and pair your phone with it.
+- Turn on **Remote access** on the helper too, and pair your phone with it.
 - When you tap **Wake** on the sleeping computer, the phone asks the helper to send the magic packet on your home network.
 - The helper and the sleeping computer must be on the same home network, and the sleeping computer still has to meet the conditions in the table.
 
@@ -210,13 +210,13 @@ The phone tries these in order: the Android app on the local network, then your 
 
 | Message | What to do |
 | --- | --- |
-| The computer is not online right now | DeskLink isn't running, the computer is asleep, or *Access from anywhere* is off. |
+| The computer is not online right now | DeskLink isn't running, the computer is asleep, or *Remote access* is off. |
 | The connection key did not match | Get a new link from the computer. The key may have been renewed. |
 | This phone was removed on the computer | Pair again with a new link. |
 | Nobody allowed it on the computer | Someone at the computer has to press **Allow** within a minute. To connect while nobody is there, see *Connecting while nobody is at the computer*. |
 | This phone may only reach files | The phone's access is set to **Files only**. Connect with **Files**. |
 | Could not connect | Check the phone's internet. If it keeps failing on one network, that network blocks direct links: a TURN key on the relay fixes this. |
-| This id is used by another computer (on the computer) | Click **New id** in *Access from anywhere*. Phones need the new link. |
+| This id is used by another computer (on the computer) | Click **New id** in *Remote access*. Phones need the new link. |
 
 ## Privacy
 

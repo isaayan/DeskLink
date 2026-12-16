@@ -22,6 +22,6 @@ Windows ve macOS Release iş akışları imza doğrulanmadan paket yayımlamaz:
 
 İşletim sisteminin gösterdiği yayıncı adı sertifikadaki doğrulanmış kimliktir; ürün adıyla aynı olmak zorunda değildir. SignPath Foundation imzasında imzalayan kuruluş SignPath Foundation olarak görünebilir. Yayıncıda kendi yasal kişi/kurum adının görünmesi için o adla doğrulanmış bir kod imzalama sertifikası gerekir.
 
-## Her yerden erişim için aracı sunucu
+## Uzaktan erişim için aracı sunucu
 
 Aracı sunucu sürüm iş akışının parçası değildir. Bir kez, sonra yalnızca `relay/` değiştiğinde [relay/README.md](../relay/README.md) dosyasındaki gibi `npx wrangler deploy` ile yayımla. Adresi `pc-server/remote.py` ve `mobile-web/transport.js` dosyalarındaki `DEFAULT_RELAY` ile aynı olmalı. `/app/` adresindeki telefon uygulaması, web sitesiyle birlikte Pages iş akışıyla yayımlanır.

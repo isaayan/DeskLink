@@ -58,7 +58,7 @@
       pickTitle: "Wohin sollen die Dateien?",
       recent: "Zuletzt benutzt",
       folders: "Ordner",
-      noWritable: "Es gibt keinen Ordner, in den das Telefon speichern darf. Öffne am Computer Dateien und erlaube es für einen Ordner.",
+      noWritable: "Es gibt keinen Ordner, in den das Handy speichern darf. Öffne am Computer Dateien und erlaube es für einen Ordner.",
       chooseThis: "Diesen Ordner wählen",
       newFolder: "Neuer Ordner",
       newFolderName: "Name des neuen Ordners",
@@ -420,6 +420,12 @@
     renderRow();
   }
 
-  window.DeskLinkSendTo = { destination, label: (target) => label(target), openPicker, refresh: () => renderRow(), t };
+  function applyLanguage() {
+    if (!files) return;
+    renderRow();
+    if (picker.open) openPicker();
+  }
+
+  window.DeskLinkSendTo = { applyLanguage, destination, label: (target) => label(target), openPicker, refresh: () => renderRow(), t };
   init();
 })();

@@ -14,7 +14,7 @@
       intro: "Fotoğraf ve videolar bilgisayarda Resimler › DeskLink Backup içinde, telefon ve ay klasörlerine gider. Aynı dosya iki kez gönderilmez; telefonda hiçbir şey silinmez.",
       how: "Ne sıklıkla?",
       wifiOnly: "Sadece aynı Wi-Fi'dayken yedekle",
-      wifiHint: "Her yerden bağlantıda mobil veri harcanmasın.",
+      wifiHint: "Uzaktan bağlantıda mobil veri harcanmasın.",
       now: "Şimdi yedekle",
       pick: "Fotoğraf ve video seç",
       autoAndroid: "Zamanı gelince DeskLink'i açıp bilgisayara bağlandığında yedekleme kendiliğinden başlar.",
@@ -31,7 +31,7 @@
       dueAction: "Yedekle",
       noAccess: "Fotoğraflara erişim izni verilmedi. Telefon ayarlarından DeskLink'e fotoğraf ve video izni ver.",
       noUpload: "Bu bilgisayar telefondan dosya almıyor. Bilgisayarda Dosyalar sayfasında gelen dosyalara izin ver.",
-      notWifi: "Şu an Her yerden bağlısın; ayarın gereği yedekleme aynı Wi-Fi'da yapılacak.",
+      notWifi: "Şu an uzaktan bağlısın; ayarın gereği yedekleme aynı Wi-Fi'da yapılacak.",
       failed: "Yedekleme olmadı, tekrar dene.",
       minutes: "yaklaşık {n} dk",
       underMinute: "1 dakikadan az",
@@ -49,7 +49,7 @@
       intro: "Photos and videos go to Pictures › DeskLink Backup on the computer, in a folder for this phone and one for each month. Nothing is sent twice, and nothing is deleted from the phone.",
       how: "How often?",
       wifiOnly: "Only back up on the same Wi-Fi",
-      wifiHint: "So an Anywhere connection does not use mobile data.",
+      wifiHint: "So a remote connection does not use mobile data.",
       now: "Back up now",
       pick: "Choose photos and videos",
       autoAndroid: "When it is time, the backup starts by itself once DeskLink is open and connected to the computer.",
@@ -66,7 +66,7 @@
       dueAction: "Back up",
       noAccess: "DeskLink may not see the photos. Allow photos and videos for DeskLink in the phone's settings.",
       noUpload: "This computer does not take files from the phone. On the computer, allow received files in Files.",
-      notWifi: "You are connected from Anywhere; as you asked, the backup waits for the same Wi-Fi.",
+      notWifi: "You are connected remotely; as you asked, the backup waits for the same Wi-Fi.",
       failed: "The backup did not work. Try again.",
       minutes: "{n} min",
       underMinute: "under a minute",
@@ -80,15 +80,15 @@
       day: "Täglich",
       week: "Wöchentlich",
       month: "Monatlich",
-      title: "Telefon auf dem Computer sichern",
-      intro: "Fotos und Videos landen auf dem Computer unter Bilder › DeskLink Backup, in einem Ordner für dieses Telefon und einem pro Monat. Nichts wird doppelt gesendet und nichts auf dem Telefon gelöscht.",
+      title: "Handy auf dem Computer sichern",
+      intro: "Fotos und Videos landen auf dem Computer unter Bilder › DeskLink Backup, in einem Ordner für dieses Handy und einem pro Monat. Nichts wird doppelt gesendet und nichts auf dem Handy gelöscht.",
       how: "Wie oft?",
       wifiOnly: "Nur im selben WLAN sichern",
-      wifiHint: "Damit eine Überall-Verbindung keine mobilen Daten verbraucht.",
+      wifiHint: "Damit der Fernzugriff keine mobilen Daten verbraucht.",
       now: "Jetzt sichern",
       pick: "Fotos und Videos wählen",
       autoAndroid: "Wenn es so weit ist, startet die Sicherung von selbst, sobald DeskLink offen und verbunden ist.",
-      autoManual: "Wenn es so weit ist, kommt eine Erinnerung, sobald du verbunden bist. Auf diesem Telefon wählst du die Fotos; DeskLink sendet nur neue.",
+      autoManual: "Wenn es so weit ist, kommt eine Erinnerung, sobald du verbunden bist. Auf diesem Handy wählst du die Fotos; DeskLink sendet nur neue.",
       never: "Noch nicht gesichert.",
       last: "Letzte Sicherung: {when} · {count} Dateien",
       checking: "Suche neue Fotos und Videos…",
@@ -99,9 +99,9 @@
       partly: "Sicherung fertig: {done} Dateien gesendet, {failed} nicht",
       due: "Zeit für eine Sicherung.",
       dueAction: "Sichern",
-      noAccess: "DeskLink darf die Fotos nicht sehen. Erlaube Fotos und Videos in den Telefoneinstellungen.",
-      noUpload: "Dieser Computer nimmt keine Dateien vom Telefon an. Erlaube empfangene Dateien unter Dateien.",
-      notWifi: "Du bist über Überall verbunden; wie gewünscht wartet die Sicherung auf dasselbe WLAN.",
+      noAccess: "DeskLink darf die Fotos nicht sehen. Erlaube Fotos und Videos in den Handyeinstellungen.",
+      noUpload: "Dieser Computer nimmt keine Dateien vom Handy an. Erlaube empfangene Dateien unter Dateien.",
+      notWifi: "Du bist per Fernzugriff verbunden; wie gewünscht wartet die Sicherung auf dasselbe WLAN.",
       failed: "Die Sicherung hat nicht geklappt. Versuche es noch einmal.",
       minutes: "{n} Min.",
       underMinute: "unter einer Minute",
@@ -545,6 +545,11 @@
     setInterval(tick, 4000);
   }
 
-  window.DeskLinkBackup = { open: openSheet, run: () => runBackup(true), estimate, due };
+  function applyLanguage() {
+    renderRow();
+    if ($("backupModal")) renderSheet();
+  }
+
+  window.DeskLinkBackup = { applyLanguage, open: openSheet, run: () => runBackup(true), estimate, due };
   init();
 })();
