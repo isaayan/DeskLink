@@ -119,9 +119,19 @@ class PhoneLinkTests(unittest.TestCase):
           say({ type: "p_file", id: 3, name: "three", size: 5 }); s1.send(data(3, 4)); say({ type: "p_end", id: 3 });
           s1.send(data(99, 4));
           await wait(200);
-          show({ b: states(b), files: Object.keys(m.files) });
+          const sorted = states(b);
+          say({ type: "p_file", id: 4, name: "four", size: 5 }); say({ type: "p_file", id: 5, name: "at once", size: 5 });
+          for (let i = 0; i < 300; i++) say({ type: "p_text", text: "spam " + i });
+          await wait(300);
+          const texts = b.items.filter((i) => i.kind === "text");
+          const held = link.memorySaver(); held.held = held.limit - 10;
+          const [s3, s4] = pair(), c = new link.Exchange(s3, memory(), () => {}), d = new link.Exchange(s4, held, () => {});
+          c.sendFiles([file("over", "x".repeat(11))]); await settled(c, d);
+          show({ b: sorted, files: Object.keys(m.files), atOnce: b.items.some((i) => i.name === "at once"),
+            texts: texts.length, newest: texts[0].text, c: states(c) });
         })()""")
-        self.assertEqual(result, {"b": {"two": "failed", "three": "failed"}, "files": []})
+        self.assertEqual(result, {"b": {"two": "failed", "three": "failed"}, "files": [], "atOnce": False,
+                                  "texts": 200, "newest": "spam 299", "c": {"over": "too_big"}})
 
 
 @unittest.skipUnless(shutil.which("node"), "node is not installed")

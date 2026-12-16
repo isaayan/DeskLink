@@ -3,7 +3,7 @@ name: Build and publish DeskLink release
 on:
   push:
     tags:
-      - "v*"
+      - "v[0-9]+.[0-9]+.[0-9]+"
 
 # Build jobs only read; only the publish job may write the release.
 permissions:
@@ -258,4 +258,7 @@ jobs:
           # Installed apps look for updates here, so nothing is public until every file is in place.
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --draft --title "DeskLink $GITHUB_REF_NAME" --generate-notes --notes "Read the [code signing policy](https://github.com/isaayan/DeskLink/blob/main/docs/CODE_SIGNING.md) and verify downloads with SHA256SUMS.txt."
           gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
-          gh release edit "$GITHUB_REF_NAME" --draft=false --latest
+          # Running an old tag again must not make it the latest.
+          highest=$( { gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName'; echo "$GITHUB_REF_NAME"; } | sort -V | tail -n 1)
+          if [ "$highest" = "$GITHUB_REF_NAME" ]; then latest=true; else latest=false; fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest="$latest"

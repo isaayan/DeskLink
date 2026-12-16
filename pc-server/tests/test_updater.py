@@ -98,7 +98,7 @@ class SwitchTests(Folder):
         super().setUp()
         self.app = self.root / "DeskLink.exe"
         self.app.write_text("old")
-        self.fresh = self.root / "DeskLink.new.exe"
+        self.fresh = self.root / "DeskLink.desklink-new.exe"
         self.fresh.write_text("new")
         self.started = []
 
@@ -132,6 +132,30 @@ class SwitchTests(Folder):
         self.assertFalse(updater.switch(self.app, self.fresh, self.data, "9.0.0", [], launch, 5))
         self.assertEqual((self.app.read_text(), self.started), ("old", ["old"]))
 
+    def test_old_version_returns_once_a_scanner_lets_go(self):
+        real, refused = updater.os.replace, []
+
+        def replace(source, target):
+            if self.started and len(refused) < 3:
+                refused.append(source)
+                raise PermissionError("in use")
+            real(source, target)
+        with mock.patch.object(updater.os, "replace", replace), mock.patch.object(updater.time, "sleep"):
+            self.assertFalse(updater.switch(self.app, self.fresh, self.data, "9.0.0", [], self.start(False), 5))
+        self.assertEqual((self.app.read_text(), len(refused)), ("old", 3))
+
+    def test_old_version_still_runs_when_it_cannot_be_put_back(self):
+        with mock.patch.object(updater, "restore", side_effect=PermissionError("in use")), \
+                mock.patch.object(updater, "_patiently", lambda work: work()):
+            self.assertFalse(updater.switch(self.app, self.fresh, self.data, "9.0.0", [], self.start(False), 5))
+        self.assertEqual([content for content, _ in self.started], ["new", "old"])
+
+    def test_clean_up_leaves_other_files_alone(self):
+        mine = self.root / "DeskLink.old.exe"
+        mine.write_text("mine")
+        updater.clean_up(self.app)
+        self.assertTrue(mine.exists())
+
     def test_missing_new_file_leaves_the_old_app(self):
         self.fresh.unlink()
         with self.assertRaises(updater.UpdateError):
@@ -151,7 +175,7 @@ class PrepareTests(Folder):
         package.write_bytes(PACKAGE)
         with mock.patch.object(updater, "signer", return_value=""):
             fresh = updater.prepare(package, app)
-        self.assertEqual((fresh.name, fresh.read_bytes()), ("My DeskLink.new.exe", PACKAGE))
+        self.assertEqual((fresh.name, fresh.read_bytes()), ("My DeskLink.desklink-new.exe", PACKAGE))
 
     def test_a_signed_app_never_becomes_unsigned(self):
         app = self.root / "DeskLink.exe"
@@ -162,7 +186,7 @@ class PrepareTests(Folder):
             with self.assertRaises(updater.UpdateError) as caught:
                 updater.prepare(package, app)
         self.assertEqual(caught.exception.code, "signature")
-        self.assertFalse((self.root / "DeskLink.new.exe").exists())
+        self.assertFalse((self.root / "DeskLink.desklink-new.exe").exists())
 
     def archive(self, *names):
         package = self.root / "DeskLink-Linux-x64.tar.gz"

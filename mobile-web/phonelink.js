@@ -23,7 +23,7 @@
       accept: "Kabul et",
       reject: "Reddet",
       joinAsk: "Diğer telefona bağlanılsın mı?",
-      joinHelp: "Bu link başka bir telefondaki DeskLink'e ait. Linki tanıdığın biri gönderdiyse bağlan.",
+      joinHelp: "Bu kod başka bir telefondaki DeskLink'e ait. Yalnızca tanıdığın birininse bağlan; bağlanınca sana dosya gönderebilir.",
       join: "Bağlan",
       joining: "Diğer telefona bağlanılıyor…",
       waiting: "Diğer telefonda Kabul et'e dokunulması bekleniyor…",
@@ -76,7 +76,7 @@
       accept: "Accept",
       reject: "Reject",
       joinAsk: "Connect to the other phone?",
-      joinHelp: "This link belongs to DeskLink on another phone. Connect if someone you know sent it.",
+      joinHelp: "This code belongs to DeskLink on another phone. Connect only if it is from someone you know; they can then send you files.",
       join: "Connect",
       joining: "Connecting to the other phone…",
       waiting: "Waiting for someone to tap Accept on the other phone…",
@@ -129,7 +129,7 @@
       accept: "Annehmen",
       reject: "Ablehnen",
       joinAsk: "Mit dem anderen Handy verbinden?",
-      joinHelp: "Dieser Link gehört zu DeskLink auf einem anderen Handy. Verbinde dich, wenn er von jemandem kommt, den du kennst.",
+      joinHelp: "Dieser Code gehört zu DeskLink auf einem anderen Handy. Verbinde dich nur, wenn er von jemandem kommt, den du kennst. Danach kann diese Person dir Dateien senden.",
       join: "Verbinden",
       joining: "Verbindung zum anderen Handy…",
       waiting: "Auf dem anderen Handy muss noch auf Annehmen getippt werden…",
@@ -178,7 +178,8 @@
   const MAX_FILE = 4 * 1024 ** 3;
   const MAX_IN_MEMORY = 1024 ** 3; // A browser keeps the whole file in memory until it is saved.
   const MAX_TEXT = 20000;
-  const MAX_WRONG = 20;
+  const MAX_TEXTS = 200;
+  const MAX_FILES = 2000;
 
   // ----- Codes -----
   function randomDigits() {
@@ -224,7 +225,6 @@
         return;
       }
       this.hooks = { ...this.hooks, peer: true };
-      this.wrong = 0;
       this.seen = new Set();
       this.guest = null;
       this.servers = await remote.iceServers(this.target.relay);
@@ -278,9 +278,7 @@
       const print = remote.fingerprints(sdp);
       const expected = await remote.sign(key, ["phone-offer", id, nonce, print, "files"]);
       if (!print || nonce.length < 16 || this.seen.has(nonce) || !remote.sameText(msg.sig, expected)) {
-        this.wrong += 1;
-        deny("key");
-        if (this.wrong >= MAX_WRONG) this.finish(remote.CODES.badKey, "key");
+        deny("key"); // The key cannot be guessed, and ending here would let a stranger close the screen.
         return;
       }
       this.seen.add(nonce);
@@ -456,6 +454,8 @@
         if (this.onName) this.onName(msg.name.slice(0, 40));
       } else if (msg.type === "p_text" && typeof msg.text === "string" && msg.text.trim()) {
         this.items.unshift({ kind: "text", direction: "in", text: msg.text.slice(0, MAX_TEXT), state: "done" });
+        const texts = this.items.filter((item) => item.kind === "text");
+        if (texts.length > MAX_TEXTS) this.items.splice(this.items.indexOf(texts.pop()), 1);
         this.changed();
       } else if (msg.type === "p_file") {
         if (!theirs) await this.startFile(msg);
@@ -484,8 +484,14 @@
         kind: "file", direction: "in", id: msg.id, name: String(msg.name || "file").slice(0, 180), size,
         moved: 0, reported: 0, state: "moving",
       };
-      if (size > this.saver.limit) {
+      if (size > this.saver.limit - (this.saver.held || 0)) {
         this.tell({ type: "p_refuse", id: item.id, reason: "too_big" });
+        return;
+      }
+      // DeskLink sends one file after the other; anything else is not DeskLink.
+      const arrived = this.items.filter((other) => other.kind === "file" && other.direction === "in");
+      if (arrived.length >= MAX_FILES || arrived.some((other) => other.state === "moving")) {
+        this.tell({ type: "p_refuse", id: item.id, reason: "io" });
         return;
       }
       this.items.unshift(item);
@@ -581,6 +587,7 @@
   function memorySaver() {
     return {
       limit: MAX_IN_MEMORY,
+      held: 0, // Together, all files waiting to be saved fit in the limit.
       async start(item) {
         item.parts = [];
       },
@@ -589,6 +596,7 @@
       },
       async end(item) {
         item.url = URL.createObjectURL(new Blob(item.parts));
+        this.held += item.size;
         item.parts = null;
       },
       abort(item) {

@@ -304,7 +304,9 @@
   }
 
   function joinView() {
-    return [help("joinHelp"), button("btn-primary", t("join"), () => join(target))];
+    const parts = [help("joinHelp")];
+    if (target.relay !== window.DeskLinkRemote.DEFAULT_RELAY) parts.push(el("p", "phones-note", new URL(target.relay).host));
+    return [...parts, button("btn-primary", t("join"), () => join(target))];
   }
 
   function joiningView() {
@@ -423,14 +425,9 @@
   }
 
   // ----- Coming in from a code or a link -----
-  // Scanning is a choice already made; a link can come from anyone, so that one asks first.
+  // A code on a poster or a link in a message can come from anyone, so both ask before joining.
   function handleCode(text) {
-    const code = link.parseLink(text);
-    if (!code) return false;
-    build();
-    modal.classList.remove("hidden");
-    join(code);
-    return true;
+    return openLink(text);
   }
 
   function openLink(text) {

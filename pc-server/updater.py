@@ -252,6 +252,11 @@ def _remove(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
+# Names nobody else uses, because clean_up deletes them.
+OLD = ".desklink-old"
+NEW = ".desklink-new"
+
+
 def _beside(app: Path, ending: str) -> Path:
     # Windows and macOS read a signature only from something that still ends in .exe or .app.
     if app.suffix.lower() in (".exe", ".app"):
@@ -261,7 +266,7 @@ def _beside(app: Path, ending: str) -> Path:
 
 def prepare(package: Path, app: Path) -> Path:
     """Put the new version next to the current one, so the switch itself is only a rename."""
-    fresh = _beside(app, ".new")
+    fresh = _beside(app, NEW)
     unpacked = app.parent / ".desklink-update"
     try:
         _remove(fresh)
@@ -296,7 +301,7 @@ def prepare(package: Path, app: Path) -> Path:
 
 def swap(app: Path, fresh: Path) -> Path:
     """Put fresh in place of app. Returns where the old version waits."""
-    old = _beside(app, ".old")
+    old = _beside(app, OLD)
     try:
         _remove(old)
         os.replace(app, old)
@@ -305,25 +310,42 @@ def swap(app: Path, fresh: Path) -> Path:
     try:
         os.replace(fresh, app)
     except OSError as exc:
-        os.replace(old, app)
+        _patiently(lambda: os.replace(old, app))
         raise UpdateError("folder", str(exc)) from exc
     return old
 
 
+def _patiently(work: Callable[[], None], seconds: float = 20) -> None:
+    """Virus scanners and programs that are still closing hold files for a moment: keep trying."""
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            return work()
+        except OSError:
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.5)
+
+
 def restore(app: Path, old: Path) -> None:
-    broken = _beside(app, ".new")
+    broken = _beside(app, NEW)
+    if not old.exists():
+        return
     _remove(broken)
     if app.exists():
         os.replace(app, broken)
     os.replace(old, app)
-    _remove(broken)
+    try:
+        _remove(broken)
+    except OSError:
+        pass  # The old version is back; clean_up removes the rest later.
 
 
 def clean_up(app: Optional[Path]) -> None:
     """Remove what an earlier update left behind. The old version may still be closing: try again later."""
     if app is None:
         return
-    for ending in (".old", ".new"):
+    for ending in (OLD, NEW):
         try:
             _remove(_beside(app, ending))
         except OSError:
@@ -364,11 +386,14 @@ def launch(app: Path, arguments: List[str]) -> subprocess.Popen:
     return subprocess.Popen([str(program(app)), *arguments], env=clean_environment(), cwd=str(app.parent), **options)
 
 
-def _stop(process: subprocess.Popen) -> None:
+def _stop(process: subprocess.Popen, token: str) -> None:
     """End a new version that never became ready, with everything it started."""
     if sys.platform == "win32":
         subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True,
                        creationflags=subprocess.CREATE_NO_WINDOW)
+    elif sys.platform == "darwin":
+        # "open" has already ended. Only the new version was started with this token.
+        subprocess.run(["/usr/bin/pkill", "-KILL", "-f", "--", STARTED_FLAG + token], capture_output=True)
     elif process.poll() is None:
         process.kill()
 
@@ -424,9 +449,12 @@ def switch(app: Path, fresh: Path, folder: Path, version: str, arguments: List[s
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "failed.txt").write_text(version, encoding="utf-8")
         if process is not None:
-            _stop(process)
-            time.sleep(1)
+            _stop(process, token)
         if old is not None:
-            restore(app, old)
+            try:
+                _patiently(lambda: restore(app, old))
+            except OSError:
+                logger.exception("The old version could not be put back; it runs from %s", old)
+                app = old if old.exists() else app
         start(app, arguments)
         return False
