@@ -1,4 +1,4 @@
-# Her yerden erişim, dosyalar ve bilgisayarı uzaktan açma
+# Uzaktan erişim, dosyalar ve bilgisayarı uzaktan açma
 
 [English](REMOTE_ACCESS.md) | **Türkçe**
 
@@ -6,21 +6,21 @@ DeskLink ile telefonun mobil veride ya da başka bir Wi-Fi'dayken, başka bir bi
 
 ## Açmak
 
-1. Bilgisayarda DeskLink'i aç ve yan menüden **Her yerden**'e tıkla.
+1. Bilgisayarda DeskLink'i aç ve yan menüden **Uzaktan erişim**'e tıkla.
 2. Aç düğmesine bas. Birkaç saniye sonra durum **Hazır, telefonlar bağlanabilir** olur.
-3. **Bağlan** sayfasında **Her yerden**'i seç ve QR kodu telefonla okut ya da linki kendine gönder. Link şöyle görünür:
+3. **Bağlan** sayfasında **Uzaktan**'ı seç ve QR kodu telefonla okut ya da linki kendine gönder. Link şöyle görünür:
    `https://isaayan.github.io/DeskLink/app/#r=123456789.ABCD…`
-4. Telefon bir kez eşleşir ve bilgisayarı hatırlar. Sonra `isaayan.github.io/DeskLink/app/` adresini (ya da Android uygulamasını) aç, **Her yerden** sekmesine geç ve **Bağlan**'a dokun.
+4. Telefon bir kez eşleşir ve bilgisayarı hatırlar. Sonra `isaayan.github.io/DeskLink/app/` adresini (ya da Android uygulamasını) aç, **Uzaktan** sekmesine geç ve **Bağlan**'a dokun.
 
 Her link **tek bir** telefonu eşleştirir. Bir telefon eşleşir eşleşmez bilgisayar yeni bir link üretir; eski bir ekran görüntüsü ya da mesaj işe yaramaz. Kullanılana kadar linki ev anahtarı gibi sakla. Başkasının eline geçerse **Yeni anahtar**'a tıkla: eski link çalışmaz olur, daha önce eşleşmiş telefonlar çalışmaya devam eder. En fazla 20 telefon eşleştirilebilir.
 
-Telefon daha önce görmediği bir bilgisayarla eşleşmeden önce o bilgisayarın **Bilgisayar kimliği**'ni ve hangi sunucudan geçeceğini gösterip sorar. Kimliğin kendi bilgisayarındaki **Her yerden** sayfasındakiyle aynı olduğuna bak. Linki başka biri gönderdiyse vazgeç: yazdıkların ve gönderdiğin dosyalar onun bilgisayarına gider. DeskLink'in kendi sunucusu yerine başka bir sunucu kullanan link için ayrıca uyarı çıkar.
+Telefon daha önce görmediği bir bilgisayarla eşleşmeden önce o bilgisayarın **Bilgisayar kimliği**'ni ve hangi sunucudan geçeceğini gösterip sorar. Kimliğin kendi bilgisayarındaki **Uzaktan erişim** sayfasındakiyle aynı olduğuna bak. Linki başka biri gönderdiyse vazgeç: yazdıkların ve gönderdiğin dosyalar onun bilgisayarına gider. DeskLink'in kendi sunucusu yerine başka bir sunucu kullanan link için ayrıca uyarı çıkar.
 
 **Eşleşmiş telefonlar** listesinde her telefonu görür, istediğini kaldırırsın. Kaldırılan telefonun bağlantısı hemen kesilir ve yeni link olmadan geri gelemez.
 
 ## Bilgisayarda onay vermek
 
-3.1'den itibaren her yerden gelen **her** bağlantı, yalnızca ilk eşleşme değil, bilgisayarda onaylanır. Bir telefon bağlanınca bilgisayar kim olduğunu ve ekranı mı yoksa yalnızca dosyaları mı istediğini gösterir; **İzin ver** ve **Reddet** düğmeleri çıkar. Bir dakika içinde yanıt gelmezse reddedilmiş sayılır. Telefon bu sırada "Bilgisayarda onay bekleniyor" yazar.
+3.1'den itibaren uzaktan gelen **her** bağlantı, yalnızca ilk eşleşme değil, bilgisayarda onaylanır. Bir telefon bağlanınca bilgisayar kim olduğunu ve ekranı mı yoksa yalnızca dosyaları mı istediğini gösterir; **İzin ver** ve **Reddet** düğmeleri çıkar. Bir dakika içinde yanıt gelmezse reddedilmiş sayılır. Telefon bu sırada "Bilgisayarda onay bekleniyor" yazar.
 
 Bağlantı koparsa ve aynı telefon iki dakika içinde geri gelirse yeniden sorulmaz.
 
@@ -44,7 +44,7 @@ Yalnızca dosyalara izinli bir telefon, diğer ayarlar ne olursa olsun ekranı a
 
 ### Aynı ağ
 
-Aynı ağdaki bağlantıları PIN korur. Bunlar için de bilgisayarda onay istiyorsan **Aynı Wi-Fi'daki cihazlar bağlanırken de sor** kutusunu işaretle (Her yerden erişim kapalıyken de görünür). Wi-Fi'dan düşüp iki dakika içinde geri gelen cihaza yeniden sorulmaz.
+Aynı ağdaki bağlantıları PIN korur. Bunlar için de bilgisayarda onay istiyorsan **Aynı Wi-Fi'daki cihazlar bağlanırken de sor** kutusunu işaretle (Uzaktan erişim kapalıyken de görünür). Wi-Fi'dan düşüp iki dakika içinde geri gelen cihaza yeniden sorulmaz.
 
 **Bir telefon eşleşmeden veya bağlanmadan önce bu bilgisayarda sor** ayarını tamamen kapatabilirsin; ama o zaman eşleşmiş her telefon ve kullanılmamış bir linki ele geçiren herkes, kimse yokken bağlanabilir. Bilgisayar bunu onaylatır.
 
@@ -87,7 +87,7 @@ Bazı ağlar (katı şirket Wi-Fi'ları, "simetrik NAT" kullanan bazı mobil ope
 
 ## Kendi aracı sunucunu çalıştırmak
 
-Uygulama varsayılan olarak projenin aracısını kullanır. İstersen kendininkini kurup adresini **Her yerden erişim → Aracı sunucu** alanına yazabilirsin. O bilgisayarla eşleşen telefonlar aynı adresi kendiliğinden kullanır.
+Uygulama varsayılan olarak projenin aracısını kullanır. İstersen kendininkini kurup adresini **Uzaktan erişim → Aracı sunucu** alanına yazabilirsin. O bilgisayarla eşleşen telefonlar aynı adresi kendiliğinden kullanır.
 
 | Seçenek | Maliyet | Zahmet |
 | --- | --- | --- |
@@ -96,11 +96,11 @@ Uygulama varsayılan olarak projenin aracısını kullanır. İstersen kendinink
 
 ## Ekran olmadan yalnızca dosyalar
 
-Sadece dosya taşımak istiyorsan **Her yerden** sekmesinde **Bağlan**'ın yanındaki **Dosyalar** ile, **Aynı ağ** sekmesinde **Bağlan**'ın altındaki **Yalnızca dosyalar** ile bağlan. Ekran gönderilmez; fare, klavye ve güç düğmeleri kapalıdır. Dosya tarayıcısı tüm sayfayı kaplar, kapatınca bağlantı kesilir. Normal ekran bağlantısındaki dosya aktarımı eskisi gibi çalışır.
+Sadece dosya taşımak istiyorsan **Uzaktan** sekmesinde **Bağlan**'ın yanındaki **Dosyalar** ile, **Aynı ağ** sekmesinde **Bağlan**'ın altındaki **Yalnızca dosyalar** ile bağlan. Ekran gönderilmez; fare, klavye ve güç düğmeleri kapalıdır. Dosya tarayıcısı tüm sayfayı kaplar, kapatınca bağlantı kesilir. Normal ekran bağlantısındaki dosya aktarımı eskisi gibi çalışır.
 
 ## Görüntü olmadan yalnızca panel
 
-Bir telefonu, örneğin masandaki eski bir telefonu, yalnızca kontrol paneli olarak kullanmak için **Her yerden** sekmesinde **Bağlan**'ın yanındaki **Panel** ile, **Aynı ağ** sekmesinde **Yalnızca panel** ile ya da eşleşirken **Eşleş ve yalnızca paneli aç** ile bağlan. Telefon bilgisayardan görüntü istemez; hiçbir şey yakalanmaz ya da gönderilmez. Panel tüm sayfayı kaplar: saat, canlı değerler, kendi düğmelerin ve **Sesle**. **Ekranı göster** normal görünüme geçer; paneli kapatınca bağlantı kesilir. Bu görüntüsüz bir ekran bağlantısıdır, yani telefonun izin seviyesi yine geçerlidir: yalnızca izleyebilen bir telefon değerleri görür ama düğmeleri bir şey yapmaz.
+Bir telefonu, örneğin masandaki eski bir telefonu, yalnızca kontrol paneli olarak kullanmak için **Uzaktan** sekmesinde **Bağlan**'ın yanındaki **Panel** ile, **Aynı ağ** sekmesinde **Yalnızca panel** ile ya da eşleşirken **Eşleş ve yalnızca paneli aç** ile bağlan. Telefon bilgisayardan görüntü istemez; hiçbir şey yakalanmaz ya da gönderilmez. Panel tüm sayfayı kaplar: saat, canlı değerler, kendi düğmelerin ve **Sesle**. **Ekranı göster** normal görünüme geçer; paneli kapatınca bağlantı kesilir. Bu görüntüsüz bir ekran bağlantısıdır, yani telefonun izin seviyesi yine geçerlidir: yalnızca izleyebilen bir telefon değerleri görür ama düğmeleri bir şey yapmaz.
 
 ## İkinci ekran
 
@@ -127,7 +127,7 @@ Kurallar:
 - Android uygulaması indirilenleri `Downloads/DeskLink` klasörüne kaydeder. Tarayıcıda, tarayıcının dosyaları kaydettiği yere gider.
 - Disk dolacaksa yükleme durur.
 
-Bunlar hem aynı Wi-Fi'da hem her yerden çalışır.
+Bunlar hem aynı Wi-Fi'da hem uzaktan çalışır.
 
 ### Bilgisayardaki dosya ayarları
 
@@ -152,7 +152,7 @@ Bunlar hem aynı Wi-Fi'da hem her yerden çalışır.
 
 Web uygulaması bilgisayarın tarayıcısında da çalışır, yani bir bilgisayar başka bir bilgisayarla dosya alışverişi yapabilir:
 
-1. Dosyaların olduğu bilgisayarda **Her yerden erişim**'i aç ve linkini kopyala.
+1. Dosyaların olduğu bilgisayarda **Uzaktan erişim**'i aç ve linkini kopyala.
 2. Öbür bilgisayarda DeskLink'te **Başka bilgisayara bağlan**'a tıkla (ya da `isaayan.github.io/DeskLink/app/` adresini aç), linki yapıştır ve eşleş. Aynı ağdaysan adres ve PIN ile de bağlanabilirsin.
 3. Dosya alışverişi için **Dosyalar** ile, öbür bilgisayarı görüp kullanmak için **Bağlan** ile bağlan. Göndermek için dosya ya da klasörleri sayfaya sürükle.
 
@@ -188,7 +188,7 @@ DeskLink önce ek donanım gerektirmeyen seçenekleri dener, diğerlerini de sun
 
 **1. Kapatmak yerine uyut.** Çoğu bilgisayarda hiç ayar gerektirmez ve en güvenilir yoldur. Telefondaki güç menüsünden **Uyut**'u kullan. Uyuyan bilgisayar aynı ağdan gelen sihirli paketle uyanır.
 
-**2. Aynı Wi-Fi'dan Android uygulamasıyla aç.** Ek donanım gerekmez. Uygulama paketi doğrudan ev ağına gönderir. Tarayıcılar bu paketi gönderemez, bu yüzden Android uygulaması gerekir. **Her yerden** sekmesinde bilgisayarın yanındaki **Uyandır**'a dokun.
+**2. Aynı Wi-Fi'dan Android uygulamasıyla aç.** Ek donanım gerekmez. Uygulama paketi doğrudan ev ağına gönderir. Tarayıcılar bu paketi gönderemez, bu yüzden Android uygulaması gerekir. **Uzaktan** sekmesinde bilgisayarın yanındaki **Uyandır**'a dokun.
 
 **3. İnternetten Android uygulamasıyla aç.** Ek donanım gerekmez ama modemde bir ayar değiştirirsin.
 
@@ -197,9 +197,9 @@ DeskLink önce ek donanım gerektirmeyen seçenekleri dener, diğerlerini de sun
 - İnternet sağlayıcın seni **CGNAT** arkasına koyuyorsa (mobil genişbantta ve bazı fiber hatlarda yaygın) bu yol **çalışmaz**. DeskLink'in gösterdiği genel IP, modemin WAN adresi olarak gösterdiğinden farklıysa CGNAT arkasındasın.
 - Bağlantı noktası yönlendirmek yalnızca sihirli paketleri içeri alır. DeskLink'in kendisini internete açmaz ve sihirli paket bilgisayarı yalnızca açabilir.
 
-**4. Evdeki başka bir bilgisayar üzerinden aç (yardımcı).** Her yerden çalışır ve modem ayarı gerektirmez. Evde açık duran ve DeskLink çalıştıran ikinci bir bilgisayar gerekir; başka bir PC ya da eski bir dizüstü olabilir.
+**4. Evdeki başka bir bilgisayar üzerinden aç (yardımcı).** Uzaktan çalışır ve modem ayarı gerektirmez. Evde açık duran ve DeskLink çalıştıran ikinci bir bilgisayar gerekir; başka bir PC ya da eski bir dizüstü olabilir.
 
-- Yardımcıda da **Her yerden erişim**'i aç ve telefonunu onunla da eşleştir.
+- Yardımcıda da **Uzaktan erişim**'i aç ve telefonunu onunla da eşleştir.
 - Uyuyan bilgisayar için **Uyandır**'a dokunduğunda telefon, yardımcıdan sihirli paketi ev ağına göndermesini ister.
 - Yardımcı ile uyuyan bilgisayar aynı ev ağında olmalı ve uyuyan bilgisayar yine de tablodaki şartları karşılamalı.
 
@@ -209,13 +209,13 @@ Telefon bunları şu sırayla dener: Android uygulamasıyla yerel ağ, sonra gen
 
 | Mesaj | Ne yapmalı |
 | --- | --- |
-| Bilgisayar şu an çevrimiçi değil | DeskLink çalışmıyor, bilgisayar uyuyor ya da *Her yerden erişim* kapalı. |
+| Bilgisayar şu an çevrimiçi değil | DeskLink çalışmıyor, bilgisayar uyuyor ya da *Uzaktan erişim* kapalı. |
 | Bağlantı anahtarı uymadı | Bilgisayardan yeni bir link al. Anahtar yenilenmiş olabilir. |
 | Bu telefon bilgisayardan kaldırılmış | Yeni bir linkle yeniden eşleş. |
 | Bilgisayarda izin verilmedi | Bilgisayarın başındaki biri bir dakika içinde **İzin ver**'e basmalı. Kimse yokken bağlanmak için *Bilgisayarın başında kimse yokken bağlanmak* bölümüne bak. |
 | Bu telefona yalnızca dosya erişimi verilmiş | Telefonun erişimi **Yalnızca dosyalar**. **Dosyalar** ile bağlan. |
 | Bağlantı kurulamadı | Telefonun internetini kontrol et. Hep aynı ağda oluyorsa o ağ doğrudan bağlantıyı engelliyordur: aracıya TURN anahtarı eklemek bunu çözer. |
-| Bu kimlik başka bir bilgisayarda (bilgisayarda) | *Her yerden erişim*'de **Yeni kimlik**'e tıkla. Telefonların yeni linke ihtiyacı olur. |
+| Bu kimlik başka bir bilgisayarda (bilgisayarda) | *Uzaktan erişim*'de **Yeni kimlik**'e tıkla. Telefonların yeni linke ihtiyacı olur. |
 
 ## Gizlilik
 

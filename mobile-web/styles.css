@@ -179,9 +179,10 @@ input:focus-visible {
   width: 100%;
   height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  /* Auto margins on the card centre it, and unlike centring here never push its top out of reach. */
+  padding: calc(16px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
   overflow-y: auto;
   touch-action: pan-y;
   background: var(--connect-glow), var(--bg-canvas);
@@ -212,13 +213,14 @@ input:focus-visible {
 }
 
 .connect-quick-actions {
-  position: fixed;
-  top: calc(14px + env(safe-area-inset-top));
-  right: 16px;
-  z-index: 10;
+  flex: none;
+  width: 100%;
+  max-width: 432px;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  margin-bottom: 14px;
 }
 
 .language-select {
@@ -242,8 +244,10 @@ input:focus-visible {
 }
 
 .connect-card {
+  flex: none;
   width: 100%;
   max-width: 432px;
+  margin-block: auto;
   background: linear-gradient(155deg, var(--bg-surface), var(--bg-elevated));
   border: 1px solid var(--border-subtle);
   border-radius: 28px;
@@ -2217,6 +2221,56 @@ body.panel-only-mode #panelTitle { margin-right: auto; }
   .transfer-pill-bar > span {
     transition: none;
   }
+}
+
+/* ----- Switching screens: a small map laid out like the real desk ----- */
+.display-stage {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 16px;
+}
+
+.display-map {
+  position: relative;
+  aspect-ratio: var(--map-ratio, 2);
+  width: min(100%, calc(min(38vh, 260px) * var(--map-ratio, 2)));
+  min-height: 56px;
+}
+
+.display-tile {
+  position: absolute;
+  padding: 3px;
+  border: 0;
+  background: none;
+}
+
+.display-tile > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.display-tile[aria-pressed="true"] > span {
+  border-color: var(--sea);
+  background: var(--sea);
+  color: var(--navy);
+}
+
+.display-tile:focus-visible > span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#displayAllBtn[aria-pressed="true"] {
+  border-color: var(--sea);
 }
 
 /* ----- Landscape: the screen gets the full height, controls sit in a slim column ----- */

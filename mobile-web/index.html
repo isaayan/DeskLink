@@ -102,7 +102,7 @@
 
       <div class="connect-tabs" role="tablist">
         <button class="connect-tab active" type="button" role="tab" data-connect-tab="local" data-f="tabLocal">Aynı ağ</button>
-        <button class="connect-tab" type="button" role="tab" data-connect-tab="remote" data-f="tabRemote">Her yerden</button>
+        <button class="connect-tab" type="button" role="tab" data-connect-tab="remote" data-f="tabRemote">Uzaktan</button>
       </div>
 
       <button id="scanQrBtn" class="scan-qr-btn" type="button">
@@ -232,6 +232,7 @@
         <button id="voiceBtn" class="chip-btn primary-tool accent" type="button"><svg class="ui-icon"><use href="#icon-mic"/></svg><span data-p="voice">Sesle</span></button>
         <button id="panelBtn" class="chip-btn primary-tool" type="button"><svg class="ui-icon"><use href="#icon-gauge"/></svg><span data-p="panel">Panel</span></button>
         <button id="urlModalBtn" class="chip-btn primary-tool" type="button"><svg class="ui-icon"><use href="#icon-globe"/></svg><span data-p="site">Site</span></button>
+        <button id="displayBtn" class="chip-btn primary-tool hidden" type="button"><svg class="ui-icon"><use href="#icon-monitor"/></svg><span id="displayBtnLabel">Ekran</span></button>
         <button id="dockMoreBtn" class="chip-btn primary-tool" type="button" aria-expanded="false" aria-controls="dockMoreTools"><svg class="ui-icon"><use href="#icon-menu"/></svg><span id="dockMoreLabel">Diğer</span></button>
       </div>
       <div id="dockMoreTools" class="dock-more hidden">
@@ -252,6 +253,19 @@
 
     <!-- Floating Reopen Pill when Bottom Dock is Collapsed -->
     <button id="dockOpenBtn" class="floating-dock-btn hidden" type="button" title="Araç çubuğunu aç" data-i18n-title="tools"><svg class="ui-icon"><use href="#icon-chevron-up"/></svg><span data-i18n="tools">Araçlar</span></button>
+  </div>
+
+  <!-- SWITCH SCREEN -->
+  <div id="displayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="displayTitle">
+    <div class="modal-card sheet-card">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h3 id="displayTitle" data-i18n="displaySelect">Ekran Seçimi</h3>
+        <button id="closeDisplayModal" class="icon-btn square-btn" type="button" aria-label="Kapat" data-i18n-aria-label="close"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+      </div>
+      <div class="display-stage"><div id="displayMap" class="display-map"></div></div>
+      <button id="displayAllBtn" class="btn-secondary" type="button" data-i18n="allDisplays">Tüm Ekranlar</button>
+    </div>
   </div>
 
   <!-- OPEN URL MODAL -->

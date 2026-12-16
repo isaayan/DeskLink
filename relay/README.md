@@ -31,7 +31,7 @@ curl https://desklink-relay.<your-subdomain>.workers.dev/
 
 Then either:
 
-- type the address into **Access from anywhere → Relay server** on each computer, or
+- type the address into **Remote access → Relay server** on each computer, or
 - make it the default for everyone by changing `DEFAULT_RELAY` in `pc-server/remote.py` and `mobile-web/transport.js`.
 
 ### Free plan

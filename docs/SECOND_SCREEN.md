@@ -16,7 +16,7 @@ This works best on the same Wi-Fi, where the picture is quickest. It also works 
 
    DeskLink has both under **Settings > Use your phone as a second screen**.
 2. Open **Settings > System > Display** in Windows. The new screen is there; choose **Extend these displays**, and set its resolution. A phone held sideways suits 1920 x 1080 or 2400 x 1080.
-3. On the phone, connect with DeskLink, tap the screen button at the top and pick the new screen.
+3. On the phone, connect with DeskLink, tap the screen button (**Display 1**) in the quick controls and pick the new screen.
 
 To remove it later, uninstall Virtual Display Driver from **Settings > Apps**.
 

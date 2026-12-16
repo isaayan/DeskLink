@@ -67,6 +67,11 @@
   const cursorToggleBtn = document.getElementById("cursorToggleBtn");
   const monitorGroup = document.getElementById("monitorGroup");
   const monitorButtons = document.getElementById("monitorButtons");
+  const displayBtn = document.getElementById("displayBtn");
+  const displayBtnLabel = document.getElementById("displayBtnLabel");
+  const displayModal = document.getElementById("displayModal");
+  const displayMap = document.getElementById("displayMap");
+  const displayAllBtn = document.getElementById("displayAllBtn");
 
   const viewOnlyBadge = document.getElementById("viewOnlyBadge");
   const clipboardBtn = document.getElementById("clipboardBtn");
@@ -125,6 +130,7 @@
   let dockOpen = readStorage("desklink_dock_open", "true") !== "false";
   let quickToolsOpen = readStorage("desklink_more_tools_open", "false") === "true";
   let pinVisible = false;
+  let pinSaved = false;
   let touchpadSensitivity = Math.min(3.5, Math.max(0.8, parseFloat(readStorage("desklink_tp_sens", "1.9")) || 1.9));
   let cursorEnabled = readStorage("desklink_cursor_visible", "true") !== "false";
   let cursorSize = ["sm", "md", "lg"].includes(readStorage("desklink_cursor_size", "md"))
@@ -156,7 +162,7 @@
       reconnecting: "Yeniden bağlanıyor...",
       invalidPin: "PIN kodu yanlış! Bilgisayardaki PIN'i kontrol et.",
       outdatedPage: "Bu sayfa eski. Sayfayı yenile ya da uygulamayı güncelle.",
-      unreachable: "Bilgisayara aynı Wi-Fi üzerinden ulaşılamadı. Bu bağlantı yalnızca telefon bilgisayarla aynı Wi-Fi'dayken çalışır. Mobil verideysen ya da başka bir ağdaysan, bilgisayardaki DeskLink'te Bağlan > Her yerden kodunu okut.",
+      unreachable: "Bilgisayara aynı Wi-Fi üzerinden ulaşılamadı. Bu bağlantı yalnızca telefon bilgisayarla aynı Wi-Fi'dayken çalışır. Mobil verideysen ya da başka bir ağdaysan, bilgisayardaki DeskLink'te Bağlan > Uzaktan kodunu okut.",
       accessibilityRequired: "Mac'te Sistem Ayarları > Gizlilik ve Güvenlik > Erişilebilirlik bölümünden DeskLink'e izin verip uygulamayı yeniden başlat.",
       inputUnavailable: "Masaüstü kontrol edilemiyor. Linux kullanıyorsan Xorg/X11 oturumunda çalıştır; Wayland şu an desteklenmiyor.",
       hostRequired: "Lütfen bilgisayarın IP adresini gir (ör: 192.168.1.35:8765).",
@@ -176,6 +182,7 @@
       moreTools: "Diğer",
       lessTools: "Daha az",
       allDisplays: "Tüm Ekranlar",
+      allShort: "Hepsi",
       display: "Ekran",
       toggleTheme: "Tema Değiştir",
       toggleThemeToLight: "Açık Mod",
@@ -271,7 +278,7 @@
       reconnecting: "Reconnecting...",
       invalidPin: "Incorrect PIN. Check the PIN shown on the computer.",
       outdatedPage: "This page is out of date. Reload it or update the app.",
-      unreachable: "Could not reach the computer over the same Wi-Fi. This link works only while the phone is on the computer's Wi-Fi. On mobile data or another network, scan the code under Connect > Anywhere in DeskLink on the computer.",
+      unreachable: "Could not reach the computer over the same Wi-Fi. This link works only while the phone is on the computer's Wi-Fi. On mobile data or another network, scan the code under Connect > Remote in DeskLink on the computer.",
       accessibilityRequired: "On the Mac, allow DeskLink under System Settings > Privacy & Security > Accessibility, then restart DeskLink.",
       inputUnavailable: "Desktop input is unavailable. On Linux, run DeskLink in an Xorg/X11 session; Wayland is not currently supported.",
       hostRequired: "Enter the computer IP address (e.g. 192.168.1.35:8765).",
@@ -290,6 +297,7 @@
       moreTools: "More",
       lessTools: "Less",
       allDisplays: "All displays",
+      allShort: "All",
       display: "Display",
       language: "Language",
       toggleTheme: "Toggle theme",
@@ -379,14 +387,14 @@
       connect: "Mit Computer verbinden",
       connecting: "Verbindung...",
       tip: "Tipp:",
-      tipText: "Adresse und PIN stehen im DeskLink-Fenster unter „Gleiches WLAN“. Einmal eingeben, das Telefon merkt sie sich.",
+      tipText: "Adresse und PIN stehen im DeskLink-Fenster unter „Gleiches WLAN“. Einmal eingeben, das Handy merkt sie sich.",
       touch: "Direkt",
       trackpad: "Touchpad",
       connected: "Verbunden",
       reconnecting: "Erneut verbinden...",
       invalidPin: "Falsche PIN. Prüfe die auf dem Computer angezeigte PIN.",
       outdatedPage: "Diese Seite ist veraltet. Lade sie neu oder aktualisiere die App.",
-      unreachable: "Computer über das gleiche WLAN nicht erreichbar. Diese Verbindung klappt nur, wenn das Handy im WLAN des Computers ist. Bei mobilen Daten oder in einem anderen Netz scanne in DeskLink am Computer den Code unter Verbinden > Überall.",
+      unreachable: "Computer über das gleiche WLAN nicht erreichbar. Diese Verbindung klappt nur, wenn das Handy im WLAN des Computers ist. Bei mobilen Daten oder in einem anderen Netz scanne in DeskLink am Computer den Code unter Verbinden > Fernzugriff.",
       accessibilityRequired: "Erlaube DeskLink auf dem Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen und starte DeskLink neu.",
       inputUnavailable: "Die Desktop-Steuerung ist nicht verfügbar. Verwende DeskLink unter Linux in einer Xorg/X11-Sitzung; Wayland wird derzeit nicht unterstützt.",
       hostRequired: "Bitte die Computer-IP eingeben (z. B. 192.168.1.35:8765).",
@@ -404,8 +412,9 @@
       quickControls: "Schnellzugriff",
       moreTools: "Mehr",
       lessTools: "Weniger",
-      allDisplays: "Alle Bildschirme",
-      display: "Bildschirm",
+      allDisplays: "Alle Monitore",
+      allShort: "Alle",
+      display: "Monitor",
       language: "Sprache",
       toggleTheme: "Design wechseln",
       toggleThemeToLight: "Helles Design",
@@ -456,7 +465,7 @@
       imageQuality: "Bildqualität / Latenz",
       ultraFast: "Ultraschnell",
       sharp: "Scharf",
-      displaySelect: "Bildschirmauswahl",
+      displaySelect: "Monitor wählen",
       mediaControls: "Lautstärke & Mediensteuerung",
       volumeDown: "Leiser",
       mute: "Stumm",
@@ -490,6 +499,8 @@
   let cursorNormY = 0.5;
   let activeMonitorWidth = 0;
   let activeMonitorHeight = 0;
+  let displays = [];
+  let activeDisplay = 1;
 
   const presets = {
     ultra: { quality: 40, fps: 35, max_width: 896 },
@@ -621,6 +632,8 @@
     updatePinVisibility();
     updateQuickToolsButton();
     labelMonitors();
+    if (pinSaved) pinInput.placeholder = "••••••";
+    connectError.classList.add("hidden"); // It was written in the other language.
     if (connectThemeLabel) {
       connectThemeLabel.textContent = currentTheme === "dark" ? t.toggleThemeToLight : t.toggleThemeToDark;
     }
@@ -632,6 +645,8 @@
     if (disconnectBtn) disconnectBtn.title = t.disconnect;
     if (features()) features().applyLanguage();
     if (window.DeskLinkPanel) window.DeskLinkPanel.applyLanguage();
+    if (window.DeskLinkSendTo) window.DeskLinkSendTo.applyLanguage();
+    if (window.DeskLinkBackup) window.DeskLinkBackup.applyLanguage();
     if (statusText && statusDot.classList.contains("reconnecting")) {
       statusText.textContent = t.reconnecting;
     } else if (statusText && !remoteScreen.classList.contains("hidden")) {
@@ -1086,6 +1101,8 @@
                 activeMonitorHeight = activeMon.height;
               }
               renderMonitors(msg.monitors, msg.active_monitor);
+            } else if (Number.isInteger(msg.active_monitor)) {
+              markDisplay(msg.active_monitor); // Another phone or the computer switched it.
             }
           }
         } catch {}
@@ -1111,6 +1128,8 @@
       }
       connectBtn.disabled = false;
       connectLabel.textContent = translations[currentLanguage].connect;
+      resetTouches(); // The computer lets go of the button itself when the link ends.
+      closeDisplays();
 
       if (features()) features().onDisconnected();
       if (window.DeskLinkPanel) window.DeskLinkPanel.onDisconnected();
@@ -1188,39 +1207,127 @@
     }
   });
 
+  // ===== Switching screens =====
+  // A button in the dock shows which screen is on view. With two screens it goes straight
+  // to the other one; with more it opens a small map laid out like the real desk.
   function renderMonitors(monitors, activeIdx) {
-    if (!monitors || monitors.length <= 2) {
-      monitorGroup.classList.add("hidden");
+    displays = Array.isArray(monitors) ? monitors : [];
+    const several = displays.length > 2; // The first entry is all screens together.
+    monitorGroup.classList.toggle("hidden", !several);
+    displayBtn.classList.toggle("hidden", !several);
+    // The row holds five buttons: the website button steps back when this one appears.
+    if (several) dockMoreTools.prepend(urlModalBtn);
+    else dockMoreBtn.before(urlModalBtn);
+    urlModalBtn.classList.toggle("primary-tool", !several);
+    monitorButtons.innerHTML = "";
+    if (!several) {
+      closeDisplays();
       return;
     }
-    monitorGroup.classList.remove("hidden");
-    monitorButtons.innerHTML = "";
-    monitors.forEach((m) => {
+    displays.forEach((m) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "seg-btn" + (m.index === activeIdx ? " active" : "");
+      btn.className = "seg-btn";
       btn.dataset.monitor = m.index;
-      btn.addEventListener("click", () => {
-        sendCmd({ type: "config", monitor: m.index });
-        if (m.width && m.height) {
-          activeMonitorWidth = m.width;
-          activeMonitorHeight = m.height;
-        }
-        monitorButtons.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-      });
+      btn.addEventListener("click", () => switchDisplay(m.index));
       monitorButtons.appendChild(btn);
     });
+    renderDisplayMap();
+    markDisplay(activeIdx);
+  }
+
+  function renderDisplayMap() {
+    displayMap.innerHTML = "";
+    const single = displays.filter((m) => m.index !== 0 && m.width > 0 && m.height > 0);
+    if (!single.length) return;
+    const placed = single.every((m) => Number.isFinite(m.left) && Number.isFinite(m.top));
+    let next = 0; // Older computers do not say where each screen is: put them side by side.
+    const boxes = single.map((m) => {
+      const box = { index: m.index, w: m.width, h: m.height, x: placed ? m.left : next, y: placed ? m.top : 0 };
+      next += m.width;
+      return box;
+    });
+    const minX = Math.min(...boxes.map((b) => b.x));
+    const minY = Math.min(...boxes.map((b) => b.y));
+    const width = Math.max(...boxes.map((b) => b.x + b.w)) - minX;
+    const height = Math.max(...boxes.map((b) => b.y + b.h)) - minY;
+    displayMap.style.setProperty("--map-ratio", String(width / height));
+    boxes.forEach((b) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "display-tile";
+      btn.dataset.monitor = b.index;
+      btn.style.left = `${((b.x - minX) / width) * 100}%`;
+      btn.style.top = `${((b.y - minY) / height) * 100}%`;
+      btn.style.width = `${(b.w / width) * 100}%`;
+      btn.style.height = `${(b.h / height) * 100}%`;
+      const face = document.createElement("span");
+      face.textContent = b.index;
+      btn.appendChild(face);
+      btn.addEventListener("click", () => switchDisplay(b.index));
+      displayMap.appendChild(btn);
+    });
+  }
+
+  function switchDisplay(index) {
+    closeDisplays();
+    if (index === activeDisplay) return;
+    resetTouches();
+    sendCmd({ type: "config", monitor: index });
+    // The new screen starts whole, not zoomed into where the old one was.
+    zoomLevel = 1;
+    panX = 0;
+    panY = 0;
+    updateTransform();
+    markDisplay(index);
+  }
+
+  function markDisplay(index) {
+    activeDisplay = index;
+    const active = displays.find((m) => m.index === index);
+    if (active && active.width && active.height) {
+      activeMonitorWidth = active.width;
+      activeMonitorHeight = active.height;
+    }
     labelMonitors();
   }
 
   function labelMonitors() {
     const t = translations[currentLanguage];
+    const name = (index) => (index === 0 ? t.allDisplays : `${t.display} ${index}`);
     monitorButtons.querySelectorAll(".seg-btn").forEach((btn) => {
       const index = Number(btn.dataset.monitor);
-      btn.textContent = index === 0 ? t.allDisplays : `${t.display} ${index}`;
+      btn.textContent = name(index);
+      btn.classList.toggle("active", index === activeDisplay);
     });
+    displayMap.querySelectorAll(".display-tile").forEach((btn) => {
+      const index = Number(btn.dataset.monitor);
+      btn.setAttribute("aria-label", name(index));
+      btn.setAttribute("aria-pressed", String(index === activeDisplay));
+    });
+    displayAllBtn.setAttribute("aria-pressed", String(activeDisplay === 0));
+    displayBtnLabel.textContent = activeDisplay === 0 ? t.allShort : `${t.display} ${activeDisplay}`;
+    displayBtn.title = t.displaySelect;
+    displayBtn.setAttribute("aria-label", `${t.displaySelect}: ${name(activeDisplay)}`);
   }
+
+  function closeDisplays() {
+    displayModal.classList.add("hidden");
+  }
+
+  displayBtn.addEventListener("click", () => {
+    const single = displays.filter((m) => m.index !== 0);
+    if (single.length === 2 && activeDisplay !== 0) {
+      switchDisplay(single.find((m) => m.index !== activeDisplay).index);
+    } else {
+      displayModal.classList.remove("hidden");
+    }
+  });
+  displayAllBtn.addEventListener("click", () => switchDisplay(0));
+  document.getElementById("closeDisplayModal").addEventListener("click", closeDisplays);
+  displayModal.addEventListener("click", (e) => {
+    if (e.target === displayModal) closeDisplays();
+  });
 
   // ===== Touch & Gesture Engine =====
   let activeTouches = new Map();
@@ -1250,14 +1357,52 @@
   let pinchBaseY = 0;
   let lastTapPoint = null;
 
+  function releaseDrag() {
+    if (!draggingMouse) return;
+    sendCmd({ type: "mouse_up", button: "left" });
+    draggingMouse = false;
+  }
+
+  // A call, a notification or another app can swallow the moment a finger lifts.
+  // Whatever happens, the computer's mouse button must not stay pressed.
+  function resetTouches() {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+    releaseDrag();
+    activeTouches.clear();
+    twoFingerGesture = false;
+    twoFingerMoved = false;
+    moved = true;
+    longPressFired = true;
+  }
+
+  // Forget fingers that left without telling us, so the next touch starts clean.
+  function dropLostTouches(e) {
+    const live = new Set(Array.from(e.touches, (t) => t.identifier));
+    for (const id of Array.from(activeTouches.keys())) {
+      if (!live.has(id)) activeTouches.delete(id);
+    }
+    if (activeTouches.size === 0) {
+      releaseDrag();
+      twoFingerGesture = false;
+    }
+  }
+
+  // Only the fingers on the picture: one resting on a button does not count.
+  function viewportTouches(e) {
+    return Array.from(e.touches).filter((t) => activeTouches.has(t.identifier));
+  }
+
   viewport.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    dropLostTouches(e);
     for (const t of e.changedTouches) {
       activeTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
     }
+    if (activeTouches.size > 1) releaseDrag();
 
     if (activeTouches.size === 1) {
-      const t = e.touches[0];
+      const t = viewportTouches(e)[0];
       startX = lastX = t.clientX;
       startY = lastY = t.clientY;
       moved = false;
@@ -1282,11 +1427,7 @@
         clearTimeout(longPressTimer);
         longPressTimer = null;
       }
-      if (draggingMouse) {
-        sendCmd({ type: "mouse_up", button: "left" });
-        draggingMouse = false;
-      }
-      const pts = Array.from(e.touches);
+      const pts = viewportTouches(e);
       twoFingerStartX = (pts[0].clientX + pts[1].clientX) / 2;
       twoFingerStartY = (pts[0].clientY + pts[1].clientY) / 2;
       twoFingerMoved = false;
@@ -1306,10 +1447,11 @@
 
   viewport.addEventListener("touchmove", (e) => {
     e.preventDefault();
+    const fingers = viewportTouches(e);
     // After a two-finger gesture the last finger must not start a drag
-    if (e.touches.length === 1 && twoFingerGesture) return;
-    if (e.touches.length === 1) {
-      const t = e.touches[0];
+    if (fingers.length === 1 && twoFingerGesture) return;
+    if (fingers.length === 1) {
+      const t = fingers[0];
       const dx = t.clientX - lastX;
       const dy = t.clientY - lastY;
       const totalDist = Math.hypot(t.clientX - startX, t.clientY - startY);
@@ -1361,8 +1503,8 @@
 
       lastX = t.clientX;
       lastY = t.clientY;
-    } else if (e.touches.length === 2) {
-      const pts = Array.from(e.touches);
+    } else if (fingers.length === 2) {
+      const pts = fingers;
       const midX = (pts[0].clientX + pts[1].clientX) / 2;
       const midY = (pts[0].clientY + pts[1].clientY) / 2;
       const dy = midY - twoFingerStartY;
@@ -1407,8 +1549,7 @@
     }
 
     if (draggingMouse && activeTouches.size === 0) {
-      sendCmd({ type: "mouse_up", button: "left" });
-      draggingMouse = false;
+      releaseDrag();
       return;
     }
 
@@ -1454,21 +1595,12 @@
     }
   }, { passive: false });
 
-  viewport.addEventListener("touchcancel", () => {
-    if (longPressTimer) {
-      clearTimeout(longPressTimer);
-      longPressTimer = null;
-    }
-    if (draggingMouse) {
-      sendCmd({ type: "mouse_up", button: "left" });
-      draggingMouse = false;
-    }
-    activeTouches.clear();
-    twoFingerGesture = false;
-    twoFingerMoved = false;
-    moved = true;
-    longPressFired = true;
-  }, { passive: false });
+  viewport.addEventListener("touchcancel", resetTouches, { passive: false });
+  window.addEventListener("pagehide", resetTouches);
+  window.addEventListener("blur", resetTouches);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) resetTouches();
+  });
 
   // Desktop mouse clicks fallback
   viewport.addEventListener("click", (e) => {
@@ -1501,6 +1633,7 @@
   });
 
   modeBtn.addEventListener("click", () => {
+    resetTouches();
     interactionMode = interactionMode === "touch" ? "trackpad" : "touch";
     const isTrackpad = interactionMode === "trackpad";
     modeLabel.textContent = isTrackpad
@@ -1819,7 +1952,7 @@
     // Keep the PIN out of the address bar, browser history, and screenshots
     history.replaceState(null, "", location.pathname);
   }
-  // The web app on GitHub Pages can only connect from anywhere.
+  // The web app on GitHub Pages can only connect remotely.
   const isHostedApp = location.hostname.endsWith("github.io") && location.pathname.includes("/app");
   const isServedFromServer =
     location.protocol.startsWith("http") &&
@@ -1871,7 +2004,8 @@
   if (queryPin) {
     pinInput.value = queryPin;
   } else if (savedKey) {
-    pinInput.placeholder = "••••••";  // Saved: leave it empty to use it
+    pinSaved = true;  // Leave it empty to use it
+    pinInput.placeholder = "••••••";
   }
 
   // If opened from QR code (served by PC server with ?pin=XXXX), auto-connect immediately!

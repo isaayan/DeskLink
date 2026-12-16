@@ -35,7 +35,7 @@ TEXT: Dict[str, Dict[str, str]] = {
         ),
         "pc_to_pc": "Başka bir bilgisayarla dosya alışverişi",
         "pc_to_pc_text": (
-            "Öbür bilgisayarda da DeskLink açık olsun ve Her yerden erişim'i açılsın. Bu bilgisayarda "
+            "Öbür bilgisayarda da DeskLink açık olsun ve Uzaktan erişim'i açılsın. Bu bilgisayarda "
             "aşağıdaki düğmeyle DeskLink web uygulamasını aç, öbür bilgisayarın linkini yapıştır ve "
             "Yalnızca dosyalar ile bağlan. Dosyaları sürükleyip bırakarak gönderebilir, öbür bilgisayardaki "
             "dosyaları indirebilirsin."
@@ -72,7 +72,7 @@ TEXT: Dict[str, Dict[str, str]] = {
         ),
         "pc_to_pc": "Swap files with another computer",
         "pc_to_pc_text": (
-            "Run DeskLink on the other computer too and turn on Access from anywhere there. On this "
+            "Run DeskLink on the other computer too and turn on Remote access there. On this "
             "computer, open the DeskLink web app with the button below, paste the other computer's link "
             "and connect with Files only. Drag and drop files to send them, or download the other "
             "computer's files."
@@ -90,7 +90,33 @@ TEXT: Dict[str, Dict[str, str]] = {
         "size_4g": "4 GB (most)",
     },
 }
-TEXT["de"] = dict(TEXT["en"])
+TEXT["de"] = {
+    "files_intro": "Dein Handy sieht nur die Ordner, die du hier freigibst, und darf nur, was du erlaubst.",
+    "allow_browse": "Das Handy darf freigegebene Ordner ansehen und Dateien holen",
+    "allow_upload": "Das Handy darf Dateien an diesen Computer senden",
+    "block_risky": "Eingehende Programme und Skripte blockieren (.exe, .bat, .ps1, .msi…)",
+    "max_size": "Grenze pro Datei",
+    "inbox": "Empfangene Dateien landen hier",
+    "change": "Ändern",
+    "reset": "Standard",
+    "writable": "Das Handy darf auch in diesem Ordner speichern",
+    "limits_title": "Grenzen",
+    "limits_text": "Eine Datei darf bis zu 4 GB groß sein (oben kannst du das verkleinern). Drei Downloads und drei Uploads laufen gleichzeitig, weitere warten. Ein Ordner zeigt die ersten 2.000 Einträge, eine Suche bis zu 200 Treffer. Im Browser des Handys passen Dateien über 1 GB eventuell nicht in den Speicher; die Android-App und Browser auf Computern schreiben direkt auf den Datenträger. Das Tempo hängt vom Internet auf beiden Seiten ab; am schnellsten ist das gleiche WLAN.",
+    "pc_to_pc": "Dateien mit einem anderen Computer tauschen",
+    "pc_to_pc_text": "Starte DeskLink auch auf dem anderen Computer und schalte dort den Fernzugriff ein. Öffne auf diesem Computer mit dem Knopf unten die DeskLink-Web-App, füge den Link des anderen Computers ein und verbinde dich mit Nur Dateien. Zieh Dateien hinein, um sie zu senden, oder lade Dateien des anderen Computers herunter.",
+    "received_title": "Empfangene Dateien",
+    "received_empty": "Noch nichts empfangen. Was du vom Handy sendest, steht hier.",
+    "received_show": "Anzeigen",
+    "received_clear": "Liste leeren",
+    "received_from": "{device} · {when} · {size}",
+    "received_missing": "verschoben oder gelöscht",
+    "open_web_app": "Web-App öffnen",
+    "opens_in_browser": "Die Web-App öffnet sich im Browser.",
+    "size_100": "100 MB",
+    "size_1g": "1 GB",
+    "size_4g": "4 GB (höchstens)",
+}
+
 
 def _size_text(size: int) -> str:
     for unit in ("B", "KB", "MB", "GB"):

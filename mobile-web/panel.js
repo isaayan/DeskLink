@@ -67,7 +67,7 @@
       free: "{n} frei",
       noTemp: "Dieser Computer teilt die Prozessortemperatur nicht.",
       waiting: "Werte vom Computer werden geladen…", oldPc: "Aktualisiere DeskLink auf dem Computer für Live-Werte.",
-      watchOnly: "Dieses Telefon darf nur zusehen; die Tasten wirken nicht.",
+      watchOnly: "Dieses Handy darf nur zusehen; die Tasten wirken nicht.",
       media: "Medien", system: "Fenster", edit: "Bearbeiten", mine: "Deine Tasten",
       prev: "Zurück", play: "Wiedergabe/Pause", next: "Weiter", volDown: "Leiser", mute: "Stumm", volUp: "Lauter",
       desktop: "Desktop", switchWin: "Fenster wechseln", taskmgr: "Task-Manager", snip: "Bildschirmfoto",
@@ -86,7 +86,7 @@
       voiceHelp: "Deine Worte werden dort getippt, wo auf dem Computer der Cursor steht: Claude, Notizen, Suche.",
       noVoice: "Diese Seite kann Sprache nicht selbst umwandeln. Tippe ins Feld und nutze das Mikrofon deiner Tastatur, dann Senden.",
       noMic: "Kein Mikrofonzugriff. Erlaube ihn in den Browsereinstellungen oder nutze das Tastaturmikrofon.",
-      noSpeech: "Nichts gehört. Versuch es noch einmal.", voiceNet: "Für die Spracherkennung muss das Telefon online sein.",
+      noSpeech: "Nichts gehört. Versuch es noch einmal.", voiceNet: "Für die Spracherkennung muss das Handy online sein.",
     },
   };
 

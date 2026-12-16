@@ -26,4 +26,4 @@ body:
     id: version
     attributes:
       label: DeskLink version
-      placeholder: 3.5.0
+      placeholder: 3.5.1

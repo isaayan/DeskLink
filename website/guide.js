@@ -20,14 +20,14 @@
         ],
         anywhere: [
           null, null, null,
-          ["Turn on Access from anywhere", "Open Anywhere in the DeskLink window and switch it on. A pairing QR code appears."],
+          ["Turn on Remote access", "Open Remote access in the DeskLink window and switch it on. A pairing QR code appears."],
           ["Scan it and pair", "Scan it with your phone's camera or the app. Check the computer ID and tap Pair and connect."],
           ["Say yes on the computer", "The computer asks before a new phone connects. Click Allow. You can let a phone you trust connect without asking."],
         ],
       },
       back: "Back", next: "Next", again: "Start again", of: "of",
       clickHint: "Click the highlighted button to go on.",
-      release: "DeskLink 3.5.0", latest: "Latest", assets: "Assets", downloaded: "{file} downloaded",
+      release: "DeskLink 3.5.1", latest: "Latest", assets: "Assets", downloaded: "{file} downloaded",
       ssTitle: "Windows protected your PC",
       ssText: "Microsoft Defender SmartScreen prevented an unrecognized app from starting.",
       moreInfo: "More info", app: "App", publisher: "Publisher", unknown: "Unknown publisher", runAnyway: "Run anyway", dontRun: "Don't run",
@@ -36,12 +36,12 @@
       fwTitle: "Windows Security Alert", fwText: "Windows Defender Firewall has blocked some features of DeskLink.", fwPrivate: "Private networks, such as my home or work network", fwPublic: "Public networks, such as those in airports and cafés", allowAccess: "Allow access",
       macFw: "Do you want the application “DeskLink” to accept incoming network connections?", deny: "Deny", allow: "Allow",
       run: "Run",
-      nav: ["Connect", "Anywhere", "Files", "Wake", "Settings"],
-      sameWifi: "Same Wi-Fi", anywhere: "Anywhere", wifiName: "Home", address: "Address", pin: "PIN",
-      scanThis: "Scan with your phone's camera", accessTitle: "Access from anywhere", accessOff: "Off: only phones on your Wi-Fi", accessOn: "On: pair a phone with this code",
+      nav: ["Connect", "Remote access", "Files", "Wake", "Settings"],
+      sameWifi: "Same Wi-Fi", anywhere: "Remote", wifiName: "Home", address: "Address", pin: "PIN",
+      scanThis: "Scan with your phone's camera", accessTitle: "Remote access", accessOff: "Off: only phones on your Wi-Fi", accessOn: "On: pair a phone with this code",
       openLink: "Open in browser", linkHost: "192.168.1.35",
       pairTitle: "Pair with this computer?", pcId: "Computer ID", pairYes: "Pair and connect",
-      askTitle: "A phone wants to connect", askText: "“iPhone” wants to connect from anywhere.", connected: "Connected",
+      askTitle: "A phone wants to connect", askText: "“iPhone” wants to connect remotely.", connected: "Connected",
       doneTitle: "That's it.", doneText: "Now do the same on your computer.", download: "Download DeskLink", tryDemo: "Try the demo",
     },
     tr: {
@@ -56,14 +56,14 @@
         ],
         anywhere: [
           null, null, null,
-          ["Her yerden erişimi aç", "DeskLink penceresinde Her yerden'e gir ve aç. Eşleştirme QR kodu belirir."],
+          ["Uzaktan erişimi aç", "DeskLink penceresinde Uzaktan erişim'e gir ve aç. Eşleştirme QR kodu belirir."],
           ["Okut ve eşleş", "Telefonun kamerasıyla ya da uygulamayla okut. Bilgisayar kimliğini kontrol et, Eşleş ve bağlan'a dokun."],
           ["Bilgisayarda onayla", "Yeni bir telefon bağlanmadan önce bilgisayar sorar. İzin ver'e tıkla. Güvendiğin bir telefonun sormadan bağlanmasına da izin verebilirsin."],
         ],
       },
       back: "Geri", next: "İleri", again: "Baştan başla", of: "/",
       clickHint: "Devam etmek için vurgulanan düğmeye tıkla.",
-      release: "DeskLink 3.5.0", latest: "En son", assets: "Dosyalar", downloaded: "{file} indirildi",
+      release: "DeskLink 3.5.1", latest: "En son", assets: "Dosyalar", downloaded: "{file} indirildi",
       ssTitle: "Windows bilgisayarınızı korudu",
       ssText: "Microsoft Defender SmartScreen, tanınmayan bir uygulamanın başlatılmasını engelledi.",
       moreInfo: "Ek bilgi", app: "Uygulama", publisher: "Yayımcı", unknown: "Bilinmeyen yayımcı", runAnyway: "Yine de çalıştır", dontRun: "Çalıştırma",
@@ -72,12 +72,12 @@
       fwTitle: "Windows Güvenlik Uyarısı", fwText: "Windows Defender Güvenlik Duvarı, DeskLink'in bazı özelliklerini engelledi.", fwPrivate: "Ev veya iş ağım gibi özel ağlar", fwPublic: "Havalimanı ve kafe gibi ortak ağlar", allowAccess: "Erişime izin ver",
       macFw: "“DeskLink” uygulamasının gelen ağ bağlantılarını kabul etmesini istiyor musun?", deny: "Reddet", allow: "İzin Ver",
       run: "Çalıştır",
-      nav: ["Bağlan", "Her yerden", "Dosyalar", "Uzaktan açma", "Ayarlar"],
-      sameWifi: "Aynı Wi-Fi", anywhere: "Her yerden", wifiName: "Ev", address: "Adres", pin: "PIN",
-      scanThis: "Telefonunun kamerasıyla okut", accessTitle: "Her yerden erişim", accessOff: "Kapalı: yalnızca aynı Wi-Fi'daki telefonlar", accessOn: "Açık: telefonu bu kodla eşleştir",
+      nav: ["Bağlan", "Uzaktan erişim", "Dosyalar", "Uzaktan açma", "Ayarlar"],
+      sameWifi: "Aynı Wi-Fi", anywhere: "Uzaktan", wifiName: "Ev", address: "Adres", pin: "PIN",
+      scanThis: "Telefonunun kamerasıyla okut", accessTitle: "Uzaktan erişim", accessOff: "Kapalı: yalnızca aynı Wi-Fi'daki telefonlar", accessOn: "Açık: telefonu bu kodla eşleştir",
       openLink: "Tarayıcıda aç", linkHost: "192.168.1.35",
       pairTitle: "Bu bilgisayarla eşleşilsin mi?", pcId: "Bilgisayar kimliği", pairYes: "Eşleş ve bağlan",
-      askTitle: "Bir telefon bağlanmak istiyor", askText: "“iPhone” her yerden bağlanmak istiyor.", connected: "Bağlandı",
+      askTitle: "Bir telefon bağlanmak istiyor", askText: "“iPhone” uzaktan bağlanmak istiyor.", connected: "Bağlandı",
       doneTitle: "Hepsi bu kadar.", doneText: "Şimdi aynısını kendi bilgisayarında yap.", download: "DeskLink'i indir", tryDemo: "Demoyu dene",
     },
   }[lang];
@@ -210,7 +210,7 @@
           h("div", "g-row", h("span", "g-plain", T.cancel), state.sub === 1 ? hot(T.open, () => then(2)) : h("span", "g-plain on", T.open))));
       }
       return h("div", "g-desk", h("pre", "g-term", "$ tar -xzf DeskLink-Linux-x64.tar.gz\n$ ./DeskLink/DeskLink"),
-        state.sub === 0 ? hot(T.run, () => then(1)) : h("p", "g-term-ok", "DeskLink 3.5.0"));
+        state.sub === 0 ? hot(T.run, () => then(1)) : h("p", "g-term-ok", "DeskLink 3.5.1"));
     },
     // 3. The firewall question
     () => {
